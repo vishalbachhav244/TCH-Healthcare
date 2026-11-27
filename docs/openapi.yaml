@@ -122,6 +122,94 @@ paths:
         '409': { '$ref': '#/components/responses/Error409' }
         '422': { '$ref': '#/components/responses/Error422' }
         '503': { '$ref': '#/components/responses/Error503' }
+  /patients/invitations:
+    get:
+      operationId: listPatientInvitations
+      summary: List the selected facility’s invitation history, with up to 25 entries per page.
+      parameters:
+        - $ref: '#/components/parameters/Facility'
+        - name: offset
+          in: query
+          schema: { type: integer, minimum: 0, default: 0 }
+      responses:
+        '200':
+          description: Success.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PatientInvitationRegister'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '422':
+          $ref: '#/components/responses/Error422'
+        '503':
+          $ref: '#/components/responses/Error503'
+    post:
+      operationId: issuePatientInvitation
+      summary: Issue a single-use invitation and return its code.
+      parameters:
+        - $ref: '#/components/parameters/Facility'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [hours]
+              properties:
+                hours: { type: integer, enum: [24, 168] }
+      responses:
+        '201':
+          description: Success.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/IssuedPatientInvitation'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '409':
+          $ref: '#/components/responses/Error409'
+        '422':
+          $ref: '#/components/responses/Error422'
+        '503':
+          $ref: '#/components/responses/Error503'
+    patch:
+      operationId: revokePatientInvitation
+      summary: Revoke an available invitation at the selected facility.
+      parameters:
+        - $ref: '#/components/parameters/Facility'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [id]
+              properties:
+                id: { type: string, format: uuid }
+      responses:
+        '200':
+          description: Success.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Command'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '404':
+          $ref: '#/components/responses/Error404'
+        '409':
+          $ref: '#/components/responses/Error409'
+        '422':
+          $ref: '#/components/responses/Error422'
+        '503':
+          $ref: '#/components/responses/Error503'
   '/patients':
     get:
       operationId: 'findPatients'
@@ -7179,6 +7267,29 @@ components:
         pass:
           type: 'string'
           format: 'uuid'
+    PatientInvitationRegister:
+      type: object
+      required: [enrollmentEnabled, entries, total]
+      properties:
+        enrollmentEnabled: { type: boolean }
+        total: { type: integer, minimum: 0 }
+        entries:
+          type: array
+          items:
+            type: object
+            required: [id, status]
+            properties:
+              id: { type: string, format: uuid }
+              status: { type: string, enum: [Available, Claimed, Expired, Revoked] }
+              issuedAt: { type: integer }
+              expiresAt: { type: integer }
+    IssuedPatientInvitation:
+      type: object
+      required: [id, code, expiresAt]
+      properties:
+        id: { type: string, format: uuid }
+        code: { type: string, pattern: '^[A-Z0-9]{4}(-[A-Z0-9]{4}){2}$' }
+        expiresAt: { type: integer }
     PatientRegistrationRequest:
       type: object
       required: [account, password, facilityId, invitation]

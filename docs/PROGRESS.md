@@ -1,5 +1,11 @@
 # Progress ledger
 
+## Facility enrollment invitations, 27 November 2026
+
+- Added invitation management to the Patient Registry. Reception and clinic staff can issue 24-hour or seven-day invitations, copy a new code and revoke unused invitations at their assigned facility. History and audit identify invitations by reference. [Invitation workspace](../src/app/features/patient-invitations.ts) · [OpenAPI](openapi.yaml)
+- Verified the version 29 to 30 upgrade in Chromium. It preserved a prior claim and allowed an unused sample invitation to enroll a patient. New invitations enforce expiration and revocation in the claim transaction. [Migration](../src/app/mocks/database.ts) · [Contract tests](../src/app/mocks/invitations.spec.ts)
+- Passed 59 unit and contract tests, 31 Chromium journeys, all three builds and release verification. The invitation journey also passed a focused rerun with clipboard and mobile table checks. [Test report](TEST_REPORT.md) · [Mobile invitation history](screenshots/patient-invitations-390.png)
+
 ## Demo sign-in password, 27 November 2026
 
 - Rotated the shared password for all 43 built-in accounts. The mock sign-in and hosted sign-in page use the same value. Invitation-based patient enrollment continues to use a password chosen by the patient. [Credentials](../src/app/mocks/credentials.ts) · [Hosted sign-in screenshot](screenshots/cloudflare-demo-sign-in.jpg)

@@ -1,0 +1,166 @@
+@let state = data();
+<section class="panel table-panel" aria-labelledby="invitation-heading">
+  <div class="panel-heading">
+    <div>
+      <h2 id="invitation-heading">Enrollment invitations</h2>
+      <p>Issue a single-use code for a new patient account at this facility.</p>
+    </div>
+  </div>
+  @if (notice()) {
+    <p class="inline-notice success" role="status">{{ notice() }}</p>
+  }
+  @if (error() && !confirmation.open) {
+    <p class="inline-notice" role="alert">{{ error() }}</p>
+  }
+  @if (issued(); as receipt) {
+    <div class="filter-bar" role="group" aria-label="Issued invitation">
+      <div class="public-field">
+        <label for="new-invitation-code">Invitation code</label>
+        <input
+          #codeField
+          id="new-invitation-code"
+          readonly
+          [value]="receipt.code"
+          (focus)="codeField.select()"
+        />
+        <p>
+          Reference {{ reference(receipt.id) }} · Expires
+          {{ receipt.expiresAt | date: 'd MMM y, HH:mm' : '+0530' }} IST
+        </p>
+      </div>
+      <button class="button secondary" type="button" (click)="copyCode(codeField)">
+        Copy code
+      </button>
+      <button class="button secondary" type="button" (click)="issued.set(undefined)">
+        Hide code
+      </button>
+    </div>
+  }
+  @switch (state.state) {
+    @case ('loading') {
+      <p class="state-panel" role="status">Loading invitations…</p>
+    }
+    @case ('error') {
+      <div class="state-panel">
+        <p role="alert">{{ state.message }}</p>
+        <button class="button secondary" type="button" (click)="reload.set(reload() + 1)">
+          Retry
+        </button>
+      </div>
+    }
+    @case ('ready') {
+      @if (state.data.enrollmentEnabled) {
+        <form class="filter-bar" (submit)="$event.preventDefault(); issue()">
+          <div class="select-control">
+            <label for="invitation-duration">Expires after</label>
+            <select id="invitation-duration" [formControl]="hours">
+              <option [ngValue]="24">24 hours</option>
+              <option [ngValue]="168">7 days</option>
+            </select>
+          </div>
+          <button class="button primary" type="submit" [disabled]="busy()">Issue invitation</button>
+        </form>
+      } @else {
+        <p class="state-panel">Online enrollment is disabled at this facility.</p>
+      }
+      @if (!state.data.entries.length) {
+        <p class="state-panel">No invitations to show.</p>
+      } @else {
+        <div class="table-scroll" tabindex="0" role="region" aria-label="Invitation history">
+          <table>
+            <thead>
+              <tr>
+                <th scope="col">Reference</th>
+                <th scope="col">Status</th>
+                <th scope="col">Expires (IST)</th>
+                <th scope="col">Action</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (entry of state.data.entries; track entry.id) {
+                <tr>
+                  <td>{{ reference(entry.id) }}</td>
+                  <td>
+                    <span
+                      [class]="
+                        'status ' + (entry.status === 'Available' ? 'positive' : 'attention')
+                      "
+                      >{{ entry.status }}</span
+                    >
+                  </td>
+                  <td>
+                    {{
+                      entry.expiresAt
+                        ? (entry.expiresAt | date: 'd MMM y, HH:mm' : '+0530')
+                        : 'No expiry'
+                    }}
+                  </td>
+                  <td>
+                    @if (entry.status === 'Available') {
+                      <button
+                        class="text-button"
+                        type="button"
+                        [disabled]="busy()"
+                        (click)="confirm(confirmation, entry)"
+                      >
+                        Revoke
+                      </button>
+                    } @else {
+                      <span aria-label="No action available">—</span>
+                    }
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      }
+      @if (offset() || state.data.total > size) {
+        <div class="filter-bar">
+          <button
+            class="button secondary"
+            type="button"
+            [disabled]="offset() === 0"
+            (click)="page(offset() - size)"
+          >
+            Previous
+          </button>
+          <button
+            class="button secondary"
+            type="button"
+            [disabled]="offset() + size >= state.data.total"
+            (click)="page(offset() + size)"
+          >
+            Next
+          </button>
+        </div>
+      }
+    }
+  }
+</section>
+<dialog #confirmation aria-labelledby="revoke-invitation-title" (close)="target.set(undefined)">
+  <div class="dialog-head">
+    <h2 id="revoke-invitation-title">Revoke invitation</h2>
+    <button class="icon-button" type="button" aria-label="Close" (click)="confirmation.close()">
+      <ng-icon name="close" />
+    </button>
+  </div>
+  @if (target(); as entry) {
+    <div class="dialog-body fields">
+      <p>
+        Revoke {{ reference(entry.id) }} to prevent this invitation from being used to register.
+      </p>
+      @if (error()) {
+        <p class="field-error" role="alert">{{ error() }}</p>
+      }
+      <button
+        class="button primary"
+        type="button"
+        [disabled]="busy()"
+        (click)="revoke(confirmation)"
+      >
+        Confirm revocation
+      </button>
+    </div>
+  }
+</dialog>

@@ -20,7 +20,12 @@ import type {
   WardBloodRequest,
 } from '../domain/blood-bank';
 import type { PatientPortal } from '../domain/portal';
-import type { PatientRegistration } from '../domain/registration';
+import type {
+  InvitationDuration,
+  InvitationRegister,
+  IssuedInvitation,
+  PatientRegistration,
+} from '../domain/registration';
 import type {
   CareDirectory,
   KioskReceipt,
@@ -208,6 +213,29 @@ export class Api {
         .post<unknown>(this.base + 'public/registrations', fields)
         .pipe(map((value) => this.sessionShape(value))),
     );
+  }
+
+  patientInvitations(token: string, facility: string, offset: number) {
+    return this.get('patients/invitations', token, facility, { offset }).pipe(
+      map((value) =>
+        objectShape<InvitationRegister>(value, ['enrollmentEnabled', 'entries', 'total']),
+      ),
+    );
+  }
+
+  issuePatientInvitation(token: string, facility: string, hours: InvitationDuration) {
+    return this.mutate<IssuedInvitation>(
+      'patients/invitations',
+      token,
+      facility,
+      { hours },
+      'POST',
+      ['id', 'code', 'expiresAt'],
+    );
+  }
+
+  revokePatientInvitation(token: string, facility: string, id: string) {
+    return this.execute('patients/invitations', token, facility, { id }, 'PATCH');
   }
 
   session(token: string) {

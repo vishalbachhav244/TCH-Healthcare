@@ -7,9 +7,10 @@ import { NgIcon } from '@ng-icons/core';
 import { Api, errorMessage } from '../core/api';
 import { facilityQuery } from '../core/query';
 import { SessionStore } from '../core/session';
+import { PatientInvitations } from './patient-invitations';
 
 @Component({
-  imports: [NgIcon, ReactiveFormsModule, RouterLink],
+  imports: [NgIcon, PatientInvitations, ReactiveFormsModule, RouterLink],
   templateUrl: './patients.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
@@ -25,6 +26,7 @@ export class Patients {
   protected readonly registered = signal('');
   protected readonly busy = signal(false);
   protected readonly reload = signal(0);
+  protected readonly invitations = signal(false);
   private readonly query = toSignal(this.search.valueChanges.pipe(debounceTime(220)), {
     initialValue: '',
   });

@@ -220,6 +220,8 @@ export interface InvoiceRow extends InvoiceAmounts {
 
 export type EventType =
   | 'PatientRegistered'
+  | 'PatientInvitationIssued'
+  | 'PatientInvitationRevoked'
   | 'AppointmentBooked'
   | 'AppointmentRescheduled'
   | 'AppointmentCancelled'

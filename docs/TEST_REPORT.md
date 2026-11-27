@@ -7,19 +7,22 @@ Verification ran locally on 27 November 2026 with Node 24.22.3 and Chromium. The
 | `npm run lint` | Passed |
 | `npm run format:check` | Passed |
 | Spec TypeScript check | `tsc --noEmit -p tsconfig.spec.json` passed. |
-| `npm test -- --testTimeout 45000` | All 56 contract and domain tests passed across 3 files. |
-| `npm run e2e -- --fully-parallel --workers=2` | All 30 Chromium journeys passed, including imaging publication, discharge release, consent, recipient previews and live revocation for both formats. |
+| `npm test -- --testTimeout 45000` | All 59 contract and domain tests passed across 4 files. |
+| `npm run e2e -- --fully-parallel --workers=2` | All 31 Chromium journeys passed. The invitation journey also passed a focused rerun with clipboard and mobile table checks. |
 | `npm run build` | Passed. Initial assets approximately 385 kB raw and 99 kB estimated transfer. |
 | `npm run build:evaluation` | Passed. Initial assets approximately 389 kB raw and 100 kB estimated transfer. |
+| `npm run build:hosted-evaluation` | Passed. Initial assets approximately 390 kB raw and 101 kB estimated transfer. |
 | `npm run verify:release` | Passed. The default build blocks evaluation routes and excludes local credentials, sample invitations and persistence. The evaluation build rejects non-loopback access, including enrollment, the directory and the kiosk. |
 | `npm audit` | Zero reported advisories in the baseline run. This continuation introduced no dependency changes. |
-| Browser-local migration | Verified 28 to 29 in Chromium. The upgrade restored an existing session and patient pass, preserved the facility configuration version and issued an invitation only for a matching tenant and facility. A separate patient profile enrolled successfully. |
+| Browser-local migration | Verified 29 to 30 in Chromium. An existing claim retained its status and an unused sample invitation still enrolled a patient. |
 | Persisted consent compatibility | Opened a saved laboratory grant and a saved patient document grant from a version 29 Chromium database. Its schema version stayed at 29. |
 | Sample PDF | Poppler `pdfinfo` parsed one US Letter page from the generated PDF 1.4 sample. |
-| OpenAPI | 190 operations, unique IDs and checked internal references. |
+| OpenAPI | 193 operations, unique IDs and checked internal references. |
 | Scheduling at 390 px | Loopback Chromium with a synthetic waitlist request passed reflow and selected WCAG axe checks. |
 
 ## Browser journeys
+
+- Issue and copy a facility enrollment invitation. Revoke it, reject its registration attempt and claim a second invitation through the public form. Verify that the staff register updates across tabs, retains history after reload and fits the action column at 390 px. [Mobile invitation history](screenshots/patient-invitations-390.png)
 
 - Publish an imaging report and release a signed discharge summary through their existing clinical workflows. Grant each exact version to a matched recipient, verify the shared content and revoke access with each preview open. Verify both previews clear without a reload.
 

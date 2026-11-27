@@ -626,6 +626,19 @@ db.version(29)
     }
   });
 
+db.version(30)
+  .stores({
+    patientInvitations: 'code, &id, [facilityId+tenantId], &[tenantId+patientIndex]',
+  })
+  .upgrade((transaction) =>
+    transaction
+      .table<PatientInvitation, string>('patientInvitations')
+      .toCollection()
+      .modify((row) => {
+        row.id ??= crypto.randomUUID();
+      }),
+  );
+
 export function initialize() {
   return (initialization ??= db
     .transaction(

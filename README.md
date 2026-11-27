@@ -19,6 +19,8 @@ Open [Find care](http://127.0.0.1:4280/find-care) to browse published sample fac
 
 To create a separate patient account, open [Create a patient account](http://127.0.0.1:4280/register) or start from an appointment selected in Find care. Use the invitation for your chosen facility and choose a fictional password.
 
+Reception and clinic staff can issue and revoke single-use invitations from **Patient Registry → Enrollment invitations** at their assigned facility. Choose 24 hours or seven days, then copy the code from the issuance receipt. The register tracks each invitation by its reference.
+
 | Evaluation facility | Single-use invitation |
 | --- | --- |
 | Meridian Medical Centre | `H4K9-M7Q2-V6N3` |

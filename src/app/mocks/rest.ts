@@ -29,6 +29,7 @@ import { bloodBankView } from './blood-bank';
 import { portal } from './portal';
 import { directory, kioskCheckIn, kioskLocation, publicAvailability } from './public-care';
 import { registerPatient } from './registration';
+import { invitationCommand, listInvitations } from './invitations';
 import { subscriptions, updateSubscription } from './subscriptions';
 import { availability } from './scheduling';
 import { schedulingDay } from './scheduling-workspace';
@@ -83,6 +84,31 @@ export async function handle(request: HttpRequest<unknown>): Promise<unknown> {
   if (path === 'session' && request.method === 'GET') return session;
   const facilityId = request.headers.get('X-Facility-Id');
   const params = url.searchParams;
+  if (path === 'patients/invitations') {
+    if (request.method === 'GET') {
+      const site = scope(
+        session,
+        facilityId ? await db.facilities.get(facilityId) : undefined,
+        'D09',
+        'patients',
+      );
+      const offset = Number(params.get('offset') ?? 0);
+      if (!Number.isSafeInteger(offset) || offset < 0)
+        throw new ApiError(422, 'Choose a valid invitation page.');
+      return listInvitations(site, offset);
+    }
+    if (request.method === 'POST' || request.method === 'PATCH') {
+      const { event, ...result } = await invitationCommand(
+        session.token,
+        facilityId ?? '',
+        request.method,
+        request.body,
+      );
+      notifyFacility(event);
+      return result;
+    }
+    throw new ApiError(405, 'Invitation operation unavailable.');
+  }
   const exchangeWrite =
     (request.method === 'POST' &&
       [

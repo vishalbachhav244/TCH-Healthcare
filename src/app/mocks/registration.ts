@@ -50,6 +50,12 @@ export async function registerPatient(body: unknown) {
           409,
           'This invitation has already been used. Sign in with the account you created.',
         );
+      const occurredAt = Date.now();
+      if (
+        invite.revokedAt !== undefined ||
+        (invite.expiresAt !== undefined && invite.expiresAt <= occurredAt)
+      )
+        throw new ApiError(404, 'This invitation is unavailable for the selected facility.');
       if (Object.hasOwn(accountNames, account) || (await db.patientAccounts.get(account)))
         throw new ApiError(409, 'This account ID is already in use. Choose another.');
       const patient = createPatient(invite.tenantId, invite.patientIndex);
@@ -64,7 +70,6 @@ export async function registerPatient(body: unknown) {
         salt,
         verifier,
       });
-      const occurredAt = Date.now();
       await db.patientInvitations.update(code, { claimedAt: occurredAt });
       const event: DomainEvent = {
         type: 'PatientRegistered',

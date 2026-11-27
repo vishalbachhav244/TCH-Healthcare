@@ -33,3 +33,5 @@ Schema version 28 adds directory and kiosk flags to existing facility records. T
 Schema version 29 adds invitation and enrollment account stores. Fresh workspaces receive the sample invitations. Upgrades add invitations only where the expected facility and tenant exist. The sample patient indexes sit outside the staff registration range. The local adapter derives a salted PBKDF2 verifier and stores it with the account. Video frames stay in memory and are released when scanning ends.
 
 Imaging and discharge exchange reuse the versioned consent store and the source records already in the evaluation database. Existing laboratory and patient document grants keep their stored references. The new previews require no database migration.
+
+Schema version 30 indexes enrollment invitations by their facility and tenant and assigns a management reference to existing rows. Previously issued sample codes and claim timestamps carry forward. Staff-issued invitations record issue and expiration times. Issuance and revocation audit events reference the invitation ID.
