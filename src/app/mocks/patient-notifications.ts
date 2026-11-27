@@ -1,8 +1,76 @@
 import type { EventType } from '../domain/operations';
-import type { PatientNotification, PatientNotificationRead } from '../domain/patient-notifications';
+import type {
+  PatientNotification,
+  PatientNotificationPreferences,
+  PatientNotificationRead,
+} from '../domain/patient-notifications';
 import { ApiError, patientSubject, requireSession, scope } from './access';
 import { db } from './database';
 import { releasedImaging } from './radiology';
+
+const scopeTables = [db.facilities, db.sessions, db.patients, db.patientAccounts, db.memberships];
+
+async function notificationScope(token: string, facilityId: string) {
+  const session = await requireSession(token);
+  const facility = scope(session, await db.facilities.get(facilityId), 'D12', 'portal');
+  const patientId = patientSubject(session);
+  const patient = await db.patients.get(patientId);
+  if (patient?.tenantId !== facility.tenantId)
+    throw new ApiError(404, 'Patient profile unavailable.');
+  return { facility, patientId };
+}
+
+async function savedPreferences(
+  facilityId: string,
+  patientId: string,
+): Promise<PatientNotificationPreferences> {
+  const {
+    appointments = true,
+    reports = true,
+    version = 0,
+  } = (await db.patientNotificationPreferences.get([facilityId, patientId])) ?? {};
+  return { appointments, reports, version };
+}
+
+function preferencesRequest(value: unknown): PatientNotificationPreferences {
+  if (!value || typeof value !== 'object' || Array.isArray(value))
+    throw new ApiError(422, 'Choose which care updates to show.');
+  const { appointments, reports, version } = value as Record<string, unknown>;
+  if (
+    typeof appointments !== 'boolean' ||
+    typeof reports !== 'boolean' ||
+    typeof version !== 'number' ||
+    !Number.isSafeInteger(version) ||
+    version < 0
+  )
+    throw new ApiError(422, 'Choose which care updates to show.');
+  return { appointments, reports, version };
+}
+
+export function notificationPreferences(
+  token: string,
+  facilityId: string,
+  change?: { body: unknown },
+) {
+  return db.transaction(
+    change ? 'rw' : 'r',
+    [...scopeTables, db.patientNotificationPreferences],
+    async () => {
+      const { patientId } = await notificationScope(token, facilityId);
+      const current = await savedPreferences(facilityId, patientId);
+      if (!change) return current;
+      const next = preferencesRequest(change.body);
+      if (next.version !== current.version)
+        throw new ApiError(
+          409,
+          'These preferences changed in another tab. Reload saved preferences before continuing.',
+        );
+      const updated = { ...next, version: current.version + 1 };
+      await db.patientNotificationPreferences.put({ facilityId, patientId, ...updated });
+      return updated;
+    },
+  );
+}
 
 const sources = {
   AppointmentBooked: ['Appointment booked', 'visits', 'appointments'],
@@ -45,11 +113,7 @@ export function patientNotifications(
   return db.transaction(
     change ? 'rw' : 'r',
     [
-      db.facilities,
-      db.sessions,
-      db.patients,
-      db.patientAccounts,
-      db.memberships,
+      ...scopeTables,
       db.appointments,
       db.followUps,
       db.labOrders,
@@ -57,15 +121,12 @@ export function patientNotifications(
       db.encounters,
       db.events,
       db.patientNotificationReceipts,
+      db.patientNotificationPreferences,
     ],
     async () => {
-      const session = await requireSession(token);
-      const facility = scope(session, await db.facilities.get(facilityId), 'D12', 'portal');
-      const patientId = patientSubject(session);
-      const patient = await db.patients.get(patientId);
-      if (patient?.tenantId !== facility.tenantId)
-        throw new ApiError(404, 'Patient profile unavailable.');
+      const { facility, patientId } = await notificationScope(token, facilityId);
       const update = change ? notificationReadRequest(change.body) : undefined;
+      const preferences = await savedPreferences(facilityId, patientId);
 
       const [appointments, followUps, labOrders, imagingOrders, events, receipts] =
         await Promise.all([
@@ -105,7 +166,8 @@ export function patientNotifications(
         .flatMap(({ id, type, entityId, occurredAt }) => {
           if (!isNotificationEvent(type)) return [];
           const [title, target, source] = sources[type];
-          return owned[source].has(entityId)
+          const enabled = target === 'visits' ? preferences.appointments : preferences.reports;
+          return enabled && owned[source].has(entityId)
             ? [{ id, title, target, occurredAt, readAt: read.get(id) }]
             : [];
         })

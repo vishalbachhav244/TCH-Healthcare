@@ -16,3 +16,14 @@ export interface PatientNotificationReceipt {
 }
 
 export type PatientNotificationRead = { action: 'read'; id: string } | { action: 'read-all' };
+
+export interface PatientNotificationPreferences {
+  appointments: boolean;
+  reports: boolean;
+  version: number;
+}
+
+export interface PatientNotificationPreferenceRecord extends PatientNotificationPreferences {
+  facilityId: string;
+  patientId: string;
+}

@@ -1,0 +1,78 @@
+<button
+  #trigger
+  class="button secondary"
+  type="button"
+  aria-haspopup="dialog"
+  (click)="settings.showModal(); load(settings)"
+>
+  Notification preferences
+</button>
+<dialog
+  #settings
+  aria-labelledby="notification-preferences-title"
+  (close)="trigger.focus()"
+  (cancel)="guardCancel($event)"
+>
+  <div class="dialog-head">
+    <h2 id="notification-preferences-title">Notification preferences</h2>
+    <button
+      class="icon-button"
+      type="button"
+      aria-label="Close"
+      [disabled]="saving()"
+      (click)="settings.close()"
+    >
+      <ng-icon name="close" />
+    </button>
+  </div>
+  <div class="dialog-body fields">
+    <p>
+      Choose which updates appear in your inbox at this facility. Turning a category back on
+      restores its history and read status.
+    </p>
+    @if (error()) {
+      <p class="field-error" role="alert">{{ error() }}</p>
+    }
+    @switch (state()) {
+      @case ('loading') {
+        <p role="status">Loading notification preferences…</p>
+      }
+      @case ('error') {
+        <button class="button secondary" type="button" (click)="load(settings)">Try again</button>
+      }
+      @default {
+        <form class="fields" [formGroup]="form" (ngSubmit)="save(settings)">
+          <fieldset class="fields" [disabled]="saving() || state() === 'conflict'">
+            <legend>In-app updates</legend>
+            <label
+              ><input type="checkbox" formControlName="appointments" /> Appointments and
+              follow-ups</label
+            >
+            <label
+              ><input type="checkbox" formControlName="reports" /> Lab and imaging reports</label
+            >
+          </fieldset>
+          <div class="view-controls">
+            <button
+              class="button secondary"
+              type="button"
+              [disabled]="saving()"
+              (click)="settings.close()"
+            >
+              Cancel
+            </button>
+            @if (state() === 'conflict') {
+              <button class="button primary" type="button" (click)="load(settings)">
+                Reload saved preferences
+              </button>
+            } @else {
+              <button class="button primary" type="submit" [disabled]="saving() || !form.dirty">
+                {{ saving() ? 'Saving…' : 'Save preferences' }}
+              </button>
+            }
+          </div>
+        </form>
+      }
+    }
+  </div>
+</dialog>

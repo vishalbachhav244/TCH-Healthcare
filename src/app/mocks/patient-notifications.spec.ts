@@ -37,6 +37,7 @@ const inbox = (session: Session) =>
   get('portal/notifications', session) as Promise<PatientNotification[]>;
 const mark = (session: Session, body: object) =>
   send('PATCH', 'portal/notifications', body, session) as Promise<PatientNotification[]>;
+const prefsPath = 'portal/notification-preferences';
 
 it('projects only owned events and persists idempotent read receipts across sessions', async () => {
   const [patient, other, staff] = await Promise.all([
@@ -92,7 +93,50 @@ it('projects only owned events and persists idempotent read receipts across sess
   );
 });
 
-it('shows a published report notice only while the linked report is visible to its owner', async () => {
+it('validates and versions notification preferences within the patient and facility scope', async () => {
+  const [patient, other, staff] = await Promise.all([
+    login('patient'),
+    login('family'),
+    login('reception'),
+  ]);
+  const practitioner = await db.practitioners.where('facilityId').equals(facility).first();
+  const day = shiftDay(dayInIndia(), 4);
+  const practitionerId = practitioner!.id;
+  const times = (await get(
+    'portal/availability?day=' + day + '&practitionerId=' + practitionerId,
+    patient,
+  )) as string[];
+  await send('POST', 'portal/appointments', { day, practitionerId, time: times[0] }, patient);
+  await send('POST', 'portal/appointments', { day, practitionerId, time: times[1] }, other);
+  const [owned] = await inbox(patient);
+  const [firstRead] = await mark(patient, { action: 'read', id: owned.id });
+  expect(firstRead).toEqual(expect.objectContaining({ id: owned.id, readAt: expect.any(Number) }));
+  const defaults = { appointments: true, reports: true, version: 0 };
+  const change = { ...defaults, appointments: false };
+  await expect(get(prefsPath, patient)).resolves.toEqual(defaults);
+  await expect(get(prefsPath)).rejects.toMatchObject({ status: 401 });
+  await expect(get(prefsPath, patient, 'sunrise')).rejects.toMatchObject({ status: 403 });
+  await expect(send('PATCH', prefsPath, change, staff)).rejects.toMatchObject({ status: 403 });
+  await expect(
+    send('PATCH', prefsPath, { ...change, reports: 'false' }, patient),
+  ).rejects.toMatchObject({ status: 422 });
+  const saved = { ...change, version: 1 };
+  await expect(send('PATCH', prefsPath, change, patient)).resolves.toEqual(saved);
+  await expect(send('PATCH', prefsPath, defaults, patient)).rejects.toMatchObject({ status: 409 });
+  await expect(get(prefsPath, await login('patient'))).resolves.toEqual(saved);
+  await expect(get(prefsPath, other)).resolves.toEqual(defaults);
+  expect(await inbox(patient)).toEqual([]);
+  await expect(inbox(other)).resolves.toContainEqual(
+    expect.objectContaining({ title: 'Appointment booked' }),
+  );
+  await expect(mark(patient, { action: 'read', id: owned.id })).rejects.toMatchObject({
+    status: 404,
+  });
+  await send('PATCH', prefsPath, { ...defaults, version: 1 }, patient);
+  expect(await inbox(patient)).toContainEqual(firstRead);
+});
+
+it('shows a published report notice only while the linked report is visible to its owner and enabled', async () => {
   const [patient, other, admin] = await Promise.all([
     login('patient'),
     login('family'),
@@ -169,6 +213,20 @@ it('shows a published report notice only while the linked report is visible to i
     }),
   );
 
+  const before = await inbox(patient);
+  const current = (await get(prefsPath, patient)) as { version: number };
+  await send(
+    'PATCH',
+    prefsPath,
+    { appointments: true, reports: false, version: current.version },
+    patient,
+  );
+  const visible = await inbox(patient);
+  expect(visible.some((row) => row.target === 'records')).toBe(false);
+  await expect(mark(patient, { action: 'read', id: noticeId })).rejects.toMatchObject({
+    status: 404,
+  });
+  expect(visible).toEqual(before.filter((row) => row.target === 'visits'));
   await send(
     'PATCH',
     'platform/activation',
@@ -177,4 +235,5 @@ it('shows a published report notice only while the linked report is visible to i
   );
   await expect(inbox(patient)).rejects.toMatchObject({ status: 403 });
   await expect(mark(patient, { action: 'read-all' })).rejects.toMatchObject({ status: 403 });
+  await expect(get(prefsPath, patient)).rejects.toMatchObject({ status: 403 });
 });

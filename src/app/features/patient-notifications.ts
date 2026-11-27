@@ -11,6 +11,7 @@ import { NgIcon } from '@ng-icons/core';
 import { Api, errorMessage } from '../core/api';
 import { facilityQuery } from '../core/query';
 import { SessionStore } from '../core/session';
+import { PatientNotificationPreferences } from './patient-notification-preferences';
 import type {
   PatientNotificationRead,
   PatientNotificationTarget,
@@ -18,11 +19,19 @@ import type {
 
 @Component({
   selector: 'tc-patient-notifications',
-  imports: [DatePipe, NgIcon],
+  imports: [DatePipe, NgIcon, PatientNotificationPreferences],
   templateUrl: './patient-notifications.html',
   styles: `
     :host {
       display: block;
+    }
+    .inbox-header {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-block-end: 8px;
     }
     .inbox-controls {
       display: flex;

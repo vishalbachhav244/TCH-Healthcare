@@ -47,3 +47,5 @@ Record sharing lists released laboratory reports, imaging reports, discharge sum
 ## Patient notifications
 
 `GET /portal/notifications` returns the signed-in patient’s appointment and released report updates for the selected facility, newest first. `PATCH` with `action: read` and an update `id` acknowledges one item. `action: read-all` acknowledges all updates visible at the time of the command. Both return the updated list and retain existing read timestamps. An unknown or inaccessible update ID returns 404. The evaluation delivers these updates only within the portal. [OpenAPI](openapi.yaml)
+
+`GET /portal/notification-preferences` returns the patient’s in-app category settings at this facility. The initial settings enable appointments and reports at version 0. `PATCH` accepts both Boolean choices and the current version, then returns the saved choices and the next version. A stale version returns 409. Hidden updates are excluded from the inbox and read commands. Re-enabling a category restores its history and original read timestamps. [OpenAPI](openapi.yaml)

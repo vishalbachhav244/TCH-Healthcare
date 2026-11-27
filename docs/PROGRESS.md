@@ -1,5 +1,12 @@
 # Progress ledger
 
+## Patient notification preferences, 28 November 2026
+
+- Added facility-specific choices for appointment and follow-up updates and for lab and imaging reports. Saving updates the inbox across tabs. Re-enabling a category restores its history and read status. [Preferences dialog](../src/app/features/patient-notification-preferences.html) · [OpenAPI](openapi.yaml)
+- Added version checks for competing saves and kept the choices scoped to the signed-in patient. The Chromium upgrade from version 32 to 33 defaulted both categories on and preserved an existing read receipt after toggling a category. [Mock adapter](../src/app/mocks/patient-notifications.ts) · [Migration](../src/app/mocks/database.ts)
+- Passed 64 unit and contract tests, 34 Chromium journeys, all three builds and release verification. The new dialog passed keyboard, reflow and mobile axe checks. [Test report](TEST_REPORT.md) · [Mobile notification preferences](screenshots/notification-preferences-390.png)
+- General file intake and additional notification categories remain open. [Dashboard registry](DASHBOARD_REGISTRY.md)
+
 ## In-app patient notifications, 27 November 2026
 
 - Added an inbox under My care for appointment bookings, changes, arrivals, follow-ups and published laboratory and imaging reports. Patients can filter unread updates, acknowledge one or all, and open the relevant care view. [Inbox](../src/app/features/patient-notifications.html) · [Mobile notifications](screenshots/notifications-390.png)

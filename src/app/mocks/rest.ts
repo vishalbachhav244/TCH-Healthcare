@@ -24,7 +24,7 @@ import { automationData } from './automation';
 import { clinicalDocuments, portalDocument, portalDocuments } from './patient-documents';
 import { delegatedAccess, familyAccess, familyCare, familyDocument } from './family-access';
 import { familyLinkCommand } from './family-link';
-import { patientNotifications } from './patient-notifications';
+import { notificationPreferences, patientNotifications } from './patient-notifications';
 import { listLaboratory } from './laboratory';
 import { consultationImaging, imagingWorklist } from './radiology';
 import { bloodBankView } from './blood-bank';
@@ -86,6 +86,17 @@ export async function handle(request: HttpRequest<unknown>): Promise<unknown> {
   if (path === 'session' && request.method === 'GET') return session;
   const facilityId = request.headers.get('X-Facility-Id');
   const params = url.searchParams;
+  if (path === 'portal/notification-preferences') {
+    if (request.method === 'GET') return notificationPreferences(session.token, facilityId ?? '');
+    if (request.method === 'PATCH') {
+      const preferences = await notificationPreferences(session.token, facilityId ?? '', {
+        body: request.body,
+      });
+      if (facilityId) notifyFacility({ facilityId, type: 'PatientNotificationPreferencesChanged' });
+      return preferences;
+    }
+    throw new ApiError(405, 'Notification preferences operation unavailable.');
+  }
   if (path === 'portal/notifications') {
     if (request.method === 'GET') return patientNotifications(session.token, facilityId ?? '');
     if (request.method === 'PATCH') {

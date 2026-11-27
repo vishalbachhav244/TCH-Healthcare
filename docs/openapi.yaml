@@ -6415,6 +6415,49 @@ paths:
           $ref: "#/components/responses/Error422"
         "503":
           $ref: "#/components/responses/Error503"
+  /portal/notification-preferences:
+    get:
+      operationId: getPatientNotificationPreferences
+      summary: Read the signed-in patient’s in-app notification preferences at the selected facility.
+      parameters:
+        - $ref: "#/components/parameters/Facility"
+      responses:
+        "200":
+          $ref: "#/components/responses/PatientNotificationPreferences"
+        "401":
+          $ref: "#/components/responses/Error401"
+        "403":
+          $ref: "#/components/responses/Error403"
+        "404":
+          $ref: "#/components/responses/Error404"
+        "503":
+          $ref: "#/components/responses/Error503"
+    patch:
+      operationId: updatePatientNotificationPreferences
+      summary: Save the current patient’s versioned in-app notification preferences for this facility.
+      parameters:
+        - $ref: "#/components/parameters/Facility"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PatientNotificationPreferences"
+      responses:
+        "200":
+          $ref: "#/components/responses/PatientNotificationPreferences"
+        "401":
+          $ref: "#/components/responses/Error401"
+        "403":
+          $ref: "#/components/responses/Error403"
+        "404":
+          $ref: "#/components/responses/Error404"
+        "409":
+          $ref: "#/components/responses/Error409"
+        "422":
+          $ref: "#/components/responses/Error422"
+        "503":
+          $ref: "#/components/responses/Error503"
   /portal/notifications:
     get:
       operationId: listPatientNotifications
@@ -11055,6 +11098,20 @@ components:
           type: array
           items:
             $ref: "#/components/schemas/TransportUnitAvailability"
+    PatientNotificationPreferences:
+      type: object
+      required: [appointments, reports, version]
+      properties:
+        appointments:
+          type: boolean
+          description: Include appointment, arrival and follow-up updates in the inbox.
+        reports:
+          type: boolean
+          description: Include published laboratory and imaging report updates in the inbox.
+        version:
+          type: integer
+          minimum: 0
+          description: Zero represents unsaved defaults with both categories enabled.
     PatientNotification:
       type: object
       required: [id, title, target, occurredAt]
@@ -11911,6 +11968,12 @@ components:
           type: integer
           minimum: 0
   responses:
+    PatientNotificationPreferences:
+      description: Saved or default in-app preferences for this patient and facility.
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/PatientNotificationPreferences"
     PatientNotifications:
       description: Facility updates owned by the signed-in patient, newest first.
       content:

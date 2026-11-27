@@ -39,3 +39,5 @@ Schema version 30 indexes enrollment invitations by their facility and tenant an
 Schema version 31 adds caregiver matching codes and indexes directed family relationships by facility, patient and caregiver. Existing links and grants carry forward. Code replacement, use and relationship creation run in transactions, and linked relationships start inactive.
 
 Schema version 32 adds patient notification receipts, keyed by facility, patient and source event. The inbox joins existing care events to patient-owned appointments, follow-ups and published reports. Stored receipts hold only identifiers and the first read time. This keeps visible updates and receipt writes scoped without copying appointment or report contents into the inbox.
+
+Schema version 33 adds versioned notification preferences keyed by facility and patient. An absent row enables both categories. Inbox reads and read acknowledgements apply the current preferences within their transaction. Existing events and receipts provide the history when a category is re-enabled.

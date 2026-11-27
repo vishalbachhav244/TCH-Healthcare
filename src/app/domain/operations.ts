@@ -324,6 +324,7 @@ export type EventType =
   | 'FamilyAccessChanged'
   | 'FamilyRelationshipLinked'
   | 'PatientNotificationsRead'
+  | 'PatientNotificationPreferencesChanged'
   | 'IncidentOpened'
   | 'IncidentInvestigating'
   | 'IncidentResolved'

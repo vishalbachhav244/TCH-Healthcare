@@ -1,26 +1,28 @@
 # Test report
 
-Verification ran locally on 27 November 2026 with Node 24.22.3 and Chromium. The browser suite used separate contexts and the full fixture profile.
+Verification ran locally on 28 November 2026 with Node 24.22.3 and Chromium. The browser suite used separate contexts and the full fixture profile.
 
 | Check | Result |
 | --- | --- |
 | `npm run lint` | Passed |
 | `npm run format:check` | Passed |
 | Spec TypeScript check | `tsc --noEmit -p tsconfig.spec.json` passed. |
-| `npm test -- --testTimeout 45000` | All 63 contract and domain tests passed across 6 files. Notification contracts covered patient and facility isolation, activation, existing receipts and lab and imaging release rules. |
-| `npm run e2e -- --fully-parallel --workers=2` | All 33 Chromium journeys passed. The notification journey passed a focused rerun after aligning the visible and accessible button labels. |
-| `npm run build` | Passed. Initial assets approximately 386 kB raw and 99 kB estimated transfer. |
+| `npm test -- --testTimeout 45000` | All 64 contract and domain tests passed across 6 files. Notification contracts covered patient and facility scope, stale versions, disabled categories, existing receipts and report release rules. |
+| `npm run e2e -- --fully-parallel --workers=2` | All 34 Chromium journeys passed. The new preferences journey verified a competing save, keyboard focus, reflow and preserved read history. |
+| `npm run build` | Passed. Initial assets approximately 387 kB raw and 99 kB estimated transfer. |
 | `npm run build:evaluation` | Passed. Initial assets approximately 390 kB raw and 100 kB estimated transfer. |
-| `npm run build:hosted-evaluation` | Passed. Initial assets approximately 390 kB raw and 101 kB estimated transfer. The builds retain existing CommonJS warnings from the QR dependencies. |
+| `npm run build:hosted-evaluation` | Passed. Initial assets approximately 391 kB raw and 101 kB estimated transfer. The builds retain existing CommonJS warnings from the QR dependencies. |
 | `npm run verify:release` | Passed. The default build blocks evaluation routes and excludes local credentials, sample invitations and persistence. The evaluation build rejects non-loopback access, including enrollment, the directory and the kiosk. |
 | `npm audit` | Zero reported advisories in the baseline run. This continuation introduced no dependency changes. |
-| Browser-local migration | Verified 31 to 32 in Chromium. An existing appointment event appeared in the new inbox, and its read status survived reload. Earlier checks preserved a family grant from version 30, and a claimed and an unused invitation from version 29. |
+| Browser-local migration | Verified 32 to 33 in Chromium. Both categories defaulted to on. An existing read receipt survived turning its category off and back on. Earlier checks preserved an appointment event from version 31, a family grant from version 30, and a claimed and an unused invitation from version 29. |
 | Persisted consent compatibility | Opened a saved laboratory grant and a saved patient document grant from a version 29 Chromium database. Its schema version stayed at 29. |
 | Sample PDF | Poppler `pdfinfo` parsed one US Letter page from the generated PDF 1.4 sample. |
-| OpenAPI | 197 operations, unique IDs and checked internal references. |
+| OpenAPI | 199 operations, unique IDs and checked internal references. |
 | Scheduling at 390 px | Loopback Chromium with a synthetic waitlist request passed reflow and selected WCAG axe checks. |
 
 ## Browser journeys
+
+- Hide an appointment category and verify the inbox updates in two tabs. Reject a stale preference save, reload the latest options, and verify that enabling appointments restores the prior read status. Check persistence after reload, keyboard focus, responsive layout and mobile axe rules. [Mobile notification preferences](screenshots/notification-preferences-390.png)
 
 - Open an empty patient inbox, book two appointments in another tab and verify both updates appear live. Verify a second patient still has an empty inbox. Acknowledge one update by keyboard and the other with the bulk action, then confirm both read states after reload. Check mobile reflow, axe rules and focus when opening Appointments. [Mobile notifications](screenshots/notifications-390.png)
 

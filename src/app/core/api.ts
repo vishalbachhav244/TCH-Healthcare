@@ -20,7 +20,11 @@ import type {
   WardBloodRequest,
 } from '../domain/blood-bank';
 import type { PatientPortal } from '../domain/portal';
-import type { PatientNotification, PatientNotificationRead } from '../domain/patient-notifications';
+import type {
+  PatientNotification,
+  PatientNotificationPreferences,
+  PatientNotificationRead,
+} from '../domain/patient-notifications';
 import type {
   InvitationDuration,
   InvitationRegister,
@@ -1312,6 +1316,42 @@ export class Api {
       map((value) =>
         collection<PatientNotification>(value, ['id', 'title', 'target', 'occurredAt']),
       ),
+    );
+  }
+
+  patientNotificationPreferences(token: string, facility: string) {
+    return firstValueFrom(
+      this.get('portal/notification-preferences', token, facility).pipe(
+        map((value) =>
+          objectShape<PatientNotificationPreferences>(value, [
+            'appointments',
+            'reports',
+            'version',
+          ]),
+        ),
+      ),
+    );
+  }
+
+  savePatientNotificationPreferences(
+    token: string,
+    facility: string,
+    preferences: PatientNotificationPreferences,
+  ) {
+    return firstValueFrom(
+      this.http
+        .patch<unknown>(this.base + 'portal/notification-preferences', preferences, {
+          headers: this.headers(token, facility),
+        })
+        .pipe(
+          map((value) =>
+            objectShape<PatientNotificationPreferences>(value, [
+              'appointments',
+              'reports',
+              'version',
+            ]),
+          ),
+        ),
     );
   }
 

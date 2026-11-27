@@ -1,7 +1,14 @@
 @let inbox = data();
 <section class="panel portal-list" aria-labelledby="patient-inbox-title">
-  <h2 #heading id="patient-inbox-title" tabindex="-1">Notifications</h2>
-  <p>Updates from this facility appear here in TrueCare.</p>
+  <div class="inbox-header">
+    <div>
+      <h2 #heading id="patient-inbox-title" tabindex="-1">Notifications</h2>
+      <p>Updates from this facility appear here in TrueCare.</p>
+    </div>
+    <tc-patient-notification-preferences
+      (saved)="notice.set('Notification preferences saved.'); error.set('')"
+    />
+  </div>
   @if (notice()) {
     <p class="inline-notice success" role="status">{{ notice() }}</p>
   }
@@ -81,6 +88,6 @@
       }
     </ul>
   } @else {
-    <p>No notifications yet. Appointment and report updates will appear here.</p>
+    <p>No notifications to show.</p>
   }
 </section>
