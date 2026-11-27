@@ -448,6 +448,7 @@ test('shares selected family permissions, books a visit and revokes a previously
   await owner.getByRole('button', { name: 'Documents', exact: true }).click();
   await owner.getByRole('button', { name: 'Upload document' }).click();
   const upload = owner.getByRole('dialog', { name: 'Upload document' });
+  await upload.getByText('Download sample files', { exact: true }).click();
   const downloading = owner.waitForEvent('download');
   await upload.getByRole('button', { name: 'Download sample referral (PDF)' }).click();
   const sample = await downloading;
@@ -584,6 +585,7 @@ test('uploads a synthetic sample and invalidates a shared document when withdraw
   });
   await editor.getByRole('button', { name: 'Upload sample' }).click();
   await expect(editor.getByRole('alert')).toContainText('Choose one of the TrueCare sample files.');
+  await editor.getByText('Download sample files', { exact: true }).click();
   const downloading = page.waitForEvent('download');
   await editor.getByRole('button', { name: 'Download sample referral (PDF)' }).click();
   const sample = await downloading;

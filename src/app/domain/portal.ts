@@ -5,6 +5,19 @@ import type { ReleasedImagingReport } from './radiology';
 import type { PatientMedication } from './pharmacy';
 import type { Appointment, InvoiceAmounts, Patient, Practitioner, Ticket } from './operations';
 
+export interface PortalPaymentReceipt {
+  id: string;
+  day: string;
+  amountMinor: number;
+}
+
+export interface PortalInvoice extends InvoiceAmounts {
+  id: string;
+  day: string;
+  inpatient?: boolean;
+  simulatedPayment?: PortalPaymentReceipt;
+}
+
 export interface PatientPortal {
   patient: Patient;
   clinicians: Practitioner[];
@@ -14,9 +27,5 @@ export interface PatientPortal {
   dischargeSummaries: DischargeDocument[];
   imagingReports: ReleasedImagingReport[];
   medications: PatientMedication[];
-  invoices: (InvoiceAmounts & {
-    id: string;
-    day: string;
-    inpatient?: boolean;
-  })[];
+  invoices: PortalInvoice[];
 }

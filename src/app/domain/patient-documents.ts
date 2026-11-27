@@ -2,7 +2,21 @@ import type { Specialty } from './operations';
 
 export type DocumentFormat = 'PDF' | 'TXT';
 export type DocumentStatus = 'Available' | 'Withdrawn';
-export type DocumentFixture = 'synthetic-referral-v1' | 'synthetic-visit-preparation-v1';
+export type DocumentFixture =
+  | 'synthetic-referral-v1'
+  | 'synthetic-visit-preparation-v1'
+  | 'synthetic-external-report-v1'
+  | 'synthetic-vaccination-record-v1'
+  | 'synthetic-coverage-card-v1';
+
+export const documentUploadLimit = 5;
+export const documentUploadByteLimit = 64 * 1024;
+
+export type DocumentUpload = Pick<DocumentFile, 'data' | 'format'>;
+
+export interface DocumentUploadResult {
+  ids: string[];
+}
 
 interface DocumentRecord {
   id: string;

@@ -21,7 +21,12 @@ import { crmAvailability, crmData, crmPatients } from './crm';
 import { contactPreferences, marketingData } from './marketing';
 import { analyticsReport } from './analytics';
 import { automationData } from './automation';
-import { clinicalDocuments, portalDocument, portalDocuments } from './patient-documents';
+import {
+  clinicalDocuments,
+  portalDocument,
+  portalDocumentBatch,
+  portalDocuments,
+} from './patient-documents';
 import { delegatedAccess, familyAccess, familyCare, familyDocument } from './family-access';
 import { familyLinkCommand } from './family-link';
 import { notificationPreferences, patientNotifications } from './patient-notifications';
@@ -86,6 +91,11 @@ export async function handle(request: HttpRequest<unknown>): Promise<unknown> {
   if (path === 'session' && request.method === 'GET') return session;
   const facilityId = request.headers.get('X-Facility-Id');
   const params = url.searchParams;
+  if (path === 'portal/documents/batch' && request.method === 'POST') {
+    const { ids, event } = await portalDocumentBatch(session.token, facilityId ?? '', request.body);
+    notifyFacility(event);
+    return { ids };
+  }
   if (path === 'portal/notification-preferences') {
     if (request.method === 'GET') return notificationPreferences(session.token, facilityId ?? '');
     if (request.method === 'PATCH') {

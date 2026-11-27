@@ -109,6 +109,7 @@ export interface Payment {
   day: string;
   amountMinor: number;
   claimId?: string;
+  origin?: 'Portal simulation';
 }
 
 export interface Bed {

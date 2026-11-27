@@ -1,6 +1,39 @@
-import { invoiceTotal, type Invoice, type InvoiceAmounts } from '../domain/operations';
+import {
+  dayInIndia,
+  invoiceTotal,
+  type Invoice,
+  type InvoiceAmounts,
+  type Payment,
+} from '../domain/operations';
 import { openInsuranceClaim } from '../domain/insurance';
 import { db } from './database';
+import { ApiError } from './access';
+import { requireOpenCollectionDay } from './finance';
+
+export async function settleInvoiceBalance(
+  invoice: Invoice,
+  simulation?: { expectedBalanceMinor: number },
+) {
+  const { balanceMinor: amountMinor, insurancePending } = (await invoiceBalances([invoice])).get(
+    invoice.id,
+  )!;
+  if (insurancePending)
+    throw new ApiError(409, 'Patient settlement is on hold while insurance is pending.');
+  if (amountMinor <= 0) throw new ApiError(409, 'This invoice has no outstanding balance.');
+  if (simulation && amountMinor !== simulation.expectedBalanceMinor)
+    throw new ApiError(409, 'The balance changed. Reopen the bill to review the current balance.');
+  const day = dayInIndia();
+  await requireOpenCollectionDay(invoice.facilityId, day);
+  const payment: Payment = {
+    id: crypto.randomUUID(),
+    invoiceId: invoice.id,
+    day,
+    amountMinor,
+    ...(simulation ? { origin: 'Portal simulation' } : {}),
+  };
+  await db.payments.add(payment);
+  return payment;
+}
 
 export async function invoiceBalances(invoices: readonly Invoice[]) {
   const invoiceIds = invoices.map((invoice) => invoice.id);

@@ -1,5 +1,5 @@
 import type { Facility, Session } from '../domain/operations';
-import type { PatientPortal } from '../domain/portal';
+import type { PatientPortal, PortalPaymentReceipt } from '../domain/portal';
 import { ApiError, patientSubject } from './access';
 import { db } from './database';
 import { followUpsForPatient } from './continuity';
@@ -45,13 +45,23 @@ export async function portal(facility: Facility, session: Session): Promise<Pati
   ]);
   if (patient?.tenantId !== facility.tenantId)
     throw new ApiError(404, 'Patient profile unavailable.');
-  const [tickets, balances] = await Promise.all([
+  const [tickets, balances, payments] = await Promise.all([
     db.tickets
       .where('appointmentId')
       .anyOf(appointments.map((row) => row.id))
       .toArray(),
     invoiceBalances(invoices),
+    db.payments
+      .where('invoiceId')
+      .anyOf(invoices.map((invoice) => invoice.id))
+      .filter((payment) => payment.origin === 'Portal simulation')
+      .toArray(),
   ]);
+  const simulated = new Map<string, PortalPaymentReceipt>();
+  for (const { invoiceId, id, day, amountMinor } of payments.sort((a, b) =>
+    a.day.localeCompare(b.day),
+  ))
+    simulated.set(invoiceId, { id, day, amountMinor });
   return {
     patient,
     clinicians,
@@ -80,6 +90,7 @@ export async function portal(facility: Facility, session: Session): Promise<Pati
         id: invoice.id,
         day: invoice.day,
         ...balances.get(invoice.id)!,
+        ...(simulated.has(invoice.id) ? { simulatedPayment: simulated.get(invoice.id)! } : {}),
         ...(invoice.admissionId ? { inpatient: true } : {}),
       })),
   };

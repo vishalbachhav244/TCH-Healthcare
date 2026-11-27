@@ -57,7 +57,7 @@ Local identifiers below apply only to this implementation. The 137 canonical scr
 | TC-LOCAL-51 | D12 and D34 | `/work/portal` → Contact preferences | Facility-scoped patient opt-in for Email and SMS |
 | TC-LOCAL-52 | D35 | `/work/analytics` | Daily and specialty reporting windows, appointment chart, queue wait and net collections, aggregate CSV |
 | TC-LOCAL-53 | D36 | `/work/automation` | Facility documentation policy, daily usage, supervisor activity, clinician draft and decision history |
-| TC-LOCAL-54 | D12 | `/work/portal` → Documents | Synthetic PDF and TXT upload, available and withdrawn statuses, provenance, preview and download |
+| TC-LOCAL-54 | D12 | `/work/portal` → Documents | Synthetic PDF and TXT batch upload with selection review, available and withdrawn statuses, provenance, preview and download |
 | TC-LOCAL-55 | D13 | `/work/clinical` → Signed consultation → Visit documents | Attendance note release, withdrawal and patient portal handoff |
 | TC-LOCAL-56 | D12 | `/work/portal` → Family profiles | Same-facility caregiver matching and relationship labels, time-limited permissions, family appointments and passes, shared documents and revocation |
 | TC-LOCAL-57 | D12 | `/find-care` | Facility and clinician discovery, availability, sign-in handoff and confirmed booking |
@@ -65,3 +65,4 @@ Local identifiers below apply only to this implementation. The 137 canonical scr
 | TC-LOCAL-59 | D12 | `/register` | Facility invitation, patient account enrolment and scoped booking handoff |
 | TC-LOCAL-60 | D09 | `/work/patients` → Enrollment invitations | Facility invitation issuance, status history and revocation |
 | TC-LOCAL-61 | D12 | `/work/portal` → Notifications | Appointment and report inbox, unread filter, acknowledgment, care view links and category preferences |
+| TC-LOCAL-62 | D12 | `/work/portal` → Bills | Outstanding balance confirmation, local payment simulation and receipt download |

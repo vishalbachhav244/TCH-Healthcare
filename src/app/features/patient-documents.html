@@ -105,40 +105,93 @@
     }
   }
 </section>
-<dialog #editorDialog aria-labelledby="document-editor-title" (close)="editor.set(undefined)">
+<dialog
+  #editorDialog
+  aria-labelledby="document-editor-title"
+  (close)="editor.set(undefined)"
+  (cancel)="guardCancel($event)"
+>
   <div class="dialog-head">
     <h2 id="document-editor-title">
       {{ editor()?.kind === 'withdraw' ? 'Withdraw upload' : 'Upload document' }}
     </h2>
-    <button class="icon-button" type="button" aria-label="Close" (click)="editorDialog.close()">
+    <button
+      class="icon-button"
+      type="button"
+      aria-label="Close"
+      [disabled]="busy()"
+      (click)="editorDialog.close()"
+    >
       <ng-icon name="close" />
     </button>
   </div>
   @if (editor(); as edit) {
     @if (edit.kind === 'upload') {
-      <form
-        class="dialog-body fields"
-        (submit)="$event.preventDefault(); save(editorDialog, upload.files?.[0])"
-      >
-        <p>
-          Download a synthetic sample, then select it below. Use TrueCare samples for this
-          evaluation.
-        </p>
+      <form class="dialog-body fields" (submit)="$event.preventDefault(); save(editorDialog)">
+        <p>Attach up to five TrueCare sample files. PDF and TXT files can be up to 64 KB each.</p>
         @if (state.state === 'ready') {
-          <div class="view-controls" role="group" aria-label="Synthetic samples">
-            @for (sample of state.data.samples; track sample.filename) {
-              <button class="button secondary" type="button" (click)="download(sample)">
-                Download {{ sample.title.toLowerCase() }} ({{ sample.format }})
-              </button>
-            }
-          </div>
+          <details>
+            <summary>Download sample files</summary>
+            <ul>
+              @for (sample of state.data.samples; track sample.filename) {
+                <li>
+                  <button class="text-button" type="button" (click)="download(sample)">
+                    Download {{ sample.title.toLowerCase() }} ({{ sample.format }})
+                  </button>
+                </li>
+              }
+            </ul>
+          </details>
         }
-        <label for="patient-document-upload">Sample file</label>
-        <input #upload id="patient-document-upload" type="file" accept=".pdf,.txt" required />
+        <div class="upload-picker">
+          <button
+            #chooser
+            class="button secondary"
+            type="button"
+            [disabled]="busy()"
+            (click)="upload.click()"
+          >
+            Choose sample files
+          </button>
+          <span class="subtle" aria-live="polite">{{
+            selections().length ? selections().length + ' selected' : 'No files selected'
+          }}</span>
+          <input
+            #upload
+            class="sr-only"
+            type="file"
+            aria-label="Sample files"
+            tabindex="-1"
+            accept=".pdf,.txt"
+            multiple
+            [disabled]="busy()"
+            (change)="chooseFiles(upload)"
+          />
+        </div>
+        @if (selections().length) {
+          <ul class="document-selections" aria-label="Selected files" role="list">
+            @for (file of selections(); track $index) {
+              <li>
+                <span [id]="'selected-document-' + $index">{{ file.name }}</span>
+                <button
+                  class="text-button"
+                  type="button"
+                  [disabled]="busy()"
+                  [attr.aria-describedby]="'selected-document-' + $index"
+                  (click)="removeFile($index); chooser.focus()"
+                >
+                  Remove
+                </button>
+              </li>
+            }
+          </ul>
+        }
         @if (dialogError()) {
           <p class="field-error" role="alert">{{ dialogError() }}</p>
         }
-        <button type="submit" class="button primary" [disabled]="busy()">Upload sample</button>
+        <button type="submit" class="button primary" [disabled]="busy() || !selections().length">
+          {{ selections().length > 1 ? 'Upload samples' : 'Upload sample' }}
+        </button>
       </form>
     } @else {
       <form class="dialog-body fields" (submit)="$event.preventDefault(); save(editorDialog)">

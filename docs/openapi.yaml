@@ -613,6 +613,44 @@ paths:
         '409': { '$ref': '#/components/responses/Error409' }
         '422': { '$ref': '#/components/responses/Error422' }
         '503': { '$ref': '#/components/responses/Error503' }
+  /portal/payments:
+    post:
+      operationId: simulatePatientPayment
+      summary: Record a local demo payment for the current balance of the signed-in patient’s bill.
+      parameters:
+        - $ref: "#/components/parameters/Facility"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [invoiceId, expectedBalanceMinor]
+              properties:
+                invoiceId:
+                  type: string
+                expectedBalanceMinor:
+                  type: integer
+                  minimum: 1
+      responses:
+        "201":
+          description: Payment posted to the evaluation ledger.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PortalPaymentReceipt"
+        "401":
+          $ref: "#/components/responses/Error401"
+        "403":
+          $ref: "#/components/responses/Error403"
+        "404":
+          $ref: "#/components/responses/Error404"
+        "409":
+          $ref: "#/components/responses/Error409"
+        "422":
+          $ref: "#/components/responses/Error422"
+        "503":
+          $ref: "#/components/responses/Error503"
   '/portal/passes':
     post:
       operationId: 'issueMyPass'
@@ -7204,6 +7242,60 @@ paths:
           $ref: "#/components/responses/Error422"
         "503":
           $ref: "#/components/responses/Error503"
+  /portal/documents/batch:
+    post:
+      operationId: uploadSyntheticDocumentBatch
+      summary: Attach up to five supplied TrueCare PDF and TXT samples in one transaction.
+      parameters:
+        - $ref: "#/components/parameters/Facility"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [files]
+              properties:
+                files:
+                  type: array
+                  minItems: 1
+                  maxItems: 5
+                  items:
+                    type: object
+                    required: [format, data]
+                    properties:
+                      format:
+                        type: string
+                        enum: [PDF, TXT]
+                      data:
+                        type: string
+                        contentEncoding: base64
+      responses:
+        "201":
+          description: Each item was validated and attached. IDs follow the submitted order.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [ids]
+                properties:
+                  ids:
+                    type: array
+                    items:
+                      type: string
+                      format: uuid
+        "401":
+          $ref: "#/components/responses/Error401"
+        "403":
+          $ref: "#/components/responses/Error403"
+        "404":
+          $ref: "#/components/responses/Error404"
+        "409":
+          $ref: "#/components/responses/Error409"
+        "422":
+          $ref: "#/components/responses/Error422"
+        "503":
+          $ref: "#/components/responses/Error503"
   /portal/documents/detail:
     get:
       operationId: getPatientDocumentVersion
@@ -8065,6 +8157,21 @@ components:
               insurancePending: { type: boolean }
               inpatient:
                 type: boolean
+              simulatedPayment:
+                $ref: "#/components/schemas/PortalPaymentReceipt"
+    PortalPaymentReceipt:
+      type: object
+      required: [id, day, amountMinor]
+      properties:
+        id:
+          type: string
+          format: uuid
+        day:
+          type: string
+          format: date
+        amountMinor:
+          type: integer
+          minimum: 1
     QueueDisplay:
       type: object
       required:

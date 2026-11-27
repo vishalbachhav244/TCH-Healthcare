@@ -13,6 +13,7 @@ import { toSignal } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
 import { NgIcon } from '@ng-icons/core';
 import { Api, errorMessage } from '../core/api';
+import { downloadBlob } from '../core/download';
 import { facilityQuery } from '../core/query';
 import { SessionStore } from '../core/session';
 import { Rupees, StatusTone } from '../design-system/format';
@@ -28,6 +29,7 @@ import type { PatientNotificationTarget } from '../domain/patient-notifications'
 import { DischargeDocument } from './discharge-document';
 import type { DischargeDocument as ReleasedSummary } from '../domain/discharge';
 import type { ReleasedImagingReport } from '../domain/radiology';
+import type { PortalInvoice, PortalPaymentReceipt } from '../domain/portal';
 
 @Component({
   imports: [
@@ -74,6 +76,12 @@ export class Portal {
   protected readonly pass = signal('');
   protected readonly qr = signal('');
   protected readonly booking = signal(false);
+  protected readonly paymentBill = signal<PortalInvoice | undefined>(undefined);
+  protected readonly paymentReceipt = signal<PortalPaymentReceipt | undefined>(undefined);
+  protected readonly paymentBusy = signal(false);
+  protected readonly paymentError = signal('');
+  private paymentIdentity?: { token: string; facility: string };
+  private paymentTrigger?: HTMLButtonElement;
   protected readonly selectedFollowUp = signal<FollowUpDetails | undefined>(undefined);
   protected readonly earliestBooking = computed(() => {
     const start = this.selectedFollowUp()?.startsOn;
@@ -131,6 +139,77 @@ export class Portal {
     this.careViews()
       ?.nativeElement.querySelector<HTMLElement>(`[data-care-view="${target}"]`)
       ?.focus();
+  }
+
+  protected openPayment(
+    dialog: HTMLDialogElement,
+    bill: PortalInvoice,
+    trigger: HTMLButtonElement,
+    receipt?: PortalPaymentReceipt,
+  ) {
+    this.paymentIdentity = this.scope();
+    this.paymentTrigger = trigger;
+    this.paymentBill.set(bill);
+    this.paymentReceipt.set(receipt);
+    this.paymentError.set('');
+    dialog.showModal();
+  }
+
+  protected closePayment(heading: HTMLElement) {
+    this.paymentBill.set(undefined);
+    this.paymentReceipt.set(undefined);
+    const trigger = this.paymentTrigger?.isConnected
+      ? this.paymentTrigger
+      : this.careViews()?.nativeElement.querySelector<HTMLElement>('[data-care-view="billing"]');
+    this.paymentTrigger = undefined;
+    (trigger ?? heading).focus();
+  }
+
+  protected guardPaymentCancel(event: Event) {
+    if (this.paymentBusy()) event.preventDefault();
+  }
+
+  protected async payBill(heading: HTMLElement) {
+    const bill = this.paymentBill();
+    if (!bill || this.paymentBusy() || this.paymentReceipt()) return;
+    const { token, facility } = this.scope();
+    if (token !== this.paymentIdentity?.token || facility !== this.paymentIdentity?.facility) {
+      this.paymentError.set('The active facility or session changed. Reopen the bill.');
+      return;
+    }
+    this.paymentError.set('');
+    this.paymentBusy.set(true);
+    try {
+      const receipt = await this.api.simulatePortalPayment(
+        token,
+        facility,
+        bill.id,
+        bill.balanceMinor,
+      );
+      if (this.scope().token === token && this.scope().facility === facility) {
+        this.paymentReceipt.set(receipt);
+        heading.focus();
+      }
+    } catch (error) {
+      this.paymentError.set(errorMessage(error));
+    } finally {
+      this.paymentBusy.set(false);
+    }
+  }
+
+  protected downloadPaymentReceipt(receipt: PortalPaymentReceipt) {
+    const text = [
+      'TrueCare demo payment receipt',
+      this.store.facility()?.name ?? '',
+      'Payment reference ' + receipt.id,
+      'Posting date ' + receipt.day + ' IST',
+      'Recorded amount INR ' + (receipt.amountMinor / 100).toFixed(2),
+      'Generated in the TrueCare evaluation portal.',
+    ].join('\n');
+    downloadBlob(
+      `truecare-demo-receipt-${receipt.id}.txt`,
+      new Blob([text], { type: 'text/plain' }),
+    );
   }
 
   protected open(dialog: HTMLDialogElement, id?: string) {

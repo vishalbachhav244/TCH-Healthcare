@@ -25,6 +25,8 @@ In **My care → Family profiles**, a caregiver can generate a 24-hour matching 
 
 In **My care → Notifications**, patients can see appointment and released report updates, mark them as read, and choose which categories appear for the selected facility. Updates appear inside the evaluation portal.
 
+In **My care → Documents**, patients can review and attach up to five TrueCare PDF or TXT samples together. In **My care → Bills**, patients can record a demo payment on an eligible balance and download its receipt. The same payment appears in Finance collections.
+
 | Evaluation facility | Single-use invitation |
 | --- | --- |
 | Meridian Medical Centre | `H4K9-M7Q2-V6N3` |

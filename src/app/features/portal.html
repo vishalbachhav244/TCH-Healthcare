@@ -2,7 +2,7 @@
 <section class="page-intro">
   <div>
     <p class="eyebrow"><span></span> PATIENT PORTAL</p>
-    <h1>My care</h1>
+    <h1 #portalHeading tabindex="-1">My care</h1>
     <p>{{ store.facility()?.name }}</p>
     <a class="text-button" routerLink="/find-care"><ng-icon name="search" /> Find care</a>
   </div>
@@ -109,6 +109,7 @@
     <button
       class="button secondary"
       type="button"
+      data-care-view="billing"
       [attr.aria-pressed]="active() === 'billing'"
       (click)="active.set('billing')"
     >
@@ -301,6 +302,26 @@
               </p>
             </div>
             <span [class]="invoiceStatus(bill) | statusTone">{{ invoiceStatus(bill) }}</span>
+            @if (bill.balanceMinor > 0 && !bill.insurancePending) {
+              <button
+                #payTrigger
+                class="button secondary"
+                type="button"
+                (click)="openPayment(paymentDialog, bill, payTrigger)"
+              >
+                Simulate payment
+              </button>
+            }
+            @if (bill.simulatedPayment; as receipt) {
+              <button
+                #receiptTrigger
+                class="button secondary"
+                type="button"
+                (click)="openPayment(paymentDialog, bill, receiptTrigger, receipt)"
+              >
+                View demo receipt
+              </button>
+            }
           </article>
         } @empty {
           <p class="subtle">There are no bills for this facility.</p>
@@ -324,6 +345,66 @@
 @if (active() === 'notifications') {
   <tc-patient-notifications (viewOpened)="openNotificationView($event)" />
 }
+<dialog
+  #paymentDialog
+  aria-labelledby="portal-payment-heading"
+  (close)="closePayment(portalHeading)"
+  (cancel)="guardPaymentCancel($event)"
+>
+  <div class="dialog-head">
+    <h2 #paymentHeading id="portal-payment-heading" tabindex="-1">
+      {{ paymentReceipt() ? 'Demo payment receipt' : 'Simulate bill payment' }}
+    </h2>
+    <button
+      class="icon-button"
+      type="button"
+      aria-label="Close"
+      autofocus
+      [disabled]="paymentBusy()"
+      (click)="paymentDialog.close()"
+    >
+      <ng-icon name="close" />
+    </button>
+  </div>
+  <div class="dialog-body fields">
+    @if (paymentReceipt(); as receipt) {
+      <p role="status">Demo payment recorded.</p>
+      <dl class="document-facts">
+        <div>
+          <dt>Recorded amount</dt>
+          <dd>{{ receipt.amountMinor | rupees }}</dd>
+        </div>
+        <div>
+          <dt>Posting date</dt>
+          <dd>{{ receipt.day + 'T12:00:00Z' | date: 'd MMM y' : 'UTC' }} IST</dd>
+        </div>
+        <div>
+          <dt>Payment reference</dt>
+          <dd style="overflow-wrap: anywhere">{{ receipt.id }}</dd>
+        </div>
+      </dl>
+      <button class="button secondary" type="button" (click)="downloadPaymentReceipt(receipt)">
+        <ng-icon name="download" /> Download demo receipt
+      </button>
+    } @else if (paymentBill(); as bill) {
+      <p>
+        Record a demo payment of <strong>{{ bill.balanceMinor | rupees }}</strong> in the evaluation
+        ledger.
+      </p>
+      @if (paymentError()) {
+        <p class="field-error" role="alert">{{ paymentError() }}</p>
+      }
+      <button
+        class="button primary"
+        type="button"
+        [disabled]="paymentBusy()"
+        (click)="payBill(paymentHeading)"
+      >
+        {{ paymentBusy() ? 'Recording…' : 'Record demo payment' }}
+      </button>
+    }
+  </div>
+</dialog>
 <dialog #visitDialog aria-labelledby="portal-booking" (close)="booking.set(false)">
   <div class="dialog-head">
     <h2 id="portal-booking">

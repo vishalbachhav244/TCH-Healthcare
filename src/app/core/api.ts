@@ -19,7 +19,7 @@ import type {
   BloodComponent,
   WardBloodRequest,
 } from '../domain/blood-bank';
-import type { PatientPortal } from '../domain/portal';
+import type { PatientPortal, PortalPaymentReceipt } from '../domain/portal';
 import type {
   PatientNotification,
   PatientNotificationPreferences,
@@ -57,7 +57,8 @@ import type {
 import type { ShiftAction, ShiftFields, StaffShift, WorkforceData } from '../domain/workforce';
 import type {
   DocumentDetail,
-  DocumentFormat,
+  DocumentUpload,
+  DocumentUploadResult,
   DocumentSummary,
   PatientDocuments,
 } from '../domain/patient-documents';
@@ -1696,8 +1697,39 @@ export class Api {
     );
   }
 
-  uploadPatientDocument(token: string, facility: string, format: DocumentFormat, data: string) {
-    return this.execute('portal/documents', token, facility, { format, data });
+  uploadPatientDocuments(token: string, facility: string, files: DocumentUpload[]) {
+    return firstValueFrom(
+      this.http
+        .post<unknown>(
+          this.base + 'portal/documents/batch',
+          { files },
+          {
+            headers: this.headers(token, facility),
+          },
+        )
+        .pipe(map((value) => objectShape<DocumentUploadResult>(value, ['ids']))),
+    );
+  }
+
+  simulatePortalPayment(
+    token: string,
+    facility: string,
+    invoiceId: string,
+    expectedBalanceMinor: number,
+  ) {
+    return firstValueFrom(
+      this.http
+        .post<unknown>(
+          this.base + 'portal/payments',
+          { invoiceId, expectedBalanceMinor },
+          {
+            headers: this.headers(token, facility),
+          },
+        )
+        .pipe(
+          map((value) => objectShape<PortalPaymentReceipt>(value, ['id', 'day', 'amountMinor'])),
+        ),
+    );
   }
 
   clinicalDocuments(token: string, facility: string, encounterId: string) {

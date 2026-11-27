@@ -6,11 +6,93 @@ import type {
   PatientDocuments,
 } from '../domain/patient-documents';
 import type { DomainEvent, Facility, Session } from '../domain/operations';
-import { ApiError, patientSubject } from './access';
+import { documentUploadLimit } from '../domain/patient-documents';
+import { ApiError, patientSubject, requireSession, scope } from './access';
 import { patientAt } from './admission-records';
 import { assignedEncounter } from './continuity';
 import { db } from './database';
 import { documentFixtures, textDocument } from './document-fixtures';
+
+const availableFixtures = Object.entries(documentFixtures) as [
+  DocumentFixture,
+  (typeof documentFixtures)[DocumentFixture],
+][];
+
+async function attachDocuments(facility: Facility, session: Session, files: unknown[]) {
+  const patientId = patientSubject(session);
+  await patientAt(facility, patientId);
+  const fixtures = new Set<DocumentFixture>();
+  for (const file of files) {
+    if (!file || typeof file !== 'object' || !('data' in file) || !('format' in file))
+      throw new ApiError(422, 'Choose one of the TrueCare sample files.');
+    const fixture = availableFixtures.find(
+      ([, { sample }]) => sample.data === file.data && sample.format === file.format,
+    )?.[0];
+    if (!fixture) throw new ApiError(422, 'Choose one of the TrueCare sample files.');
+    if (fixtures.has(fixture)) throw new ApiError(409, 'Choose each sample only once.');
+    fixtures.add(fixture);
+  }
+  const duplicate = await db.patientDocuments
+    .where('[facilityId+patientId]')
+    .equals([facility.id, patientId])
+    .filter(
+      (row) =>
+        row.status === 'Available' && row.origin === 'Patient upload' && fixtures.has(row.fixture),
+    )
+    .first();
+  if (duplicate) throw new ApiError(409, 'This sample is already in your documents.');
+
+  const time = Date.now();
+  const documents = Array.from(
+    fixtures,
+    (fixture): PatientDocument => ({
+      id: crypto.randomUUID(),
+      facilityId: facility.id,
+      patientId,
+      origin: 'Patient upload',
+      fixture,
+      addedAt: time,
+      changedAt: time,
+      status: 'Available',
+      version: 1,
+    }),
+  );
+  await db.patientDocuments.bulkAdd(documents);
+  return documents.map(
+    ({ id }): DomainEvent => ({
+      type: 'PatientDocumentUploaded',
+      facilityId: facility.id,
+      actor: session.account,
+      entityId: id,
+      occurredAt: time,
+    }),
+  );
+}
+
+export function portalDocumentBatch(token: string, facilityId: string, body: unknown) {
+  return db.transaction(
+    'rw',
+    [
+      db.sessions,
+      db.facilities,
+      db.memberships,
+      db.patients,
+      db.patientAccounts,
+      db.patientDocuments,
+      db.events,
+    ],
+    async () => {
+      const session = await requireSession(token);
+      const facility = scope(session, await db.facilities.get(facilityId), 'D12', 'portal');
+      const files = body && typeof body === 'object' && 'files' in body ? body.files : undefined;
+      if (!Array.isArray(files) || files.length === 0 || files.length > documentUploadLimit)
+        throw new ApiError(422, 'Choose between one and five TrueCare sample files.');
+      const events = await attachDocuments(facility, session, files);
+      await db.events.bulkAdd(events.map((event) => ({ ...event, id: crypto.randomUUID() })));
+      return { ids: events.map((event) => event.entityId), event: events[0] };
+    },
+  );
+}
 
 export function describeDocument(record: PatientDocument): DocumentSummary {
   const fields =
@@ -128,41 +210,8 @@ export async function documentCommand(
     actor: session.account,
   });
   if (path === 'portal/documents') {
-    const patientId = patientSubject(session);
-    await patientAt(facility, patientId);
-    const fixture = (Object.keys(documentFixtures) as DocumentFixture[]).find(
-      (key) =>
-        documentFixtures[key].sample.data === body['data'] &&
-        documentFixtures[key].sample.format === body['format'],
-    );
-    if (!fixture) throw new ApiError(422, 'Choose one of the TrueCare sample files.');
-    if (
-      await db.patientDocuments
-        .where('[facilityId+patientId]')
-        .equals([facility.id, patientId])
-        .filter(
-          (row) =>
-            row.status === 'Available' &&
-            row.origin === 'Patient upload' &&
-            row.fixture === fixture,
-        )
-        .first()
-    )
-      throw new ApiError(409, 'This sample is already in your documents.');
-    const id = crypto.randomUUID();
-    const uploaded: PatientDocument = {
-      id,
-      facilityId: facility.id,
-      patientId,
-      origin: 'Patient upload',
-      fixture,
-      addedAt: time,
-      changedAt: time,
-      status: 'Available',
-      version: 1,
-    };
-    await db.patientDocuments.add(uploaded);
-    return event('PatientDocumentUploaded', id);
+    const [uploaded] = await attachDocuments(facility, session, [body]);
+    return uploaded;
   }
   if (path === 'clinical/documents') {
     const id = typeof body['encounterId'] === 'string' ? body['encounterId'] : '';

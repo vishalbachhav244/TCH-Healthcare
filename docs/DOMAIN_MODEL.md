@@ -56,4 +56,6 @@ A `RecordReference` can identify a published imaging order or a released dischar
 
 A `FamilyLinkCode` binds one caregiver account and patient identity to its facility and tenant for 24 hours. Redeeming it creates an inactive `FamilyRelationship` with a label chosen by the patient who owns the care profile. Separate grants apply appointment and document permissions to that relationship.
 
+A `PortalPaymentReceipt` projects the ID, posting date and amount of a `Payment` recorded through the patient portal. `Invoice` retains the original charge and the shared ledger computes its outstanding balance.
+
 The TypeScript contracts live in [operations.ts](../src/app/domain/operations.ts), [diagnostics.ts](../src/app/domain/diagnostics.ts), [portal.ts](../src/app/domain/portal.ts), [interoperability.ts](../src/app/domain/interoperability.ts) and [governance.ts](../src/app/domain/governance.ts). Imported record references and broader external identity verification remain open.

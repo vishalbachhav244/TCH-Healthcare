@@ -24,8 +24,8 @@ import { requestImaging, updateImaging } from './radiology';
 import { updateBloodRequest, wardBloodCommand } from './blood-bank';
 import { pharmacyCommand } from './pharmacy';
 import { stockCommand } from './pharmacy-stock';
-import { invoiceBalances } from './invoice-balances';
-import { closeCollections, decideRefund, requireOpenCollectionDay } from './finance';
+import { settleInvoiceBalance } from './invoice-balances';
+import { closeCollections, decideRefund } from './finance';
 import { claimCommand, recordCoverage } from './insurance';
 import { postGoodsReceipt, recordStockCount } from './inventory';
 import { purchaseOrderCommand, requisitionCommand } from './procurement';
@@ -452,21 +452,43 @@ export async function command(
           changed = event(facility, 'InvoiceCreated', id);
           break;
         }
-        case 'billing/payments': {
-          const facility = scope(session, facilityRecord, 'D24', 'billing');
+        case 'billing/payments':
+        case 'portal/payments': {
+          const patientPayment = path === 'portal/payments';
+          const facility = patientPayment
+            ? scope(session, facilityRecord, 'D12', 'portal')
+            : scope(session, facilityRecord, 'D24', 'billing');
+          const patientId = patientPayment ? patientSubject(session) : undefined;
           const invoice = await db.invoices.get(field(payload, 'invoiceId'));
-          if (invoice?.facilityId !== facility.id) throw new ApiError(404, 'Invoice not found.');
-          const { balanceMinor: amountMinor, insurancePending } = (
-            await invoiceBalances([invoice])
-          ).get(invoice.id)!;
-          if (insurancePending)
-            throw new ApiError(409, 'Patient settlement is on hold while insurance is pending.');
-          if (amountMinor <= 0) throw new ApiError(409, 'This invoice has no outstanding balance.');
-          const day = dayInIndia();
-          await requireOpenCollectionDay(facility.id, day);
-          const id = crypto.randomUUID();
-          await db.payments.add({ id, invoiceId: invoice.id, day, amountMinor });
-          changed = event(facility, 'PaymentRecorded', id);
+          if (invoice?.facilityId !== facility.id || (patientId && invoice.patientId !== patientId))
+            throw new ApiError(404, 'Invoice not found.');
+          if (patientId && (await db.patients.get(patientId))?.tenantId !== facility.tenantId)
+            throw new ApiError(404, 'Invoice not found.');
+          let simulation: { expectedBalanceMinor: number } | undefined;
+          if (patientPayment) {
+            const expectedBalanceMinor = payload['expectedBalanceMinor'];
+            if (
+              typeof expectedBalanceMinor !== 'number' ||
+              !Number.isSafeInteger(expectedBalanceMinor) ||
+              expectedBalanceMinor <= 0
+            )
+              throw new ApiError(
+                422,
+                'Review the current balance before recording a demo payment.',
+              );
+            simulation = { expectedBalanceMinor };
+          }
+          const payment = await settleInvoiceBalance(invoice, simulation);
+          changed = { ...event(facility, 'PaymentRecorded', payment.id), actor: session.account };
+          if (simulation) {
+            await db.events.add({ ...changed, id: crypto.randomUUID() });
+            return {
+              id: payment.id,
+              day: payment.day,
+              amountMinor: payment.amountMinor,
+              event: changed,
+            };
+          }
           break;
         }
         case 'finance/closes':

@@ -1,5 +1,12 @@
 # Progress ledger
 
+## Patient document intake and demo settlement, 28 November 2026
+
+- Expanded the patient document catalogue and added a selection review for attaching up to five PDF and TXT samples together. A duplicate or invalid file leaves the entire batch unrecorded. [Document intake](../src/app/features/patient-documents.html) · [OpenAPI](openapi.yaml)
+- Connected My care Bills to the same payment ledger used by Finance. Patients can confirm their outstanding balance and download a demo receipt. Ownership, stale balances, insurance holds, closed collection days and concurrent writes are checked before posting. [Portal bills](../src/app/features/portal.html) · [Contract tests](../src/app/mocks/patient-portal.spec.ts)
+- Passed 66 contract and domain tests and 40 distinct Chromium checks across the regression and focused reruns. All 36 primary dashboards opened under their assigned roles and reflowed at all four target widths. [Test report](TEST_REPORT.md) · [Mobile document batch](screenshots/document-batch-390.png) · [Mobile demo receipt](screenshots/portal-payment-390.png)
+- The brief gives baseline counts of 137 screens and 171 requirements. The individual catalogue entries are needed for full coverage verification. Implementation gaps remain in the dashboard and workflow registers. [Implementation status](FRONTEND_IMPLEMENTATION_STATUS.md) · [Dashboard registry](DASHBOARD_REGISTRY.md)
+
 ## Patient notification preferences, 28 November 2026
 
 - Added facility-specific choices for appointment and follow-up updates and for lab and imaging reports. Saving updates the inbox across tabs. Re-enabling a category restores its history and read status. [Preferences dialog](../src/app/features/patient-notification-preferences.html) · [OpenAPI](openapi.yaml)

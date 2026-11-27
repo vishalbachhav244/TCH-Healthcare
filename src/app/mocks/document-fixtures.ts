@@ -88,4 +88,42 @@ export const documentFixtures: Record<DocumentFixture, DocumentFixtureData> = {
     },
     body: preparationBody,
   },
+  'synthetic-external-report-v1': pdfSample(
+    'Sample external report',
+    'truecare-sample-external-report',
+    [
+      'Source: Example Diagnostic Centre evaluation desk.',
+      'The example report was released with reference DEMO-DIAG-001.',
+      'This file contains no patient measurements or clinical findings.',
+    ],
+  ),
+  'synthetic-vaccination-record-v1': pdfSample(
+    'Sample vaccination record',
+    'truecare-sample-vaccination-record',
+    [
+      'Source: Example Community Clinic training register.',
+      'The demonstration register records one historical visit.',
+      'This file does not certify a vaccination.',
+    ],
+  ),
+  'synthetic-coverage-card-v1': textSample(
+    'Sample coverage card',
+    'truecare-sample-coverage-card',
+    [
+      'Issuer: Example Health Plan training desk.',
+      'Plan reference: DEMO-COVERAGE-001.',
+      'This file does not provide insurance coverage.',
+    ],
+  ),
 };
+
+function pdfSample(title: string, filename: string, body: readonly string[]): DocumentFixtureData {
+  return {
+    sample: { title, filename: filename + '.pdf', format: 'PDF', data: pdf(title, body) },
+    body,
+  };
+}
+
+function textSample(title: string, filename: string, body: readonly string[]): DocumentFixtureData {
+  return { sample: { title, ...textDocument(title, filename + '.txt', body) }, body };
+}
