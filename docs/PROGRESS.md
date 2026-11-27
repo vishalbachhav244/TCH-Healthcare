@@ -1,5 +1,11 @@
 # Progress ledger
 
+## Caregiver matching for family profiles, 27 November 2026
+
+- Added facility-scoped, single-use caregiver codes to My care. Patients choose a relationship and grant appointment and document access separately. The evaluation shares records across tabs in one browser profile. [Family link form](../src/app/features/family-link.html) · [OpenAPI](openapi.yaml)
+- Added tenant and facility checks for newly enrolled caregivers. The contract covers unauthorised, replaced, expired and reused codes, duplicate and self-links, and kiosk check-in with a delegated appointment pass. Chromium verified that upgrading from version 30 to 31 preserves existing grants. [Mock command](../src/app/mocks/family-link.ts) · [Contract tests](../src/app/mocks/family-link.spec.ts)
+- Passed 61 unit and contract tests, 32 Chromium journeys, all three builds and release verification. The new journey covered reload, keyboard focus, reflow and mobile axe checks. General file intake and notifications remain open in the Patient & Family workspace. [Test report](TEST_REPORT.md) · [Mobile linked family profile](screenshots/family-link-390.png) · [Dashboard registry](DASHBOARD_REGISTRY.md)
+
 ## Facility enrollment invitations, 27 November 2026
 
 - Added invitation management to the Patient Registry. Reception and clinic staff can issue 24-hour or seven-day invitations, copy a new code and revoke unused invitations at their assigned facility. History and audit identify invitations by reference. [Invitation workspace](../src/app/features/patient-invitations.ts) · [OpenAPI](openapi.yaml)

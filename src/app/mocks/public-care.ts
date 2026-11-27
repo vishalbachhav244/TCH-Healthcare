@@ -68,6 +68,7 @@ export async function kioskCheckIn(id: string, body: unknown) {
       db.events,
       db.familyPasses,
       db.familyRelationships,
+      db.patientAccounts,
       db.patients,
       db.practitioners,
     ],

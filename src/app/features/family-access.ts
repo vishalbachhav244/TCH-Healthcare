@@ -26,6 +26,7 @@ import {
 } from '../domain/family-access';
 import { dayInIndia, shiftDay } from '../domain/operations';
 import type { DocumentSummary } from '../domain/patient-documents';
+import { FamilyLink } from './family-link';
 
 type FamilyAction =
   | { kind: 'grant' | 'revoke' | 'book'; access: FamilyAccessEntry }
@@ -34,7 +35,7 @@ type FamilyAction =
 
 @Component({
   selector: 'tc-family-access',
-  imports: [DatePipe, NgIcon, ReactiveFormsModule, StatusTone],
+  imports: [DatePipe, FamilyLink, NgIcon, ReactiveFormsModule, StatusTone],
   templateUrl: './family-access.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })

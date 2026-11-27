@@ -39,3 +39,7 @@ Record sharing lists released laboratory reports, imaging reports, discharge sum
 ## Enrollment invitations
 
 `GET /patients/invitations` returns enrollment availability and up to 25 history entries for the selected facility. `POST` issues a single-use code for 24 hours or seven days. Issuance requires an active facility with public discovery enabled. `PATCH` revokes an available invitation by its opaque reference. Public registration verifies expiration and revocation in the transaction that claims the invitation. [OpenAPI](openapi.yaml)
+
+## Family profile matching
+
+`POST /portal/family-code` issues one 24-hour code for a signed-in caregiver at the selected facility and replaces their previous code there. `POST /portal/family-relationships` redeems that code and records the caregiver relationship selected by the patient. Used, expired and other-facility codes return 404. Self-links and duplicate links return 409. Linking leaves appointment and document access inactive until the patient explicitly grants those permissions. [OpenAPI](openapi.yaml)

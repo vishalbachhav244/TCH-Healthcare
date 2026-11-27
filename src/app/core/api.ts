@@ -37,6 +37,8 @@ import type {
   FamilyAccessUpdate,
   FamilyBooking,
   FamilyCare,
+  FamilyCode,
+  FamilyRelationshipType,
 } from '../domain/family-access';
 import type { FinanceData, RefundOutcome } from '../domain/finance';
 import type {
@@ -1547,6 +1549,22 @@ export class Api {
         ]),
       ),
     );
+  }
+
+  issueFamilyCode(token: string, facility: string) {
+    return this.mutate<FamilyCode>('portal/family-code', token, facility, {}, 'POST', [
+      'code',
+      'expiresAt',
+    ]);
+  }
+
+  linkFamilyProfile(
+    token: string,
+    facility: string,
+    code: string,
+    relationshipType: FamilyRelationshipType,
+  ) {
+    return this.execute('portal/family-relationships', token, facility, { code, relationshipType });
   }
 
   updateFamilyAccess(

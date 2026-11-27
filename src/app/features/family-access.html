@@ -19,6 +19,14 @@
           <span class="square-icon teal"><ng-icon name="users" /></span>
           <div>
             <strong>{{ access.name }}</strong>
+            @if (access.relationshipType) {
+              <p>
+                {{ access.relationshipType }}
+                <span class="subtle">{{
+                  access.direction === 'received' ? '· Your relationship to them' : ''
+                }}</span>
+              </p>
+            }
             <p>
               {{
                 access.direction === 'granted' ? 'Access to your care' : 'Access shared with you'
@@ -76,6 +84,7 @@
     }
   }
 </section>
+<tc-family-link />
 @if (profile(); as access) {
   <section id="family-care" class="panel portal-list" aria-labelledby="family-care-heading">
     <h2 id="family-care-heading">{{ access.name }}’s care</h2>

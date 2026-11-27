@@ -1,0 +1,68 @@
+<section class="panel portal-list" aria-labelledby="family-link-heading">
+  <h2 id="family-link-heading">Link a family profile</h2>
+  <p>
+    A caregiver generates a matching code. The patient uses it to link the caregiver and chooses
+    what to share.
+  </p>
+  <div class="view-controls">
+    <button class="button secondary" type="button" (click)="issue()" [disabled]="busy()">
+      Generate caregiver code
+    </button>
+    <button
+      #linkTrigger
+      class="button secondary"
+      type="button"
+      [attr.aria-expanded]="linking()"
+      (click)="linking.set(!linking())"
+    >
+      {{ linking() ? 'Close link form' : 'Link a caregiver' }}
+    </button>
+  </div>
+  @if (issued(); as receipt) {
+    <div class="fields">
+      <label for="family-issued-code">Your caregiver code</label>
+      <input
+        #codeField
+        id="family-issued-code"
+        readonly
+        [value]="receipt.code"
+        (focus)="codeField.select()"
+      />
+      <p>
+        Expires {{ receipt.expiresAt | date: 'd MMM y, HH:mm' : '+0530' }} IST. Generating a new
+        code replaces this one.
+      </p>
+      <button class="button secondary" type="button" (click)="copy(codeField)">
+        Copy caregiver code
+      </button>
+    </div>
+  }
+  @if (linking()) {
+    <form class="fields" [formGroup]="form" (ngSubmit)="link()">
+      <label for="family-matching-code">Caregiver matching code</label>
+      <input
+        id="family-matching-code"
+        formControlName="code"
+        maxlength="36"
+        autocomplete="off"
+        required
+      />
+      <label for="family-relationship">Caregiver’s relationship to you</label>
+      <select id="family-relationship" formControlName="relationshipType">
+        <option value="">Choose a relationship</option>
+        @for (type of types; track type) {
+          <option [value]="type">{{ type }}</option>
+        }
+      </select>
+      <button class="button primary" type="submit" [disabled]="busy() || form.invalid">
+        Link profile
+      </button>
+    </form>
+  }
+  @if (notice()) {
+    <p role="status" class="inline-notice success">{{ notice() }}</p>
+  }
+  @if (error()) {
+    <p role="alert" class="field-error">{{ error() }}</p>
+  }
+</section>

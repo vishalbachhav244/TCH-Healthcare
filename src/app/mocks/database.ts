@@ -59,7 +59,7 @@ import type { TransportRequest, TransportUnit } from '../domain/transport';
 import type { Campaign, EngagementPermission, Enquiry } from '../domain/engagement';
 import type { DocumentationDraft, FacilityDocumentationPolicy } from '../domain/intelligence';
 import type { PatientDocument } from '../domain/patient-documents';
-import type { FamilyPass, FamilyRelationship } from '../domain/family-access';
+import type { FamilyLinkCode, FamilyPass, FamilyRelationship } from '../domain/family-access';
 import type { PatientEnrollmentAccount, PatientInvitation } from '../domain/registration';
 import { patientInvitations } from './enrollment-fixtures';
 import { initialBedPreparations, initialTransportUnits } from './support-seed';
@@ -103,6 +103,7 @@ export const db = new Dexie('truecare-evaluation-v1') as Dexie & {
   documentationDrafts: EntityTable<DocumentationDraft, 'id'>;
   patientDocuments: EntityTable<PatientDocument, 'id'>;
   familyRelationships: EntityTable<FamilyRelationship, 'id'>;
+  familyCodes: EntityTable<FamilyLinkCode, 'code'>;
   familyPasses: EntityTable<FamilyPass, 'code'>;
   platformIncidents: EntityTable<PlatformIncident, 'id'>;
   connectors: EntityTable<Connector, 'id'>;
@@ -638,6 +639,11 @@ db.version(30)
         row.id ??= crypto.randomUUID();
       }),
   );
+
+db.version(31).stores({
+  familyRelationships: 'id, facilityId, &[facilityId+patientId+caregiverPatientId]',
+  familyCodes: 'code, &[facilityId+caregiverAccount]',
+});
 
 export function initialize() {
   return (initialization ??= db

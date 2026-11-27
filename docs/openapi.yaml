@@ -6780,6 +6780,64 @@ paths:
           $ref: "#/components/responses/Error422"
         "503":
           $ref: "#/components/responses/Error503"
+  /portal/family-code:
+    post:
+      operationId: issueFamilyCode
+      summary: Issue a matching code for the signed-in caregiver at the selected facility.
+      description: The code is valid for 24 hours and replaces the caregiver’s previous code at that facility.
+      parameters:
+        - $ref: "#/components/parameters/Facility"
+      responses:
+        "201":
+          description: Matching code issued.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/FamilyCode"
+        "401":
+          $ref: "#/components/responses/Error401"
+        "403":
+          $ref: "#/components/responses/Error403"
+        "503":
+          $ref: "#/components/responses/Error503"
+  /portal/family-relationships:
+    post:
+      operationId: linkFamilyCaregiver
+      summary: Redeem a caregiver code at the selected facility and create an inactive family relationship.
+      parameters:
+        - $ref: "#/components/parameters/Facility"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [code, relationshipType]
+              properties:
+                code:
+                  type: string
+                  format: uuid
+                relationshipType:
+                  $ref: "#/components/schemas/FamilyRelationshipType"
+      responses:
+        "201":
+          description: Relationship created. Appointment and document access require a separate grant.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Command"
+        "401":
+          $ref: "#/components/responses/Error401"
+        "403":
+          $ref: "#/components/responses/Error403"
+        "404":
+          $ref: "#/components/responses/Error404"
+        "409":
+          $ref: "#/components/responses/Error409"
+        "422":
+          $ref: "#/components/responses/Error422"
+        "503":
+          $ref: "#/components/responses/Error503"
   /portal/family-access:
     get:
       operationId: listFamilyAccess
@@ -11471,6 +11529,19 @@ components:
           type: boolean
         documents:
           type: boolean
+    FamilyRelationshipType:
+      type: string
+      enum: [Parent, Adult child, Spouse or partner, Sibling, Other caregiver]
+    FamilyCode:
+      type: object
+      required: [code, expiresAt]
+      properties:
+        code:
+          type: string
+          format: uuid
+        expiresAt:
+          type: integer
+          description: Epoch milliseconds.
     FamilyAccessEntry:
       type: object
       required: [id, name, direction, permissions, status, version]
@@ -11483,6 +11554,8 @@ components:
         direction:
           type: string
           enum: [granted, received]
+        relationshipType:
+          $ref: "#/components/schemas/FamilyRelationshipType"
         permissions:
           $ref: "#/components/schemas/FamilyPermissions"
         status:

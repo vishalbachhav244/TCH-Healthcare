@@ -9,25 +9,35 @@ import {
 } from '../domain/family-access';
 import { dayInIndia, type DomainEvent, type Facility, type Session } from '../domain/operations';
 import { ApiError, patientSubject } from './access';
-import { patientIdentity } from './accounts';
+import { patientFacility, patientIdentity } from './accounts';
 import { db } from './database';
 import { describeDocument, documentDetail, findAvailableDocument } from './patient-documents';
 import { bookAppointment, bookingDay } from './scheduling';
+
+export async function familyAccountPatient(facility: Facility, account: string) {
+  const builtIn = patientIdentity(account);
+  if (builtIn) return facility.id === patientFacility ? builtIn : undefined;
+  const enrolled = await db.patientAccounts.get(account);
+  return enrolled?.facilityId === facility.id && enrolled.tenantId === facility.tenantId
+    ? enrolled.patientId
+    : undefined;
+}
 
 async function members(facility: Facility, relationship: FamilyRelationship | undefined) {
   if (
     !relationship ||
     relationship.tenantId !== facility.tenantId ||
     relationship.facilityId !== facility.id ||
-    relationship.patientId === relationship.caregiverPatientId ||
-    patientIdentity(relationship.caregiverAccount) !== relationship.caregiverPatientId
+    relationship.patientId === relationship.caregiverPatientId
   )
     return undefined;
-  const [patient, caregiver] = await db.patients.bulkGet([
-    relationship.patientId,
-    relationship.caregiverPatientId,
+  const [[patient, caregiver], caregiverId] = await Promise.all([
+    db.patients.bulkGet([relationship.patientId, relationship.caregiverPatientId]),
+    familyAccountPatient(facility, relationship.caregiverAccount),
   ]);
-  return patient?.tenantId === facility.tenantId && caregiver?.tenantId === facility.tenantId
+  return caregiverId === relationship.caregiverPatientId &&
+    patient?.tenantId === facility.tenantId &&
+    caregiver?.tenantId === facility.tenantId
     ? { relationship, patient, caregiver }
     : undefined;
 }
@@ -43,8 +53,17 @@ function entry(
   direction: FamilyAccessEntry['direction'],
   name: string,
 ): FamilyAccessEntry {
-  const { id, permissions, expiresAt, version } = relationship;
-  return { id, name, direction, status: status(relationship), permissions, expiresAt, version };
+  const { id, permissions, expiresAt, version, relationshipType } = relationship;
+  return {
+    id,
+    name,
+    direction,
+    relationshipType,
+    status: status(relationship),
+    permissions,
+    expiresAt,
+    version,
+  };
 }
 
 export async function familyAccess(facility: Facility, session: Session) {

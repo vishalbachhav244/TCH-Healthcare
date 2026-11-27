@@ -34,6 +34,8 @@ The patient document library and recipient preview passed reflow checks at 390, 
 
 Family profiles passed reflow checks at 390, 768, 1024 and 1440 px. The mobile family pass passed the selected axe rules. Enter opens the grant dialog and Escape returns focus to its trigger. Revocation moves focus from the closed document preview to the Family profiles heading. [Family profiles](screenshots/family-profiles-1440.png) · [Mobile family pass](screenshots/family-pass-390.png)
 
+The caregiver matching journey checked reflow at 390, 768, 1024 and 1440 px. The linked profile view at 390 px passed the selected axe rules. Enter opens the link form, and successful matching returns focus to the link button. [Mobile linked family profile](screenshots/family-link-390.png)
+
 Find care and the kiosk passed reflow checks at 390, 768, 1024 and 1440 px. The desktop directory and mobile kiosk receipt passed the selected axe rules. Enter opens appointment selection and Escape returns focus to the clinician’s button. Scanning a QR image moves focus to the pass field. The receipt receives focus after check-in and its timed reset returns focus to the pass field. [Find care](screenshots/find-care-1440.png) · [Kiosk receipt](screenshots/kiosk-token-390.png)
 
 Patient enrollment and the live kiosk preview passed reflow at 390, 768, 1024 and 1440 px. Both mobile views passed the selected axe rules. Enter starts the camera and moves focus to Stop camera. Stopping restores focus to Use camera, and a detected QR returns focus to the pass field. Escape closes the reception arrival dialog and restores focus to Verify arrival. [Mobile patient enrollment](screenshots/patient-registration-390.png) · [Mobile camera with simulated frame](screenshots/kiosk-camera-390.png)
