@@ -1,0 +1,86 @@
+@let inbox = data();
+<section class="panel portal-list" aria-labelledby="patient-inbox-title">
+  <h2 #heading id="patient-inbox-title" tabindex="-1">Notifications</h2>
+  <p>Updates from this facility appear here in TrueCare.</p>
+  @if (notice()) {
+    <p class="inline-notice success" role="status">{{ notice() }}</p>
+  }
+  @if (error()) {
+    <p class="field-error" role="alert">{{ error() }}</p>
+  }
+  @if (inbox.state === 'loading') {
+    <p role="status">Loading notifications…</p>
+  } @else if (inbox.state === 'error') {
+    <p role="alert">{{ inbox.message }}</p>
+    <button class="button secondary" type="button" (click)="reload.set(reload() + 1)">
+      Try again
+    </button>
+  } @else if (inbox.data.length) {
+    <div class="inbox-controls">
+      <div class="view-controls" role="group" aria-label="Filter notifications">
+        <button
+          class="button secondary"
+          type="button"
+          [attr.aria-pressed]="!unreadOnly()"
+          (click)="unreadOnly.set(false)"
+        >
+          All updates
+        </button>
+        <button
+          class="button secondary"
+          type="button"
+          [attr.aria-pressed]="unreadOnly()"
+          (click)="unreadOnly.set(true)"
+        >
+          Unread ({{ unread().length }})
+        </button>
+      </div>
+      <button
+        class="button secondary"
+        type="button"
+        [disabled]="busy() || !unread().length"
+        (click)="mark({ action: 'read-all' }, heading)"
+      >
+        Mark all as read
+      </button>
+    </div>
+    <ul class="inbox-rows" aria-label="Care updates" role="list">
+      @for (row of visible(); track row.id) {
+        <li>
+          <article [attr.aria-label]="row.title">
+            <span class="square-icon teal" aria-hidden="true"
+              ><ng-icon [name]="row.target === 'visits' ? 'calendar' : 'clipboard'"
+            /></span>
+            <div>
+              <strong [id]="'notification-' + row.id">{{ row.title }}</strong>
+              @if (row.readAt === undefined) {
+                <span class="status inbox-status">Unread</span>
+              }
+              <p>{{ row.occurredAt | date: 'd MMM y, HH:mm' : '+0530' }} IST</p>
+            </div>
+            <div class="inbox-actions">
+              <button class="button secondary" type="button" (click)="viewOpened.emit(row.target)">
+                {{ row.target === 'visits' ? 'View appointments' : 'View reports' }}
+              </button>
+              @if (row.readAt === undefined) {
+                <button
+                  class="button secondary"
+                  type="button"
+                  [disabled]="busy()"
+                  [attr.aria-describedby]="'notification-' + row.id"
+                  (click)="mark({ action: 'read', id: row.id }, heading)"
+                >
+                  Mark as read
+                </button>
+              }
+            </div>
+          </article>
+        </li>
+      } @empty {
+        <li><p>You're all caught up. There are no unread updates.</p></li>
+      }
+    </ul>
+  } @else {
+    <p>No notifications yet. Appointment and report updates will appear here.</p>
+  }
+</section>

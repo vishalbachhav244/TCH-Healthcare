@@ -323,6 +323,7 @@ export type EventType =
   | 'PatientDocumentWithdrawn'
   | 'FamilyAccessChanged'
   | 'FamilyRelationshipLinked'
+  | 'PatientNotificationsRead'
   | 'IncidentOpened'
   | 'IncidentInvestigating'
   | 'IncidentResolved'

@@ -28,7 +28,7 @@ if (channel)
 
 export const facilityChanges = invalidations.asObservable();
 export const configurationChanges = configurations.asObservable();
-export function notifyFacility(event: DomainEvent) {
+export function notifyFacility(event: Pick<DomainEvent, 'facilityId' | 'type'>) {
   const configuration = [
     'ModuleConfigurationChanged',
     'EngagementConfigurationChanged',

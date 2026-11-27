@@ -1,5 +1,12 @@
 # Progress ledger
 
+## In-app patient notifications, 27 November 2026
+
+- Added an inbox under My care for appointment bookings, changes, arrivals, follow-ups and published laboratory and imaging reports. Patients can filter unread updates, acknowledge one or all, and open the relevant care view. [Inbox](../src/app/features/patient-notifications.html) · [Mobile notifications](screenshots/notifications-390.png)
+- Joined care events to their current facility and patient records. Read receipts preserve the first read time, and facility invalidations sync open tabs. Chromium verified that upgrading from version 31 to 32 surfaces an existing appointment event and preserves its new receipt after reload. [Mock adapter](../src/app/mocks/patient-notifications.ts) · [OpenAPI](openapi.yaml)
+- Passed 63 unit and contract tests, 33 Chromium journeys, all three builds and release verification. Browser checks covered patient isolation, read state across tabs, reflow and keyboard focus. [Test report](TEST_REPORT.md) · [Accessibility report](ACCESSIBILITY_REPORT.md)
+- General file intake, notification preferences and additional update categories remain open. [Dashboard registry](DASHBOARD_REGISTRY.md)
+
 ## Caregiver matching for family profiles, 27 November 2026
 
 - Added facility-scoped, single-use caregiver codes to My care. Patients choose a relationship and grant appointment and document access separately. The evaluation shares records across tabs in one browser profile. [Family link form](../src/app/features/family-link.html) · [OpenAPI](openapi.yaml)

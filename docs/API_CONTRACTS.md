@@ -43,3 +43,7 @@ Record sharing lists released laboratory reports, imaging reports, discharge sum
 ## Family profile matching
 
 `POST /portal/family-code` issues one 24-hour code for a signed-in caregiver at the selected facility and replaces their previous code there. `POST /portal/family-relationships` redeems that code and records the caregiver relationship selected by the patient. Used, expired and other-facility codes return 404. Self-links and duplicate links return 409. Linking leaves appointment and document access inactive until the patient explicitly grants those permissions. [OpenAPI](openapi.yaml)
+
+## Patient notifications
+
+`GET /portal/notifications` returns the signed-in patient’s appointment and released report updates for the selected facility, newest first. `PATCH` with `action: read` and an update `id` acknowledges one item. `action: read-all` acknowledges all updates visible at the time of the command. Both return the updated list and retain existing read timestamps. An unknown or inaccessible update ID returns 404. The evaluation delivers these updates only within the portal. [OpenAPI](openapi.yaml)

@@ -6415,6 +6415,61 @@ paths:
           $ref: "#/components/responses/Error422"
         "503":
           $ref: "#/components/responses/Error503"
+  /portal/notifications:
+    get:
+      operationId: listPatientNotifications
+      summary: List appointment and report updates for the signed-in patient at this facility.
+      parameters:
+        - $ref: "#/components/parameters/Facility"
+      responses:
+        "200":
+          $ref: "#/components/responses/PatientNotifications"
+        "401":
+          $ref: "#/components/responses/Error401"
+        "403":
+          $ref: "#/components/responses/Error403"
+        "404":
+          $ref: "#/components/responses/Error404"
+        "503":
+          $ref: "#/components/responses/Error503"
+    patch:
+      operationId: markPatientNotificationsRead
+      summary: Mark one or all current updates as read for the signed-in patient at this facility.
+      parameters:
+        - $ref: "#/components/parameters/Facility"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              oneOf:
+                - type: object
+                  required: [action, id]
+                  properties:
+                    action:
+                      const: read
+                    id:
+                      type: string
+                      format: uuid
+                - type: object
+                  required: [action]
+                  properties:
+                    action:
+                      const: read-all
+                    id: false
+      responses:
+        "200":
+          $ref: "#/components/responses/PatientNotifications"
+        "401":
+          $ref: "#/components/responses/Error401"
+        "403":
+          $ref: "#/components/responses/Error403"
+        "404":
+          $ref: "#/components/responses/Error404"
+        "422":
+          $ref: "#/components/responses/Error422"
+        "503":
+          $ref: "#/components/responses/Error503"
   /portal/contact-preferences:
     get:
       operationId: readContactPreferences
@@ -11000,6 +11055,24 @@ components:
           type: array
           items:
             $ref: "#/components/schemas/TransportUnitAvailability"
+    PatientNotification:
+      type: object
+      required: [id, title, target, occurredAt]
+      properties:
+        id:
+          type: string
+          format: uuid
+        title:
+          type: string
+        target:
+          type: string
+          enum: [visits, records]
+        occurredAt:
+          type: integer
+          description: Epoch milliseconds of the source event.
+        readAt:
+          type: integer
+          description: Epoch milliseconds of the first read acknowledgement. Omitted for unread updates.
     ContactPreferences:
       type: object
       required:
@@ -11838,6 +11911,14 @@ components:
           type: integer
           minimum: 0
   responses:
+    PatientNotifications:
+      description: Facility updates owned by the signed-in patient, newest first.
+      content:
+        application/json:
+          schema:
+            type: array
+            items:
+              $ref: "#/components/schemas/PatientNotification"
     Error401:
       description: 'Missing or expired session.'
       content:

@@ -23,6 +23,8 @@ Reception and clinic staff can issue and revoke single-use invitations from **Pa
 
 In **My care → Family profiles**, a caregiver can generate a 24-hour matching code. The patient enters it, selects the relationship and grants appointment or document access when ready. The evaluation uses a shared browser profile for these accounts.
 
+In **My care → Notifications**, patients can see appointment and released report updates from the selected facility and mark them read individually or all at once. Updates appear inside the evaluation portal.
+
 | Evaluation facility | Single-use invitation |
 | --- | --- |
 | Meridian Medical Centre | `H4K9-M7Q2-V6N3` |

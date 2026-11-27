@@ -1,5 +1,13 @@
 import { DatePipe } from '@angular/common';
-import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  ElementRef,
+  inject,
+  signal,
+  viewChild,
+} from '@angular/core';
 import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
@@ -15,6 +23,8 @@ import { PatientSharing } from './patient-sharing';
 import { ContactPreferences } from './contact-preferences';
 import { PatientDocumentLibrary } from './patient-documents';
 import { FamilyAccess } from './family-access';
+import { PatientNotifications } from './patient-notifications';
+import type { PatientNotificationTarget } from '../domain/patient-notifications';
 import { DischargeDocument } from './discharge-document';
 import type { DischargeDocument as ReleasedSummary } from '../domain/discharge';
 import type { ReleasedImagingReport } from '../domain/radiology';
@@ -28,6 +38,7 @@ import type { ReleasedImagingReport } from '../domain/radiology';
     ContactPreferences,
     PatientDocumentLibrary,
     FamilyAccess,
+    PatientNotifications,
     ReactiveFormsModule,
     Rupees,
     RouterLink,
@@ -38,6 +49,7 @@ import type { ReleasedImagingReport } from '../domain/radiology';
 })
 export class Portal {
   private readonly api = inject(Api);
+  private readonly careViews = viewChild<ElementRef<HTMLElement>>('careViews');
   protected readonly store = inject(SessionStore);
   protected readonly today = dayInIndia();
   protected readonly latest = shiftDay(this.today, 90);
@@ -50,6 +62,7 @@ export class Portal {
     | 'preferences'
     | 'documents'
     | 'family'
+    | 'notifications'
   >('visits');
   protected readonly invoiceStatus = invoiceStatus;
   protected readonly report = signal<LabOrder | undefined>(undefined);
@@ -66,6 +79,7 @@ export class Portal {
     const start = this.selectedFollowUp()?.startsOn;
     return start && start > this.today ? start : this.today;
   });
+
   protected readonly latestBooking = computed(() => this.selectedFollowUp()?.endsOn ?? this.latest);
   protected readonly reload = signal(0);
   protected readonly form = inject(NonNullableFormBuilder).group({
@@ -111,6 +125,13 @@ export class Portal {
           )
       : undefined;
   });
+
+  protected openNotificationView(target: PatientNotificationTarget) {
+    this.active.set(target);
+    this.careViews()
+      ?.nativeElement.querySelector<HTMLElement>(`[data-care-view="${target}"]`)
+      ?.focus();
+  }
 
   protected open(dialog: HTMLDialogElement, id?: string) {
     this.booking.set(!id);

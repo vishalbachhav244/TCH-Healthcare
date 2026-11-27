@@ -1,4 +1,5 @@
 import Dexie, { type EntityTable } from 'dexie';
+import type { PatientNotificationReceipt } from '../domain/patient-notifications';
 import {
   dayInIndia,
   type Admission,
@@ -138,6 +139,7 @@ export const db = new Dexie('truecare-evaluation-v1') as Dexie & {
   sessions: EntityTable<Session, 'token'>;
   metadata: EntityTable<{ key: string; value: string }, 'key'>;
   events: EntityTable<DomainEvent & { id: string }, 'id'>;
+  patientNotificationReceipts: Dexie.Table<PatientNotificationReceipt, [string, string, string]>;
 };
 
 db.version(1).stores({
@@ -643,6 +645,10 @@ db.version(30)
 db.version(31).stores({
   familyRelationships: 'id, facilityId, &[facilityId+patientId+caregiverPatientId]',
   familyCodes: 'code, &[facilityId+caregiverAccount]',
+});
+
+db.version(32).stores({
+  patientNotificationReceipts: '[facilityId+patientId+notificationId], [facilityId+patientId]',
 });
 
 export function initialize() {

@@ -6,7 +6,7 @@
     <p>{{ store.facility()?.name }}</p>
     <a class="text-button" routerLink="/find-care"><ng-icon name="search" /> Find care</a>
   </div>
-  @if (active() !== 'family') {
+  @if (active() !== 'family' && active() !== 'notifications') {
     <button
       class="button primary"
       type="button"
@@ -28,7 +28,7 @@
     <button class="button secondary" (click)="reload.set(reload() + 1)">Retry</button>
   </div>
 } @else {
-  @if (active() !== 'family') {
+  @if (active() !== 'family' && active() !== 'notifications') {
     <section class="portal-next panel">
       <span class="square-icon teal"><ng-icon name="calendar" /></span>
       <div>
@@ -63,10 +63,11 @@
       }
     </section>
   }
-  <div class="view-controls portal-controls" aria-label="My care views">
+  <div #careViews class="view-controls portal-controls" aria-label="My care views">
     <button
       class="button secondary"
       type="button"
+      data-care-view="visits"
       [attr.aria-pressed]="active() === 'visits'"
       (click)="active.set('visits')"
     >
@@ -75,6 +76,7 @@
     <button
       class="button secondary"
       type="button"
+      data-care-view="records"
       [attr.aria-pressed]="active() === 'records'"
       (click)="active.set('records')"
     >
@@ -127,6 +129,14 @@
       (click)="active.set('family'); message.set('')"
     >
       Family profiles
+    </button>
+    <button
+      class="button secondary"
+      type="button"
+      [attr.aria-pressed]="active() === 'notifications'"
+      (click)="active.set('notifications'); message.set('')"
+    >
+      Notifications
     </button>
   </div>
   @switch (active()) {
@@ -310,6 +320,9 @@
 }
 @if (active() === 'family') {
   <tc-family-access />
+}
+@if (active() === 'notifications') {
+  <tc-patient-notifications (viewOpened)="openNotificationView($event)" />
 }
 <dialog #visitDialog aria-labelledby="portal-booking" (close)="booking.set(false)">
   <div class="dialog-head">

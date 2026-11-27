@@ -7,20 +7,22 @@ Verification ran locally on 27 November 2026 with Node 24.22.3 and Chromium. The
 | `npm run lint` | Passed |
 | `npm run format:check` | Passed |
 | Spec TypeScript check | `tsc --noEmit -p tsconfig.spec.json` passed. |
-| `npm test -- --testTimeout 45000` | All 61 contract and domain tests passed across 5 files. The family-link and OpenAPI contracts passed a focused rerun that also checked kiosk arrival with the registered caregiver’s pass. |
-| `npm run e2e -- --fully-parallel --workers=2` | All 32 Chromium journeys passed. |
+| `npm test -- --testTimeout 45000` | All 63 contract and domain tests passed across 6 files. Notification contracts covered patient and facility isolation, activation, existing receipts and lab and imaging release rules. |
+| `npm run e2e -- --fully-parallel --workers=2` | All 33 Chromium journeys passed. The notification journey passed a focused rerun after aligning the visible and accessible button labels. |
 | `npm run build` | Passed. Initial assets approximately 386 kB raw and 99 kB estimated transfer. |
-| `npm run build:evaluation` | Passed. Initial assets approximately 389 kB raw and 100 kB estimated transfer. |
+| `npm run build:evaluation` | Passed. Initial assets approximately 390 kB raw and 100 kB estimated transfer. |
 | `npm run build:hosted-evaluation` | Passed. Initial assets approximately 390 kB raw and 101 kB estimated transfer. The builds retain existing CommonJS warnings from the QR dependencies. |
 | `npm run verify:release` | Passed. The default build blocks evaluation routes and excludes local credentials, sample invitations and persistence. The evaluation build rejects non-loopback access, including enrollment, the directory and the kiosk. |
 | `npm audit` | Zero reported advisories in the baseline run. This continuation introduced no dependency changes. |
-| Browser-local migration | Verified 30 to 31 in Chromium. A saved family grant retained appointment-only access and the upgraded workspace issued a new matching code. The earlier 29 to 30 check preserved an invitation claim and allowed an unused invitation to enroll a patient. |
+| Browser-local migration | Verified 31 to 32 in Chromium. An existing appointment event appeared in the new inbox, and its read status survived reload. Earlier checks preserved a family grant from version 30, and a claimed and an unused invitation from version 29. |
 | Persisted consent compatibility | Opened a saved laboratory grant and a saved patient document grant from a version 29 Chromium database. Its schema version stayed at 29. |
 | Sample PDF | Poppler `pdfinfo` parsed one US Letter page from the generated PDF 1.4 sample. |
-| OpenAPI | 195 operations, unique IDs and checked internal references. |
+| OpenAPI | 197 operations, unique IDs and checked internal references. |
 | Scheduling at 390 px | Loopback Chromium with a synthetic waitlist request passed reflow and selected WCAG axe checks. |
 
 ## Browser journeys
+
+- Open an empty patient inbox, book two appointments in another tab and verify both updates appear live. Verify a second patient still has an empty inbox. Acknowledge one update by keyboard and the other with the bulk action, then confirm both read states after reload. Check mobile reflow, axe rules and focus when opening Appointments. [Mobile notifications](screenshots/notifications-390.png)
 
 - Register a caregiver, generate a matching code, link an Adult child relationship and wait for the patient’s separate appointment grant. Verify documents stay unavailable and access survives reload. Check keyboard focus, reflow and mobile axe rules. [Mobile linked family profile](screenshots/family-link-390.png)
 

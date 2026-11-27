@@ -37,3 +37,5 @@ Imaging and discharge exchange reuse the versioned consent store and the source 
 Schema version 30 indexes enrollment invitations by their facility and tenant and assigns a management reference to existing rows. Previously issued sample codes and claim timestamps carry forward. Staff-issued invitations record issue and expiration times. Issuance and revocation audit events reference the invitation ID.
 
 Schema version 31 adds caregiver matching codes and indexes directed family relationships by facility, patient and caregiver. Existing links and grants carry forward. Code replacement, use and relationship creation run in transactions, and linked relationships start inactive.
+
+Schema version 32 adds patient notification receipts, keyed by facility, patient and source event. The inbox joins existing care events to patient-owned appointments, follow-ups and published reports. Stored receipts hold only identifiers and the first read time. This keeps visible updates and receipt writes scoped without copying appointment or report contents into the inbox.

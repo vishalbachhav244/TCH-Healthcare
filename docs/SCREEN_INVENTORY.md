@@ -64,3 +64,4 @@ Local identifiers below apply only to this implementation. The 137 canonical scr
 | TC-LOCAL-58 | D11 | `/kiosk/:facility` | Live QR camera, pass code and QR image entry, token-only receipt and automatic reset |
 | TC-LOCAL-59 | D12 | `/register` | Facility invitation, patient account enrolment and scoped booking handoff |
 | TC-LOCAL-60 | D09 | `/work/patients` → Enrollment invitations | Facility invitation issuance, status history and revocation |
+| TC-LOCAL-61 | D12 | `/work/portal` → Notifications | Appointment and report inbox, unread filter, acknowledgment and links to care views |

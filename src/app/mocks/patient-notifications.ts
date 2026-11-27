@@ -1,0 +1,136 @@
+import type { EventType } from '../domain/operations';
+import type { PatientNotification, PatientNotificationRead } from '../domain/patient-notifications';
+import { ApiError, patientSubject, requireSession, scope } from './access';
+import { db } from './database';
+import { releasedImaging } from './radiology';
+
+const sources = {
+  AppointmentBooked: ['Appointment booked', 'visits', 'appointments'],
+  AppointmentRescheduled: ['Appointment rescheduled', 'visits', 'appointments'],
+  AppointmentCancelled: ['Appointment cancelled', 'visits', 'appointments'],
+  WaitlistBooked: ['Waitlist appointment booked', 'visits', 'appointments'],
+  PatientCheckedIn: ['Checked in for your visit', 'visits', 'appointments'],
+  FollowUpBooked: ['Follow-up booked', 'visits', 'appointments'],
+  FollowUpRequested: ['Follow-up requested', 'visits', 'followUps'],
+  FollowUpWithdrawn: ['Follow-up withdrawn', 'visits', 'followUps'],
+  LabResultPublished: ['Laboratory report available', 'records', 'labOrders'],
+  ImagingReportPublished: ['Imaging report available', 'records', 'imagingOrders'],
+} as const satisfies Partial<
+  Record<EventType, readonly [string, PatientNotification['target'], string]>
+>;
+
+function isNotificationEvent(type: EventType): type is keyof typeof sources {
+  return Object.hasOwn(sources, type);
+}
+
+function notificationReadRequest(value: unknown): PatientNotificationRead {
+  if (value && typeof value === 'object' && 'action' in value) {
+    if (value.action === 'read-all' && !('id' in value)) return { action: 'read-all' };
+    if (
+      value.action === 'read' &&
+      'id' in value &&
+      typeof value.id === 'string' &&
+      /^[\da-f]{8}-(?:[\da-f]{4}-){3}[\da-f]{12}$/i.test(value.id)
+    )
+      return { action: 'read', id: value.id.toLowerCase() };
+  }
+  throw new ApiError(422, 'Choose a notification or mark all as read.');
+}
+
+export function patientNotifications(
+  token: string,
+  facilityId: string,
+  change?: { body: unknown },
+): Promise<PatientNotification[]> {
+  return db.transaction(
+    change ? 'rw' : 'r',
+    [
+      db.facilities,
+      db.sessions,
+      db.patients,
+      db.patientAccounts,
+      db.memberships,
+      db.appointments,
+      db.followUps,
+      db.labOrders,
+      db.imagingOrders,
+      db.encounters,
+      db.events,
+      db.patientNotificationReceipts,
+    ],
+    async () => {
+      const session = await requireSession(token);
+      const facility = scope(session, await db.facilities.get(facilityId), 'D12', 'portal');
+      const patientId = patientSubject(session);
+      const patient = await db.patients.get(patientId);
+      if (patient?.tenantId !== facility.tenantId)
+        throw new ApiError(404, 'Patient profile unavailable.');
+      const update = change ? notificationReadRequest(change.body) : undefined;
+
+      const [appointments, followUps, labOrders, imagingOrders, events, receipts] =
+        await Promise.all([
+          db.appointments
+            .where('facilityId')
+            .equals(facilityId)
+            .filter((row) => row.patientId === patientId)
+            .primaryKeys(),
+          db.followUps
+            .where('[facilityId+patientId]')
+            .equals([facilityId, patientId])
+            .primaryKeys(),
+          db.labOrders
+            .where('patientId')
+            .equals(patientId)
+            .filter((row) => row.facilityId === facilityId && row.status === 'Published')
+            .primaryKeys(),
+          releasedImaging(facility, patientId),
+          db.events
+            .where('facilityId')
+            .equals(facilityId)
+            .filter((row) => isNotificationEvent(row.type))
+            .toArray(),
+          db.patientNotificationReceipts
+            .where('[facilityId+patientId]')
+            .equals([facilityId, patientId])
+            .toArray(),
+        ]);
+      const owned = {
+        appointments: new Set(appointments),
+        followUps: new Set(followUps),
+        labOrders: new Set(labOrders),
+        imagingOrders: new Set(imagingOrders.map((order) => order.id)),
+      };
+      const read = new Map(receipts.map(({ notificationId, readAt }) => [notificationId, readAt]));
+      const notices = events
+        .flatMap(({ id, type, entityId, occurredAt }) => {
+          if (!isNotificationEvent(type)) return [];
+          const [title, target, source] = sources[type];
+          return owned[source].has(entityId)
+            ? [{ id, title, target, occurredAt, readAt: read.get(id) }]
+            : [];
+        })
+        .sort(
+          (left, right) => right.occurredAt - left.occurredAt || left.id.localeCompare(right.id),
+        );
+
+      if (update) {
+        const selected =
+          update.action === 'read' ? notices.filter((row) => row.id === update.id) : notices;
+        if (update.action === 'read' && !selected.length)
+          throw new ApiError(404, 'Notification unavailable.');
+        const readAt = Date.now();
+        const unread = selected.filter((row) => row.readAt === undefined);
+        await db.patientNotificationReceipts.bulkPut(
+          unread.map(({ id: notificationId }) => ({
+            facilityId,
+            patientId,
+            notificationId,
+            readAt,
+          })),
+        );
+        for (const row of unread) row.readAt = readAt;
+      }
+      return notices;
+    },
+  );
+}
