@@ -1198,6 +1198,8 @@ Implement and verify all important workflows.
 
 The [frontend gap closure plan](WORKFLOW_SPECIFICATIONS.md#pending-frontend-gap-closure-plan) records the delivery order and acceptance scenarios for the remaining clinic and hospital work and the India-specific pilot workflows.
 
+The [connected workflow completion audit](WORKFLOW_SPECIFICATIONS.md#connected-workflow-completion-audit) tracks each numbered workflow’s verified handoffs, open implementation and acceptance checks. The [dashboard completion audit](DASHBOARD_REGISTRY.md#dashboard-completion-audit) applies the same review to all 36 dashboards.
+
 ### Workflow 1 — New patient consultation
 
 Register patient → Book appointment → Verify arrival → Generate token → Call patient → Start consultation → Clinical documentation → Orders and prescription → Billing → Payment → Follow-up.
@@ -1489,6 +1491,8 @@ Patient mobile application, public booking, consent workflows, cross-hospital me
 Complete all missing screens, cross-module dependencies, responsive behavior, accessibility, state transitions and workflow tests.
 
 Use the [gap closure evidence requirements](WORKFLOW_SPECIFICATIONS.md#evidence-required-to-close-these-items) to verify the clinic, small-hospital and emergency journeys end to end.
+
+Use the [implementation plan from the completion audit](FRONTEND_IMPLEMENTATION_STATUS.md#implementation-plan-from-the-completion-audit) to sequence dependencies and close dashboard and workflow acceptance.
 
 ### M11 — Final frontend delivery
 

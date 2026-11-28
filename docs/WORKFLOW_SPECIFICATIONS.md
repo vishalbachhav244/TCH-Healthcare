@@ -99,3 +99,127 @@ This plan extends the enterprise brief’s connected workflows and acceptance cr
 - Add unit and component checks, repository contract tests and Playwright scenarios for successful and denied actions, incomplete records, conflicting edits, repeated submissions and recovery after reload. Exercise role, department, facility and tenant boundaries. Verify that cancelled, failed or pending actions produce the expected saved state across relevant workspaces.
 - Check keyboard use, focus, screen-reader announcements, selected accessibility rules, contrast and layouts at 390, 768, 1024 and 1440 pixels. Exercise Chromium, Firefox and WebKit for the pilot flows. Include physical QR camera and print checks where applicable. Record actual results, remaining issues and screenshots in the [progress ledger](PROGRESS.md).
 - Keep the current clinical authorizations, approvals, consent boundaries and historical records intact. Project these limits in the UI and enforce them in the local simulation. **DEMO ONLY — backend will enforce** applies to all such local controls. Use the official references to shape the scenarios. Facility-specific procedures and applicability are verified during pilot planning.
+
+## Connected workflow completion audit
+
+The 15 numbered journeys below follow enterprise brief §16. The [dashboard audit](DASHBOARD_REGISTRY.md#dashboard-completion-audit) covers each team’s screens and actions. The existing Chromium suite proves selected handoffs and exception cases. The acceptance checks below are pending and require the same fictional patient, record or transaction to be traced across each handoff. [Enterprise brief](ENTERPRISE_FRONTEND_BRIEF.md#16-complete-connected-business-workflows) · [Existing test evidence](TEST_REPORT.md)
+
+### Workflow 1 New patient consultation
+
+**Working evidence.** The browser registers a demo patient, books and replaces an appointment pass, verifies arrival, controls the queue, completes a consultation, issues a consultation invoice and settles an insurance and patient share. A separate journey proves follow-up.
+
+- [ ] Complete ordinary registration and duplicate review, structured consultation drafts, vitals, referrals and addenda, and the connection between performed services and itemized charges. Show missing details and the next responsible team rather than allowing silent progress.
+- [ ] Follow one newly registered patient through an outpatient visit, released result or medication history, itemized payment receipt and booked follow-up. Reject the replayed pass, wrong clinician access, unsigned actions or duplicate invoices, and confirm all outcomes after reload. [D09](DASHBOARD_REGISTRY.md#d09-front-desk-and-reception) · [D13](DASHBOARD_REGISTRY.md#d13-doctor-and-outpatient-workspace) · [D24](DASHBOARD_REGISTRY.md#d24-patient-billing-and-cashier)
+
+### Workflow 2 Returning patient
+
+**Working evidence.** Staff can choose a patient’s previous clinician, filter signed history by specialty, complete a later visit and create, book, cancel and rebook a follow-up in its date window. A separate test verifies shared schedule blocks and waitlist availability.
+
+- [ ] Finish verified identity selection, an explicit staff walk-in, clinician availability exceptions and authorized handling of an unavailable previous clinician or record. Explain why another clinician is offered.
+- [ ] Exercise scheduled and walk-in paths for the same patient. Check an expired follow-up, changed availability and a same-name patient. Only show clinically permitted history and preserve the follow-up and scheduling history after cancellation. [D09](DASHBOARD_REGISTRY.md#d09-front-desk-and-reception) · [D10](DASHBOARD_REGISTRY.md#d10-appointments-and-scheduling)
+
+### Workflow 3 Smart QR check-in
+
+**Working evidence.** The suite checks a replacement pass, image and simulated live-camera paths, manual fallback, kiosk token issue, replay rejection, anonymous signage, token actions and live kiosk revocation.
+
+- [ ] Finish department queues, projected delays, missed arrivals, patient call and delay notifications, accessible fallback and a route to recover from interrupted or transferred check-in. Keep optional ABHA registration its own flow.
+- [ ] Race a kiosk and reception with the same pass and assert one ticket. Reject a stale, revoked, wrong-facility and wrong-date pass. Verify the assigned clinician, patient status and public token update together, and verify the physical camera and manual fallback on target devices. [D11](DASHBOARD_REGISTRY.md#d11-smart-queue-command-center)
+
+### Workflow 4 Connected medical records
+
+**Working evidence.** The browser verifies a batch of approved PDF and TXT samples, exact file retrieval, version-specific permission and withdrawal. Existing report, imaging and discharge previews exercise selected sharing paths.
+
+- [ ] Add document classification, a dated patient timeline and identity or source review for imported synthetic records. Expand supported files and reports with clear provenance, preview, versions and failure states.
+- [ ] Upload and classify a sample, confirm the original bytes and dated timeline, grant one version and inspect the access history. Correct or revoke the source in an open recipient session. An unauthorized recipient or older grant cannot see the corrected record. [D12](DASHBOARD_REGISTRY.md#d12-patient-and-family) · [D04](DASHBOARD_REGISTRY.md#d04-interoperability-and-integration)
+
+### Workflow 5 Inpatient admission
+
+**Working evidence.** The browser assigns a bed and care team, records a ward round and nursing task, transfers beds, rejects an unsigned discharge, releases a signed summary and settles a bed-ledger invoice. A separate journey checks transport and housekeeping.
+
+- [ ] Connect inpatient prescriptions to pharmacy and the nurse’s dose schedule, along with diagnostic results, structured observations and handovers. Complete bed eligibility, discharge planning and clearances, and daily charges for performed inpatient services.
+- [ ] Trace one admission in a small hospital with ICU and theatre off. Verify bed allocation under contention, a dose held with reason, acknowledgement by the next authorized shift, and a discharge hold until open tasks resolve. Then verify the released summary, linked charges, settlement and bed cleaning. [D14](DASHBOARD_REGISTRY.md#d14-inpatient-physician-workspace) · [D15](DASHBOARD_REGISTRY.md#d15-nursing-station) · [D19](DASHBOARD_REGISTRY.md#d19-admission-bed-and-discharge)
+
+### Workflow 6 Laboratory
+
+**Working evidence.** The browser exercises a clinician order in the outpatient journey and specimen collection in a separate case. The local contract tests authorization and publication of a seeded result, including denial to the technician. A single browser journey covering order through patient release is still pending.
+
+- [ ] Add panel and specimen setup, recollection, numerical results, result review and critical-result acknowledgement, report files and post-release corrections.
+- [ ] Place the order in an assigned consultation, collect or reject and recollect, enter and review results, release the report and verify the patient and clinician see the same published result. Reject unauthorized publication and stale edits. Check acknowledgment and correction history. [D20](DASHBOARD_REGISTRY.md#d20-laboratory)
+
+### Workflow 7 Pharmacy
+
+**Working evidence.** An authorized prescription can be dispensed from current stock and the resulting charge appears in Billing. Existing tests also exercise receipts, supplier returns, quarantine, an adjustment to an unpaid bill and refund review.
+
+- [ ] Add partial and multi-lot filling, labels or instructions, ward prescribing linkage, configurable catalogue, expiry and recall work and disposition of quarantined returns.
+- [ ] Dispense one prescription across two valid lots in separate steps and verify remaining quantities, stock ledger, patient medication history and financial line items. Reject expired stock, unsigned prescriptions, excessive return or concurrent duplicate dispensing. [D22](DASHBOARD_REGISTRY.md#d22-pharmacy)
+
+### Workflow 8 Billing and settlement
+
+**Working evidence.** Outpatient, medication and inpatient charges feed current invoice paths. Browser journeys cover a patient receipt, an insurer share plus patient remainder, a return refund and reconciliation against a counted posting day.
+
+- [ ] Complete configured services and tariffs, estimates, deposits, interim and final itemized billing, per-method payment and receipt, approved refunds and reversal or closed-day corrections.
+- [ ] Trace a performed service to an estimate, deposit and final balance. Split the payment and simulate both pending and confirmed outcomes. Generate a cashier receipt and compare it with the patient balance, transaction-level totals and finance close. Reject an overpayment, active hold, duplicate charge, stale adjustment and an unauthorized closed-day edit. [D24](DASHBOARD_REGISTRY.md#d24-patient-billing-and-cashier) · [D25](DASHBOARD_REGISTRY.md#d25-finance-and-revenue)
+
+### Workflow 9 Insurance
+
+**Working evidence.** Coverage, prior approval, claim preparation and submission, insurer settlement and a paid patient balance are exercised with fictional payers. The local contract checks invalid coverage, over-approval, duplicate posting and collection-day locking.
+
+- [ ] Add configurable coverage and package rules, claim supporting evidence, requests for additional information, appeal, aging, retry and batch settlement. Simulate PM-JAY, state scheme or National Health Claims Exchange handling when selected for a pilot.
+- [ ] Trace an eligible claim returned for more information through a partial approval or denial, then reconcile the insurer and patient shares once. Ensure retry retains history, corrected submissions retain the previous version, and unresolved claims show the correct hold. [D26](DASHBOARD_REGISTRY.md#d26-insurance-and-tpa)
+
+### Workflow 10 Procurement
+
+**Working evidence.** An existing browser journey requests stock, approves it via a separate role, issues an order, receives two partial deliveries, rejects over-receiving and verifies receipt history and a physical count.
+
+- [ ] Extend to supplier onboarding, non-pharmacy and multi-line orders, line-by-line exceptions, authorized quantity closure and supplier invoice matching and stock reporting.
+- [ ] Trace a mixed order through separate receipts and an unfilled or rejected line. Match a supplier invoice to accepted lines, reconcile counts and prove the requester cannot approve their own request or receive against a cancelled or closed line. [D27](DASHBOARD_REGISTRY.md#d27-inventory-and-stores) · [D28](DASHBOARD_REGISTRY.md#d28-procurement)
+
+### Workflow 11 SaaS onboarding
+
+**Working evidence.** The browser creates an organization and site, assigns an existing account, activates the site, and checks live access withdrawal. It separately tests a blocked downgrade and a clinic without inpatient metrics.
+
+- [ ] Finish facility templates, departmental and clinician setup, independent modules, creating named users, combined duties, scoped delegation, impact preview and scheduled plan or access changes.
+- [ ] Start with a clean local simulation and finish setup for a clinic, a ward-only hospital and a mixed network. Book a patient with a practitioner configured at the new site and complete reception and bill collection under one named account. Prove permissions after reload, a blocked invalid downgrade and isolation of a second organization. [Advanced administration plan](TENANT_CONFIGURATION.md#delivery-order-and-acceptance)
+
+### Workflow 12 Healthcare integration
+
+**Working evidence.** A test matches a patient code to a recipient, reviews permission to one report, previews it, pauses and resumes the connector and revokes access in an open screen. Related tests check released imaging, discharge summaries and document withdrawal.
+
+- [ ] Add simulated failed, partial and unavailable connector paths; identity review; import and preview reconciliation; provenance history and safe retry. Reuse the record and consent controls from workflow 4.
+- [ ] Exercise a local exchange that is unavailable, resumes with a partial response and finishes after a permitted retry. Verify one audit sequence, exact record version and source, and deny a wrong partner, expired permission or withdrawal while the preview is open. [D04](DASHBOARD_REGISTRY.md#d04-interoperability-and-integration)
+
+### Workflow 13 Patient application
+
+**Working evidence.** Patient scenarios cover discovery, enrollment, handoff of a chosen slot, booking and pass use, released records, caregiver permissions, notifications, and an eligible payment receipt and password recovery.
+
+- [ ] Finish self-service change or cancellation, queue-call and delay visibility, the longitudinal record and broader attachments. Make consent, caregiver limits and follow-up easy to review in local-language or assisted use.
+- [ ] Follow a single mobile patient from discovery through appointment changes, check-in, queue updates, a released record, consent management and follow-up booking. Show the limited caregiver view, denied access after revocation, and correct bill, receipt and notification states after reload. [D12](DASHBOARD_REGISTRY.md#d12-patient-and-family)
+
+### Workflow 14 CRM and marketing
+
+**Working evidence.** Staff capture an enquiry for a registered patient, assign follow-up, log contact, book and attribute conversion. The browser checks current opt-in for simulated outreach and facility capability withdrawal.
+
+- [ ] Add unregistered lead intake, inbound referrals, contact scheduling and follow-up history, attribution and feedback. Connect campaign and rescheduling rules to current consent.
+- [ ] Start with an unregistered lead, complete an authorized identity review, schedule contact and book, then show conversion and an authorized scheduled simulation. Revoke consent or cancel the appointment while open and verify that the affected audiences, metrics and agent worklists change correctly. [D33](DASHBOARD_REGISTRY.md#d33-healthcare-crm-and-contact-center) · [D34](DASHBOARD_REGISTRY.md#d34-marketing-and-engagement)
+
+### Workflow 15 AI-assisted clinical documentation
+
+**Working evidence.** The browser exercises a facility policy and quota, a synthetic draft from a signed visit, source review, format editing, pause and human approval. Supervisor activity shows outcome without the clinical source observation. Contract tests cover reviewer scope and limits.
+
+- [ ] Add versioned content editing, detailed source attribution, uncertainty and the review queue, explicitly delegated reviewers, rejection reasons and an audit export. Keep the draft and decision separate from publication and clinical orders.
+- [ ] Prove both approve and reject with edits, an earlier decision rejected after an edit, unauthorized reviewer and quota failures, and unchanged signed records and order counts after a draft approval. [D36](DASHBOARD_REGISTRY.md#d36-ai-and-automation-control-center)
+
+### Additional cross-dashboard acceptance journeys
+
+These journeys cover handoffs outside the 15 numbered workflows. Retain the [existing examples](TEST_REPORT.md) and add the missing variants to the browser suite as their dashboard work lands.
+
+| Journey | Acceptance to add |
+| --- | --- |
+| Account lifecycle and staff handover | Staff enrollment, suspension and time-limited cover change the active session and work assignment without losing prior attribution. Include patient recovery, an expired request and a revoked session in a second tab. |
+| Emergency and transfer | An unknown arrival moves through reassessment, transport and acknowledged receiving handoff. Include an unavailable bed, transfer from a site without ICU, identity reconciliation and documented departure against medical advice. |
+| Theatre, ICU and support | A case blocked on readiness becomes eligible after approval, moves through recovery and has charges and a ward handover. An ICU transfer and bed cleaning update capacity and linked tasks without exposing patient details on support screens. |
+| Biomedical and imaging | A newly configured room and related asset appear in Radiology. Maintenance blocks bookings and acquisition when applicable. Required checks restore availability and historical reports remain readable to the correct people. |
+| Blood bank and inpatient services | A synthetic unit remains traceable from receiving through review and issue or return. An expired or wrong-facility unit cannot be used. Ward and Admissions receive the correct status and honour unresolved requests. |
+| Clinical quality and leadership reports | A flagged or corrected report creates a scoped review, a quality action with an owner and authorized closure. Executive, network and aggregate exports reflect validated totals and omit unrelated records. |
+| Platform operations and subscription changes | A simulated outage creates an owned incident and measurable recovery. A plan change shows affected sites, blocks unresolved dependencies and applies after resolution. Verify audit scope and avoid clinical content in operational views. |
+| Downtime and assisted patient access | Record a fictional paper visit, restore access and reconcile by source reference without duplicating an encounter or invoice. Verify the localized patient-facing journey and accessible print output, including staff assistance and permission boundaries. |

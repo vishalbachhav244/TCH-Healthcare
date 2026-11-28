@@ -21,6 +21,10 @@ Verification ran locally on 28 November 2026 with Node 24.22.3 and Chromium. The
 | Dashboard route coverage | All 36 primary routes loaded under their assigned roles and fit 390, 768, 1024 and 1440 px in the full regression run. |
 | Scheduling at 390 px | Loopback Chromium with a synthetic waitlist request passed reflow and selected WCAG axe checks. |
 
+## Completion audit rerun
+
+On 28 November 2026, the completion audit reran the existing suites against the enterprise app using Node 24.22.3. All 68 domain and contract checks passed across nine files. All 41 Playwright checks passed in Chromium with two workers. The suite opened all 36 primary dashboard screens and checked reflow at 390, 768, 1024 and 1440 pixels. The lab browser coverage exercised specimen collection and the patient Reports view in separate actions. Authorization and publication were exercised by a contract test using a seeded order. The [dashboard audit](DASHBOARD_REGISTRY.md#dashboard-completion-audit) and [workflow audit](WORKFLOW_SPECIFICATIONS.md#connected-workflow-completion-audit) list the pending acceptance cases.
+
 ## Browser journeys
 
 - Register an invited patient, change their password, reject the previous password, and use a saved recovery code to reset it. Verify sign-out in the other tab and sign in with the recovered password. [Mobile account settings](screenshots/account-settings-390.png) · [Mobile account recovery](screenshots/account-recovery-390.png)

@@ -1,5 +1,11 @@
 # Progress ledger
 
+## Dashboard and workflow completion audit, 28 November 2026
+
+- Audited routed screens, local commands and existing assertions across [all 36 dashboards](DASHBOARD_REGISTRY.md#dashboard-completion-audit) and [all 15 numbered product workflows](WORKFLOW_SPECIFICATIONS.md#connected-workflow-completion-audit). Added per-dashboard and per-workflow implementation and acceptance checklists, plus cross-dashboard handoff journeys.
+- Added a [sequenced implementation plan](FRONTEND_IMPLEMENTATION_STATUS.md#implementation-plan-from-the-completion-audit) and [earlier catalogue reconciliation](PRODUCT_SCOPE.md#earlier-catalogue-reconciliation). Shared facility and permission rules come first, followed by outpatient and inpatient work through payment, specialty and enterprise handoffs, and product-wide acceptance. The catalogue still requires exact screen and requirement mapping. Full acceptance remains open.
+- Reran 68 domain and contract tests and 41 Chromium checks, including the 36 primary dashboard roles at all four widths. All passed. The [test report](TEST_REPORT.md#completion-audit-rerun) and [accessibility report](ACCESSIBILITY_REPORT.md) describe verification limits and link representative screenshots. Verified updated local documentation links, dashboard and workflow checklist counts, and whitespace.
+
 ## Hospital and India workflow gap closure plan, 28 November 2026
 
 - Added the [pending frontend gap closure plan](WORKFLOW_SPECIFICATIONS.md#pending-frontend-gap-closure-plan), with delivery order and acceptance scenarios for clinic, inpatient, diagnostics, pharmacy, cashier, claims, emergency, downtime and quality workflows.
