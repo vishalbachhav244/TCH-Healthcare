@@ -651,6 +651,8 @@ Apply the same quality standards to the remaining dashboards in the dashboard ca
 
 TrueCare must operate as a configurable product for different healthcare organizations.
 
+The [pending advanced administration plan](TENANT_CONFIGURATION.md#pending-advanced-administration-plan) defines how to deliver facility templates, independent module controls, combined staff duties and delegated administration in the frontend. Use its delivery and acceptance criteria for the configuration and staff-access portions of workflow 11.
+
 Do not create separate source-code implementations for clinics and hospitals.
 
 Use:
@@ -1449,6 +1451,8 @@ Design system, navigation, application shells, routing, authentication, tenant c
 ### M2 — SaaS platform and hospital governance
 
 D01–D08 and associated administrative screens.
+
+Track facility and staff configuration in the [advanced administration plan](TENANT_CONFIGURATION.md#delivery-order-and-acceptance). It spans platform onboarding, workforce and product-wide acceptance.
 
 ### M3 — Patient access
 

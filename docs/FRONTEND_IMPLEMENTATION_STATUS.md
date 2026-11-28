@@ -8,7 +8,7 @@ The 137 canonical screen rows and 171 canonical requirement rows are referenced 
 
 | Brief requirement | Dashboard ID | Screen ID and route | Implementation | API coverage | Workflow and evidence | Outstanding |
 | --- | --- | --- | --- | --- | --- | --- |
-| §§10,16.11 Platform onboarding | D01 | TC-LOCAL-13 `/work/platform` | Partial | Provisioning, facility activation, named memberships, inpatient entitlements and public access controls | Cross-tab authorization and stale-write checks | Staff account creation, department setup and more entitlements |
+| §§10,16.11 Platform onboarding | D01 | TC-LOCAL-13 `/work/platform` | Partial | Provisioning, facility activation, named memberships, inpatient entitlements and public access controls | Cross-tab authorization and stale-write checks | [Advanced administration](TENANT_CONFIGURATION.md#pending-advanced-administration-plan), including facility templates, department and module controls, combined duties, and delegated admin |
 | §§8,10 Account subscriptions | D02 | TC-LOCAL-14 `/work/subscriptions` | Partial | Review dates and compatible versioned plan changes | Review and downgrade policy checked | Renewals, plan authoring and billing integration |
 | §8 Platform operations | D03 | TC-LOCAL-15 `/work/platform-operations` | Partial | Incident open, investigate and resolve and activity metadata | Persisted incident lifecycle and conflict checks | Health probes, alert ownership and escalation |
 | §§8,16.4,16.12 Interoperability | D04 | TC-LOCAL-18–19 `/work/integrations`, `/work/record-requests` | Partial | Connector lifecycle, one-time matching, consent for laboratory reports, imaging reports, discharge summaries and patient documents, and redacted access audit | Recipient scope, exact versions, expiry, provenance, pause, revocation and source withdrawal | Transport, endpoint verification, import and raw imaging exchange |
@@ -54,3 +54,5 @@ Refer to the [test report](TEST_REPORT.md) and [accessibility report](ACCESSIBIL
 1. Continue M9 with other released record formats.
 2. Expand the partial workflows in the dashboard registry, including payments, insurance, diagnostic records and inventory beyond pharmacy.
 3. Complete the canonical inventory reconciliation after the missing catalogues are provided. Continue with cross-browser, assistive-technology and per-workflow acceptance before enabling any release integration. The default build remains inactive.
+
+The [advanced administration plan](TENANT_CONFIGURATION.md#delivery-order-and-acceptance) is an open frontend workstream. Its first deliverable defines facility and access rules, followed by guided facility setup and named staff accounts that support combined duties at the same facility.

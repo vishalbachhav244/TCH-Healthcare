@@ -1,5 +1,11 @@
 # Progress ledger
 
+## Advanced administration development plan, 28 November 2026
+
+- Added the [pending plan](TENANT_CONFIGURATION.md#pending-advanced-administration-plan) for facility templates, per-module configuration, named staff with combined duties, temporary cover and delegated administration.
+- Linked delivery order and acceptance criteria from the [enterprise brief](ENTERPRISE_FRONTEND_BRIEF.md#10-multi-tenancy-and-configurable-modules), [continuation checkpoint](FRONTEND_IMPLEMENTATION_STATUS.md#continuation-checkpoint), [dashboard register](DASHBOARD_REGISTRY.md), and [onboarding workflow](WORKFLOW_SPECIFICATIONS.md).
+- All planned capabilities remain pending. Validated 17 updated documentation links and heading targets and ran `git diff --check`. The [current administration screen](screenshots/platform-desktop.png) and [authorization matrix](AUTHORIZATION_MATRIX.md) document the existing behavior.
+
 ## Frontend progress report, 28 November 2026
 
 - Added a plain-language [frontend progress report](TrueCare%20Frontend%20Progress%20Report.docx) covering all 36 enterprise dashboards, their working demo workflows, and the remaining frontend work. The equally weighted dashboard review scored 95 of 144 points (about 66%). The earlier app at the workspace root has its own catalogue and is summarized separately.

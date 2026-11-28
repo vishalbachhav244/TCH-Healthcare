@@ -4,8 +4,8 @@ The 36 dashboard IDs come from the latest enterprise brief. “Partial” indica
 
 | ID | Dashboard | Route | Status | Remaining requirements |
 | --- | --- | --- | --- | --- |
-| D01 | SaaS Super Admin | `/work/platform` | Partial | Department setup, account creation, and additional entitlement policies |
-| D02 | Customer Success & Subscriptions | `/work/subscriptions` | Partial | Renewals, plan authoring and billing integration |
+| D01 | SaaS Super Admin | `/work/platform` | Partial | [Advanced administration](TENANT_CONFIGURATION.md#pending-advanced-administration-plan), including facility templates, module controls, department setup, named multi-role staff and delegated administration |
+| D02 | Customer Success & Subscriptions | `/work/subscriptions` | Partial | Renewals, plan authoring, [plan eligibility and change previews](TENANT_CONFIGURATION.md#facility-templates-and-module-controls), and billing integration |
 | D03 | Platform Operations | `/work/platform-operations` | Partial | Service health probes, alert ownership, escalation and audit exports |
 | D04 | Interoperability & Integration | `/work/integrations`, `/work/record-requests` | Partial | Endpoint validation, production transport adapters and external record import |
 | D05 | Healthcare Network Executive | `/work/network` | Partial | Trend comparisons, longer reporting periods and network exports |
@@ -32,7 +32,7 @@ The 36 dashboard IDs come from the latest enterprise brief. “Partial” indica
 | D26 | Insurance & TPA | `/work/insurance` | Partial | Payer rules, retries and appeals, attachments, batch remittance and claim aging |
 | D27 | Inventory & Stores | `/work/inventory` | Partial | Non-pharmacy items, bin and location transfers, quarantine disposition and count approval |
 | D28 | Procurement | `/work/procurement` | Partial | Supplier onboarding, multi-line orders, outstanding balance closure and payables matching |
-| D29 | HR & Workforce | `/work/workforce` | Partial | Staff onboarding and credentialing, multi-day shift patterns and payroll |
+| D29 | HR & Workforce | `/work/workforce` | Partial | [Named staff onboarding and temporary cover](TENANT_CONFIGURATION.md#named-staff-accounts-and-combined-duties), credentialing, multi-day shift patterns and payroll |
 | D30 | Asset & Biomedical Engineering | `/work/biomedical` | Partial | Preventive service calendar, device safety records, and linked room setup for newly provisioned sites |
 | D31 | Hospital Support Services | `/work/hospital-support` | Partial | Staff assignments, sterile processing and inventory, patient meal planning and additional service categories |
 | D32 | Ambulance & Patient Transport | `/work/patient-transport` | Partial | Emergency pickups, scheduling, fleet and crew administration, and receiving-facility records |
