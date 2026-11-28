@@ -1,5 +1,11 @@
 # Progress ledger
 
+## Frontend progress report, 28 November 2026
+
+- Added a plain-language [frontend progress report](TrueCare%20Frontend%20Progress%20Report.docx) covering all 36 enterprise dashboards, their working demo workflows, and the remaining frontend work. The equally weighted dashboard review scored 95 of 144 points (about 66%). The earlier app at the workspace root has its own catalogue and is summarized separately.
+- Re-ran the enterprise app's 68 business-rule and contract tests and 41 Chromium checks. All passed, including coverage of all 36 dashboards at 390, 768, 1024 and 1440 pixels. Reviewed all six report pages in a Word render. [Test evidence and screenshots](TEST_REPORT.md) · [Accessibility evidence](ACCESSIBILITY_REPORT.md)
+- Exact screen and requirement coverage still needs a mapping from the earlier catalogue to the enterprise app. Full workflow and accessibility acceptance remains open. [Dashboard registry](DASHBOARD_REGISTRY.md) · [Screen inventory](SCREEN_INVENTORY.md)
+
 ## Account recovery and signed health history, 28 November 2026
 
 - Added account profiles and enrolled patient password management. Changing or resetting a password revokes open sessions. Recovery uses a one-time code saved by the patient in the evaluation browser profile. [Account settings](../src/app/features/account-settings.html) · [Recovery](../src/app/features/account-recovery.html)
