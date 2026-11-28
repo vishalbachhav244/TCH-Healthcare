@@ -6,7 +6,7 @@
     <p>{{ store.facility()?.name }}</p>
     <a class="text-button" routerLink="/find-care"><ng-icon name="search" /> Find care</a>
   </div>
-  @if (active() !== 'family' && active() !== 'notifications') {
+  @if (showAppointmentSummary()) {
     <button
       class="button primary"
       type="button"
@@ -28,7 +28,7 @@
     <button class="button secondary" (click)="reload.set(reload() + 1)">Retry</button>
   </div>
 } @else {
-  @if (active() !== 'family' && active() !== 'notifications') {
+  @if (showAppointmentSummary()) {
     <section class="portal-next panel">
       <span class="square-icon teal"><ng-icon name="calendar" /></span>
       <div>
@@ -81,6 +81,14 @@
       (click)="active.set('records')"
     >
       Reports
+    </button>
+    <button
+      class="button secondary"
+      type="button"
+      [attr.aria-pressed]="active() === 'health'"
+      (click)="active.set('health'); message.set('')"
+    >
+      Health history
     </button>
     <button
       class="button secondary"
@@ -344,6 +352,9 @@
 }
 @if (active() === 'notifications') {
   <tc-patient-notifications (viewOpened)="openNotificationView($event)" />
+}
+@if (active() === 'health') {
+  <tc-health-history />
 }
 <dialog
   #paymentDialog

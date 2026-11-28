@@ -1,0 +1,98 @@
+<section
+  [class.clinical-orders]="!!encounterId()"
+  [class.panel]="!encounterId()"
+  [class.portal-list]="!encounterId()"
+  aria-labelledby="health-history-heading"
+>
+  <div #historyHeading tabindex="-1">
+    @if (encounterId()) {
+      <h3 id="health-history-heading">Health history</h3>
+    } @else {
+      <h2 id="health-history-heading">Health history</h2>
+    }
+  </div>
+  @if (notice()) {
+    <p class="inline-notice success" role="status">{{ notice() }}</p>
+  }
+  @if (error()) {
+    <p class="field-error" role="alert">{{ error() }}</p>
+  }
+  @let state = data();
+  @if (state.state === 'loading') {
+    <p role="status">Loading health history…</p>
+  } @else if (state.state === 'error') {
+    <p role="alert">{{ state.message }}</p>
+    <button class="button secondary" type="button" (click)="reload.set(reload() + 1)">
+      Try again
+    </button>
+  } @else {
+    @for (group of categories(); track group.category) {
+      <div class="history-group">
+        <strong>{{ group.category }}</strong>
+        <ul class="history-entries" role="list" [attr.aria-label]="group.category">
+          @for (entry of group.entries; track entry.id) {
+            <li class="history-rows">
+              <div class="history-item">
+                <span>{{ entry.label }}</span
+                ><small>Recorded {{ entry.recordedAt | date: 'd MMM y' : '+0530' }}</small>
+              </div>
+              @if (encounterId()) {
+                <span [class]="entry.state | statusTone">{{ entry.state }}</span>
+              }
+              @if (state.data.editable && entry.state === 'Draft') {
+                @if (withdrawal() === entry.id) {
+                  <button
+                    class="button secondary"
+                    type="button"
+                    [disabled]="busy()"
+                    (click)="withdrawal.set('')"
+                  >
+                    Keep draft
+                  </button>
+                  <button
+                    class="button secondary"
+                    type="button"
+                    [disabled]="busy()"
+                    (click)="save(historyHeading, entry.id)"
+                  >
+                    Confirm withdrawal
+                  </button>
+                } @else {
+                  <button
+                    class="button secondary"
+                    type="button"
+                    [disabled]="busy()"
+                    (click)="withdrawal.set(entry.id)"
+                  >
+                    Withdraw draft
+                  </button>
+                }
+              }
+            </li>
+          }
+        </ul>
+      </div>
+    } @empty {
+      <p class="subtle">No health history items are available at this facility.</p>
+    }
+    @if (state.data.editable) {
+      <form class="fields history-editor" (submit)="$event.preventDefault(); save(historyHeading)">
+        <p>The patient can see these entries after you sign the visit.</p>
+        <label for="health-history-code">History item</label>
+        <select id="health-history-code" [formControl]="code" required>
+          <option value="">Choose a history item</option>
+          @for (group of options; track group.category) {
+            <optgroup [label]="group.category">
+              @for (item of group.items; track item.code) {
+                <option [value]="item.code">{{ item.label }}</option>
+              }
+            </optgroup>
+          }
+        </select>
+        <button class="button secondary" type="submit" [disabled]="busy() || code.invalid">
+          Add to health history
+        </button>
+      </form>
+    }
+  }
+</section>

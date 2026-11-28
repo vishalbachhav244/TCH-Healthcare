@@ -66,3 +66,6 @@ Local identifiers below apply only to this implementation. The 137 canonical scr
 | TC-LOCAL-60 | D09 | `/work/patients` → Enrollment invitations | Facility invitation issuance, status history and revocation |
 | TC-LOCAL-61 | D12 | `/work/portal` → Notifications | Appointment and report inbox, unread filter, acknowledgment, care view links and category preferences |
 | TC-LOCAL-62 | D12 | `/work/portal` → Bills | Outstanding balance confirmation, local payment simulation and receipt download |
+| TC-LOCAL-63 | Shared | `/work/account` | Profile, selected facility, password change and one-time recovery code issuance for enrolled patients |
+| TC-LOCAL-64 | Shared | `/recover-account` | Saved-code password reset and return to sign-in |
+| TC-LOCAL-65 | D12 and D13 | `/work/portal` → Health history and `/work/clinical` → Consultation | Patient-owned released health history, clinician drafting and withdrawal controls |

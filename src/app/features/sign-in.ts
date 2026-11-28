@@ -16,7 +16,7 @@ import { accountPattern } from '../domain/registration';
 })
 export class SignIn {
   private readonly router = inject(Router);
-  private readonly session = inject(SessionStore);
+  protected readonly session = inject(SessionStore);
   protected readonly hostedDemoPassword = hostedDemoPassword;
   protected readonly selectedVisit = readPublicAppointment(
     inject(ActivatedRoute).snapshot.queryParamMap,

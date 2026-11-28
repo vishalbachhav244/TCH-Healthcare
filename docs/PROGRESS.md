@@ -1,5 +1,12 @@
 # Progress ledger
 
+## Account recovery and signed health history, 28 November 2026
+
+- Added account profiles and enrolled patient password management. Changing or resetting a password revokes open sessions. Recovery uses a one-time code saved by the patient in the evaluation browser profile. [Account settings](../src/app/features/account-settings.html) · [Recovery](../src/app/features/account-recovery.html)
+- Added coded conditions, allergies and past procedures to assigned consultations. Clinicians can withdraw drafts. Patients see the remaining entries from signed completed visits at their facility. [Health history](../src/app/features/health-history.html) · [OpenAPI](openapi.yaml)
+- Chromium upgraded a version 33 database, restored and revoked a legacy session, and populated the example allergy from an existing signed encounter. [Mock data architecture](MOCK_DATA_ARCHITECTURE.md) · [Migration](../src/app/mocks/database.ts)
+- Passed 68 unit and contract tests, 41 Chromium checks, three builds and release verification. All 36 dashboard routes passed role and reflow checks. [Test report](TEST_REPORT.md) · [Accessibility report](ACCESSIBILITY_REPORT.md)
+
 ## Patient document intake and demo settlement, 28 November 2026
 
 - Expanded the patient document catalogue and added a selection review for attaching up to five PDF and TXT samples together. A duplicate or invalid file leaves the entire batch unrecorded. [Document intake](../src/app/features/patient-documents.html) · [OpenAPI](openapi.yaml)

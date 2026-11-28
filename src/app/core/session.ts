@@ -1,7 +1,8 @@
 import { Injectable, computed, inject, signal } from '@angular/core';
+import { HttpErrorResponse } from '@angular/common/http';
 import { Api } from './api';
 import { evaluationAvailable } from './evaluation';
-import { configurationChanges } from './events';
+import { configurationChanges, sessionChanges } from './events';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { catchError, EMPTY, from, switchMap } from 'rxjs';
 import {
@@ -19,9 +20,11 @@ export class SessionStore {
   private readonly identity = signal<Session | undefined>(undefined);
   private readonly allowedFacilities = signal<Facility[]>([]);
   private readonly facilityId = signal('');
+  private readonly notice = signal('');
   private expiry?: ReturnType<typeof setTimeout>;
   private restorePromise?: Promise<void>;
   readonly session = this.identity.asReadonly();
+  readonly signInNotice = this.notice.asReadonly();
   readonly facilities = this.allowedFacilities.asReadonly();
   readonly facility = computed(() =>
     this.facilities().find((facility) => facility.id === this.facilityId()),
@@ -53,6 +56,29 @@ export class SessionStore {
       .subscribe(([session, facilities]) => {
         if (this.session()?.token === session.token) this.applyAccess(session, facilities);
       });
+    sessionChanges
+      .pipe(
+        switchMap(() => {
+          const token = this.session()?.token;
+          return token
+            ? from(this.api.session(token)).pipe(
+                catchError((error: unknown) => {
+                  if (
+                    error instanceof HttpErrorResponse &&
+                    error.status === 401 &&
+                    this.session()?.token === token
+                  ) {
+                    this.notice.set('This session ended. Sign in again to continue.');
+                    this.clear();
+                  }
+                  return EMPTY;
+                }),
+              )
+            : EMPTY;
+        }),
+        takeUntilDestroyed(),
+      )
+      .subscribe();
   }
 
   restore() {
@@ -81,6 +107,11 @@ export class SessionStore {
     const token = this.session()?.token;
     this.clear();
     if (token) await this.api.logout(token).catch(() => undefined);
+  }
+
+  passwordChanged() {
+    this.notice.set('Password changed. Sign in with your new password.');
+    this.clear();
   }
 
   allowed(resource: Resource) {
@@ -112,6 +143,7 @@ export class SessionStore {
 
   private async accept(session: Session) {
     this.applyAccess(session, await this.api.facilities(session.token));
+    this.notice.set('');
     sessionStorage.setItem('truecare-session', session.token);
     clearTimeout(this.expiry);
     this.expiry = setTimeout(() => this.clear(), Math.max(0, session.expiresAt - Date.now()));

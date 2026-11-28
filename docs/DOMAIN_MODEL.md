@@ -58,4 +58,6 @@ A `FamilyLinkCode` binds one caregiver account and patient identity to its facil
 
 A `PortalPaymentReceipt` projects the ID, posting date and amount of a `Payment` recorded through the patient portal. `Invoice` retains the original charge and the shared ledger computes its outstanding balance.
 
+A `HealthHistoryRecord` attaches a coded condition, allergy or procedure to the patient’s encounter at a facility. The source signature controls patient visibility. A withdrawn draft persists for the assigned clinician’s encounter context.
+
 The TypeScript contracts live in [operations.ts](../src/app/domain/operations.ts), [diagnostics.ts](../src/app/domain/diagnostics.ts), [portal.ts](../src/app/domain/portal.ts), [interoperability.ts](../src/app/domain/interoperability.ts) and [governance.ts](../src/app/domain/governance.ts). Imported record references and broader external identity verification remain open.

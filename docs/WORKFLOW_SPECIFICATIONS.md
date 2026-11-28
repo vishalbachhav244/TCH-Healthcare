@@ -2,7 +2,7 @@
 
 | Brief workflow | Implemented sequence | Outstanding |
 | --- | --- | --- |
-| 1 New patient consultation | Registration code → slot → pass → check-in → call → assigned consultation → documentation, orders and invoice → local settlement → follow-up request → linked booking | Specialist referrals and broader clinic record |
+| 1 New patient consultation | Registration code → slot → pass → check-in → call → assigned consultation → record and sign health history and orders → invoice and local settlement → follow-up request and linked booking | Specialist referrals, vitals and post-signature amendments |
 | 2 Returning patient | Search patient → suggest the most recent completed clinician at the facility → check slots → book, or add a waitlist request | Recurring schedules and authorized cross-facility continuity |
 | 3 QR check-in | Issue opaque QR → scan with a camera, select an image or enter the code → verify facility and date → issue one ticket → update queue and token display | Physical camera acceptance, notifications and enhanced identity checks |
 | 4 Connected records | Attach verified samples in one batch or select a released lab report, imaging report or discharge summary → grant access to that version → review the access history or revoke consent | Broader formats, document classification, raw imaging and imported records |

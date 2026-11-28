@@ -39,6 +39,9 @@
           >.
         </p>
       }
+      @if (session.signInNotice()) {
+        <p class="inline-notice success" role="status">{{ session.signInNotice() }}</p>
+      }
       <form [formGroup]="form" (ngSubmit)="submit()">
         <label for="account">Account ID</label>
         <input
@@ -79,6 +82,12 @@
           {{ busy() ? 'Signing in…' : 'Sign in' }} <ng-icon name="arrow" />
         </button>
       </form>
+      <a
+        class="text-button sign-in-help"
+        routerLink="/recover-account"
+        [queryParams]="selectedVisit"
+        >Forgot password?</a
+      >
       <button
         class="text-button sign-in-help"
         type="button"

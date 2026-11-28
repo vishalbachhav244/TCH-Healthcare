@@ -1,0 +1,137 @@
+<section class="page-intro">
+  <div>
+    <h1>Account settings</h1>
+    <a class="text-button" [routerLink]="store.home()">Return to workspace</a>
+  </div>
+</section>
+@if (store.session(); as identity) {
+  <section class="panel account-card" aria-labelledby="profile-heading">
+    <h2 id="profile-heading">Profile</h2>
+    <dl class="document-facts">
+      <div>
+        <dt>Name</dt>
+        <dd>{{ identity.name }}</dd>
+      </div>
+      <div>
+        <dt>Account ID</dt>
+        <dd>{{ identity.account }}</dd>
+      </div>
+      <div>
+        <dt>Selected facility</dt>
+        <dd>{{ store.facility()?.name ?? 'None selected' }}</dd>
+      </div>
+    </dl>
+  </section>
+  <section class="panel account-card" aria-labelledby="credentials-heading">
+    <h2 id="credentials-heading">Password and recovery</h2>
+    @if (!identity.managesPassword) {
+      <p class="subtle">
+        This is a shared evaluation account. Contact your organization administrator for access
+        help.
+      </p>
+    } @else if (!store.facility()) {
+      <p class="subtle">Password settings are unavailable while your facility is inactive.</p>
+    } @else {
+      <div class="view-controls" role="group" aria-label="Password settings">
+        <button
+          class="button secondary"
+          type="button"
+          [attr.aria-pressed]="active() === 'password'"
+          [disabled]="busy()"
+          (click)="select('password')"
+        >
+          Change password
+        </button>
+        <button
+          class="button secondary"
+          type="button"
+          [attr.aria-pressed]="active() === 'recovery'"
+          [disabled]="busy()"
+          (click)="select('recovery')"
+        >
+          Recovery code
+        </button>
+      </div>
+      @if (active() === 'password') {
+        <form class="fields" [formGroup]="passwordForm" (ngSubmit)="change()">
+          <p>Changing your password ends open sessions and clears your recovery code.</p>
+          <label for="settings-current">Current password</label>
+          <input
+            id="settings-current"
+            type="password"
+            formControlName="currentPassword"
+            autocomplete="current-password"
+            maxlength="128"
+            required
+          />
+          <label for="settings-new">New password</label>
+          <input
+            id="settings-new"
+            type="password"
+            formControlName="newPassword"
+            autocomplete="new-password"
+            minlength="10"
+            maxlength="128"
+            required
+          />
+          <label for="settings-confirm">Confirm new password</label>
+          <input
+            id="settings-confirm"
+            type="password"
+            formControlName="confirmation"
+            autocomplete="new-password"
+            maxlength="128"
+            required
+          />
+          @if (error()) {
+            <p class="field-error" role="alert">{{ error() }}</p>
+          }
+          <button class="button primary" type="submit" [disabled]="busy()">
+            {{ busy() ? 'Saving…' : 'Save new password' }}
+          </button>
+        </form>
+      } @else {
+        <form class="fields" [formGroup]="recoveryForm" (ngSubmit)="generate()">
+          <p>
+            Save a one-time code to recover access in this browser profile. Generating a new code
+            replaces the previous one.
+          </p>
+          <label for="recovery-current">Current password</label>
+          <input
+            id="recovery-current"
+            type="password"
+            formControlName="currentPassword"
+            autocomplete="current-password"
+            maxlength="128"
+            required
+          />
+          @if (error()) {
+            <p class="field-error" role="alert">{{ error() }}</p>
+          }
+          <button class="button primary" type="submit" [disabled]="busy()">
+            {{ busy() ? 'Generating…' : 'Generate recovery code' }}
+          </button>
+        </form>
+        @if (recoveryCode(); as code) {
+          <div class="fields recovery-code">
+            <p role="status">Recovery code generated. Save it now.</p>
+            <label for="issued-recovery-code">Your recovery code</label>
+            <input
+              #issued
+              id="issued-recovery-code"
+              readonly
+              [value]="code"
+              (focus)="issued.select()"
+            />
+            <button class="button secondary" type="button" (click)="copyRecoveryCode(issued)">
+              Copy recovery code
+            </button>
+            @if (copied()) {
+              <p role="status">{{ copied() }}</p>
+            }
+          </div>
+        }
+      }
+    }
+  </section>
+}

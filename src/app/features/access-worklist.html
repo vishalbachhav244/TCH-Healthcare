@@ -569,6 +569,7 @@
       </div>
       @if (row.encounter; as encounter) {
         <tc-consultation-continuity [encounter]="encounter" />
+        <tc-health-history [encounterId]="encounter.id" />
         <div class="clinical-orders"><tc-clinical-prescriptions [encounter]="encounter" /></div>
         <div class="clinical-orders"><tc-consultation-imaging [encounter]="encounter" /></div>
       }

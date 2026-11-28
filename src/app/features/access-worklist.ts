@@ -18,6 +18,7 @@ import { ClinicalVisitDocuments } from './clinical-visit-documents';
 import { ConsultationImaging } from './consultation-imaging';
 import { ConsultationContinuity } from './consultation-continuity';
 import { LivePassCamera } from './live-pass-camera';
+import { HealthHistory } from './health-history';
 
 const headings = {
   appointments: 'Appointments',
@@ -39,6 +40,7 @@ const states = {
   imports: [
     ClinicalPrescriptions,
     ClinicalVisitDocuments,
+    HealthHistory,
     ConsultationImaging,
     ConsultationContinuity,
     DatePipe,

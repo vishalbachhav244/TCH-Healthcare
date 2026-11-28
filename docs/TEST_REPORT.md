@@ -7,21 +7,25 @@ Verification ran locally on 28 November 2026 with Node 24.22.3 and Chromium. The
 | `npm run lint` | Passed |
 | `npm run format:check` | Passed |
 | Spec TypeScript check | `tsc --noEmit -p tsconfig.spec.json` passed. |
-| `npm test -- --testTimeout 45000` | All 66 contract and domain tests passed across 7 files. The new contracts covered document batch rollback, exact bytes, scoped payment, stale balances, competing writes, insurance holds and closed collection days. |
-| Chromium regression and focused reruns | 40 distinct checks passed across runs. The broad run passed 37. The three remaining checks passed after scoping dashboard loading to visible announcements, opening the sample catalogue in the family journey, and restoring initial focus in the payment dialog. All four dashboard groups and both new portal journeys were rerun. |
-| `npm run build` | Passed. Initial assets approximately 387 kB raw and 99 kB estimated transfer. |
-| `npm run build:evaluation` | Passed. Initial assets approximately 391 kB raw and 101 kB estimated transfer. |
-| `npm run build:hosted-evaluation` | Passed. Initial assets approximately 391 kB raw and 101 kB estimated transfer. The builds retain existing CommonJS warnings from the QR dependencies. |
-| `npm run verify:release` | Passed. The default build blocks evaluation routes and excludes local credentials, sample invitations and persistence. The evaluation build rejects non-loopback access, including enrollment, the directory and the kiosk. |
+| `npm test -- --testTimeout 45000` | All 68 contract and domain tests passed across 9 files. The new contracts covered recovery code replacement and replay, session revocation, assignment and facility denial, and signed history release and withdrawal. |
+| `npm run e2e -- --fully-parallel --workers=2` | All 41 Chromium checks passed, including recovery, live session revocation and signed health history. |
+| `npm run build` | Passed. Initial assets approximately 390 kB raw and 100 kB estimated transfer. |
+| `npm run build:evaluation` | Passed. Initial assets approximately 393 kB raw and 101 kB estimated transfer. |
+| `npm run build:hosted-evaluation` | Passed. Initial assets approximately 393 kB raw and 101 kB estimated transfer. The builds retain existing CommonJS warnings from the QR dependencies. |
+| `npm run verify:release` | Passed. The default build blocks evaluation routes and excludes local credentials, sample invitations and persistence. The evaluation build rejects non-loopback access, including enrollment, recovery, account settings, the directory and the kiosk. The hosted fixture account opened its read-only profile. |
 | `npm audit` | Zero reported advisories in the baseline run. This continuation introduced no dependency changes. |
-| Browser-local migration | Verified 32 to 33 in Chromium. Both categories defaulted to on. An existing read receipt survived turning its category off and back on. Earlier checks preserved an appointment event from version 31, a family grant from version 30, and a claimed and an unused invitation from version 29. |
+| Browser-local migration | Verified 33 to 35 in Chromium. A legacy session restored and was revoked after changing the password. An existing signed encounter supplied the sample allergy. Earlier checks preserved a notification receipt, an appointment event, a family grant and invitation claims in versions 29 through 33. |
 | Persisted consent compatibility | Opened a saved laboratory grant and a saved patient document grant from a version 29 Chromium database. Its schema version stayed at 29. |
 | Sample PDF | Poppler `pdfinfo` parsed one US Letter page from the generated PDF 1.4 sample. |
-| OpenAPI | 201 operations, unique IDs and checked internal references. |
-| Dashboard route coverage | All 36 primary routes loaded under their assigned roles and fit 390, 768, 1024 and 1440 px. The four groups passed a focused rerun with loading assertions scoped to visible announcements. |
+| OpenAPI | 208 operations, unique IDs and checked internal references. |
+| Dashboard route coverage | All 36 primary routes loaded under their assigned roles and fit 390, 768, 1024 and 1440 px in the full regression run. |
 | Scheduling at 390 px | Loopback Chromium with a synthetic waitlist request passed reflow and selected WCAG axe checks. |
 
 ## Browser journeys
+
+- Register an invited patient, change their password, reject the previous password, and use a saved recovery code to reset it. Verify sign-out in the other tab and sign in with the recovered password. [Mobile account settings](screenshots/account-settings-390.png) · [Mobile account recovery](screenshots/account-recovery-390.png)
+
+- Draft a condition and a past procedure in the assigned visit. Withdraw the procedure and verify the patient cannot see the remaining draft. Sign the visit and verify the condition appears live and survives reload. [Mobile health history](screenshots/health-history-390.png)
 
 - Review an intake batch containing a PDF, a TXT and an invalid file. Reject the initial batch, remove the invalid selection by keyboard, submit the remaining files together and verify both after reload. [Mobile document batch](screenshots/document-batch-390.png)
 

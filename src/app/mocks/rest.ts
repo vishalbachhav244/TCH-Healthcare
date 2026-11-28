@@ -1,6 +1,16 @@
 import type { HttpRequest } from '@angular/common/http';
 import type { Facility } from '../domain/operations';
-import { notifyFacility } from '../core/events';
+import { notifyFacility, notifySessionChanges } from '../core/events';
+import {
+  changeAccountPassword,
+  issueAccountRecovery,
+  resetAccountPassword,
+} from './account-settings';
+import {
+  clinicianHealthHistory,
+  patientHealthHistory,
+  updateHealthHistory,
+} from './health-history';
 import { ApiError, patientSubject, requireSession, scope, startSession } from './access';
 import { command, services } from './commands';
 import { db, initialize } from './database';
@@ -59,6 +69,11 @@ export async function handle(request: HttpRequest<unknown>): Promise<unknown> {
   const token = request.headers.get('Authorization')?.match(/^Bearer ([\da-f-]+)$/i)?.[1] ?? null;
   await initialize();
   if (path === 'session' && request.method === 'POST') return startSession(request.body);
+  if (path === 'public/password-reset' && request.method === 'POST') {
+    const result = await resetAccountPassword(request.body);
+    notifySessionChanges();
+    return result;
+  }
   if (path === 'public/registrations' && request.method === 'POST') {
     const { event, session } = await registerPatient(request.body);
     notifyFacility(event);
@@ -84,6 +99,13 @@ export async function handle(request: HttpRequest<unknown>): Promise<unknown> {
     return { number };
   }
   const session = await requireSession(token);
+  if (path === 'account/recovery-code' && request.method === 'POST')
+    return issueAccountRecovery(session.token, request.body);
+  if (path === 'account/password' && request.method === 'PATCH') {
+    const result = await changeAccountPassword(session.token, request.body);
+    notifySessionChanges();
+    return result;
+  }
   if (path === 'session' && request.method === 'DELETE') {
     await db.sessions.delete(session.token);
     return { signedOut: true };
@@ -91,6 +113,27 @@ export async function handle(request: HttpRequest<unknown>): Promise<unknown> {
   if (path === 'session' && request.method === 'GET') return session;
   const facilityId = request.headers.get('X-Facility-Id');
   const params = url.searchParams;
+  if (path === 'portal/health-history' && request.method === 'GET')
+    return patientHealthHistory(session.token, facilityId ?? '');
+  if (path === 'clinical/health-history') {
+    if (request.method === 'GET')
+      return clinicianHealthHistory(
+        session.token,
+        facilityId ?? '',
+        params.get('encounterId') ?? '',
+      );
+    if (request.method === 'POST' || request.method === 'PATCH') {
+      const { event, id } = await updateHealthHistory(
+        session.token,
+        facilityId ?? '',
+        request.body,
+        request.method,
+      );
+      notifyFacility(event);
+      return { id };
+    }
+    throw new ApiError(405, 'The health history operation is unavailable.');
+  }
   if (path === 'portal/documents/batch' && request.method === 'POST') {
     const { ids, event } = await portalDocumentBatch(session.token, facilityId ?? '', request.body);
     notifyFacility(event);

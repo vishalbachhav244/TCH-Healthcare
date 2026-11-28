@@ -1,0 +1,67 @@
+<header class="public-header">
+  <a routerLink="/find-care" aria-label="TrueCare home"><tc-brand /></a>
+  <a class="button secondary" routerLink="/sign-in" [queryParams]="selectedVisit">Sign in</a>
+</header>
+<main class="public-content registration-content">
+  <section class="panel registration-panel" aria-labelledby="recovery-heading">
+    <h1 id="recovery-heading">Recover account</h1>
+    @if (complete()) {
+      <p class="inline-notice success" role="status">
+        Password reset. Sign in with your new password.
+      </p>
+      <a class="button primary" routerLink="/sign-in" [queryParams]="selectedVisit"
+        >Continue to sign in</a
+      >
+    } @else {
+      <p>
+        Enter the recovery code you saved from Account settings in this browser profile. For help
+        with a shared evaluation account, contact your organization administrator.
+      </p>
+      <form class="fields" [formGroup]="form" (ngSubmit)="recover()">
+        <label for="recover-account">Account ID</label>
+        <input
+          id="recover-account"
+          formControlName="account"
+          autocomplete="username"
+          autocapitalize="none"
+          maxlength="24"
+          required
+        />
+        <label for="recover-code">Recovery code</label>
+        <input
+          id="recover-code"
+          formControlName="recoveryCode"
+          autocomplete="off"
+          spellcheck="false"
+          maxlength="40"
+          required
+        />
+        <label for="recover-password">New password</label>
+        <input
+          id="recover-password"
+          type="password"
+          formControlName="newPassword"
+          autocomplete="new-password"
+          minlength="10"
+          maxlength="128"
+          required
+        />
+        <label for="recover-confirm">Confirm new password</label>
+        <input
+          id="recover-confirm"
+          type="password"
+          formControlName="confirmation"
+          autocomplete="new-password"
+          maxlength="128"
+          required
+        />
+        @if (error()) {
+          <p class="field-error" role="alert">{{ error() }}</p>
+        }
+        <button type="submit" class="button primary" [disabled]="busy()">
+          {{ busy() ? 'Resetting…' : 'Reset password' }}
+        </button>
+      </form>
+    }
+  </section>
+</main>

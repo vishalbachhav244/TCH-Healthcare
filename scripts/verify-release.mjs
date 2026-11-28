@@ -71,6 +71,8 @@ try {
     '/',
     '/sign-in',
     '/register',
+    '/recover-account',
+    '/work/account',
     '/work/overview',
     '/display/mer-central',
     '/find-care',
@@ -83,7 +85,7 @@ try {
   await serveBuild(page, 'http://truecare.invalid', evaluation);
   await page.goto('http://truecare.invalid/');
   await page.getByRole('heading', { name: 'Workspace unavailable' }).waitFor();
-  for (const route of ['/find-care', '/kiosk/mer-central', '/register']) {
+  for (const route of ['/find-care', '/kiosk/mer-central', '/register', '/recover-account', '/work/account']) {
     await page.goto('http://truecare.invalid' + route);
     await page.getByRole('heading', { name: 'Workspace unavailable' }).waitFor();
   }
@@ -107,6 +109,9 @@ try {
   await page.waitForURL(`${hostedOrigin}/work/portal`);
   await page.reload();
   await page.getByRole('heading', { name: 'My care', exact: true }).waitFor();
+  await page.goto(`${hostedOrigin}/work/account`);
+  await page.getByRole('heading', { name: 'Account settings', exact: true }).waitFor();
+  await page.getByText('This is a shared evaluation account.', { exact: false }).waitFor();
   await page.goto(`${hostedOrigin}/work/platform`);
   await page.waitForURL(`${hostedOrigin}/denied`);
   console.log('Verified inactive release, evaluation origin restrictions and hosted sign-in.');

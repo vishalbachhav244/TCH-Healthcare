@@ -9,6 +9,170 @@ servers:
 security:
   - sessionToken: []
 paths:
+  /account/recovery-code:
+    post:
+      operationId: issueAccountRecoveryCode
+      summary: Replace the enrolled patient’s one-time recovery code after checking the current password.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [currentPassword]
+              properties:
+                currentPassword: { type: string, minLength: 1, maxLength: 128, writeOnly: true }
+      responses:
+        "201":
+          description: The new recovery code, shown once.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [code]
+                properties:
+                  code: { type: string, format: uuid }
+        "401": { $ref: "#/components/responses/Error401" }
+        "403": { $ref: "#/components/responses/Error403" }
+        "409": { $ref: "#/components/responses/Error409" }
+        "422": { $ref: "#/components/responses/Error422" }
+        "503": { $ref: "#/components/responses/Error503" }
+  /account/password:
+    patch:
+      operationId: changeEnrolledPassword
+      summary: Change a signed-in enrolled patient’s password and end their open sessions.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [currentPassword, newPassword]
+              properties:
+                currentPassword: { type: string, minLength: 1, maxLength: 128, writeOnly: true }
+                newPassword: { $ref: "#/components/schemas/NewDemoPassword" }
+      responses:
+        "200": { $ref: "#/components/responses/PasswordUpdated" }
+        "401": { $ref: "#/components/responses/Error401" }
+        "403": { $ref: "#/components/responses/Error403" }
+        "409": { $ref: "#/components/responses/Error409" }
+        "422": { $ref: "#/components/responses/Error422" }
+        "503": { $ref: "#/components/responses/Error503" }
+  /public/password-reset:
+    post:
+      operationId: resetEnrolledPassword
+      summary: Use a one-time recovery code to reset an enrolled patient’s password.
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [account, recoveryCode, newPassword]
+              properties:
+                account: { type: string, pattern: "^[a-z][a-z0-9]{0,23}$" }
+                recoveryCode: { type: string, format: uuid, writeOnly: true }
+                newPassword: { $ref: "#/components/schemas/NewDemoPassword" }
+      responses:
+        "201": { $ref: "#/components/responses/PasswordUpdated" }
+        "404": { $ref: "#/components/responses/Error404" }
+        "422": { $ref: "#/components/responses/Error422" }
+        "503": { $ref: "#/components/responses/Error503" }
+  /portal/health-history:
+    get:
+      operationId: getPatientHealthHistory
+      summary: Read the signed-in patient’s health history from signed visits at the selected facility.
+      parameters:
+        - { $ref: "#/components/parameters/Facility" }
+      responses:
+        "200":
+          description: Released history entries.
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: "#/components/schemas/HealthHistoryEntry" }
+        "401": { $ref: "#/components/responses/Error401" }
+        "403": { $ref: "#/components/responses/Error403" }
+        "404": { $ref: "#/components/responses/Error404" }
+        "503": { $ref: "#/components/responses/Error503" }
+  /clinical/health-history:
+    get:
+      operationId: getAssignedHealthHistory
+      summary: Read released entries and the drafts for the assigned consultation.
+      parameters:
+        - { $ref: "#/components/parameters/Facility" }
+        - in: query
+          name: encounterId
+          required: true
+          schema: { type: string }
+      responses:
+        "200":
+          description: Scoped history entries and whether the encounter can change them.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [entries, editable]
+                properties:
+                  editable: { type: boolean }
+                  entries:
+                    type: array
+                    items: { $ref: "#/components/schemas/HealthHistoryEntry" }
+        "401": { $ref: "#/components/responses/Error401" }
+        "403": { $ref: "#/components/responses/Error403" }
+        "404": { $ref: "#/components/responses/Error404" }
+        "409": { $ref: "#/components/responses/Error409" }
+        "503": { $ref: "#/components/responses/Error503" }
+    post:
+      operationId: addHealthHistoryDraft
+      summary: Record a synthetic condition, allergy or procedure during the assigned visit.
+      parameters:
+        - { $ref: "#/components/parameters/Facility" }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [encounterId, code]
+              properties:
+                encounterId: { type: string }
+                code:
+                  type: string
+                  enum: [asthma, hypertension, type-2-diabetes, latex, penicillin, appendectomy, cataract-surgery]
+      responses:
+        "201": { $ref: "#/components/responses/HealthHistoryCommand" }
+        "401": { $ref: "#/components/responses/Error401" }
+        "403": { $ref: "#/components/responses/Error403" }
+        "404": { $ref: "#/components/responses/Error404" }
+        "409": { $ref: "#/components/responses/Error409" }
+        "422": { $ref: "#/components/responses/Error422" }
+        "503": { $ref: "#/components/responses/Error503" }
+    patch:
+      operationId: withdrawHealthHistoryDraft
+      summary: Withdraw a draft entry from the assigned unsigned visit.
+      parameters:
+        - { $ref: "#/components/parameters/Facility" }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [encounterId, entryId]
+              properties:
+                encounterId: { type: string }
+                entryId: { type: string }
+      responses:
+        "200": { $ref: "#/components/responses/HealthHistoryCommand" }
+        "401": { $ref: "#/components/responses/Error401" }
+        "403": { $ref: "#/components/responses/Error403" }
+        "404": { $ref: "#/components/responses/Error404" }
+        "409": { $ref: "#/components/responses/Error409" }
+        "422": { $ref: "#/components/responses/Error422" }
+        "503": { $ref: "#/components/responses/Error503" }
   '/session':
     post:
       operationId: 'createSession'
@@ -7556,6 +7720,20 @@ components:
         invitation:
           type: string
           pattern: '^[A-Za-z0-9]{4}(-[A-Za-z0-9]{4}){2}$'
+    NewDemoPassword:
+      type: string
+      minLength: 10
+      maxLength: 128
+      writeOnly: true
+    HealthHistoryEntry:
+      type: object
+      required: [id, label, category, state, recordedAt]
+      properties:
+        id: { type: string }
+        label: { type: string }
+        category: { type: string, enum: [Conditions, Allergies, Past procedures] }
+        state: { type: string, enum: [Draft, Released, Withdrawn] }
+        recordedAt: { type: integer, description: Epoch milliseconds. }
     Session:
       type: 'object'
       required:
@@ -7574,6 +7752,9 @@ components:
         patientId:
           type: string
           description: Subject of a patient session, resolved from the signed-in account.
+        managesPassword:
+          const: true
+          description: Present for enrolled patient accounts that support self-service credentials.
         account:
           type: 'string'
         name:
@@ -12075,6 +12256,20 @@ components:
           type: integer
           minimum: 0
   responses:
+    PasswordUpdated:
+      description: The password was updated and existing account sessions were ended.
+      content:
+        application/json:
+          schema:
+            type: object
+            required: [updated]
+            properties:
+              updated: { const: true }
+    HealthHistoryCommand:
+      description: The affected health history entry.
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/Command" }
     PatientNotificationPreferences:
       description: Saved or default in-app preferences for this patient and facility.
       content:

@@ -1,4 +1,5 @@
 import Dexie, { type EntityTable } from 'dexie';
+import type { HealthHistoryRecord } from '../domain/health-history';
 import type {
   PatientNotificationPreferenceRecord,
   PatientNotificationReceipt,
@@ -23,7 +24,12 @@ import { facilities, organisations, seed } from './seed';
 import { labFixtures, type LabOrder } from '../domain/diagnostics';
 import type { Organisation } from '../domain/platform';
 import type { StaffMembership } from '../domain/access';
-import { initialFamilyRelationship, initialStaff } from './accounts';
+import {
+  examplePatientId,
+  initialFamilyRelationship,
+  initialStaff,
+  patientFacility,
+} from './accounts';
 import type { Prescription, StockLot, StockMovement } from '../domain/pharmacy';
 import { openingStock, pharmacyFixtures, type LegacyDispensingMovement } from './pharmacy-seed';
 import type { PlatformIncident } from '../domain/platform-operations';
@@ -142,6 +148,7 @@ export const db = new Dexie('truecare-evaluation-v1') as Dexie & {
   sessions: EntityTable<Session, 'token'>;
   metadata: EntityTable<{ key: string; value: string }, 'key'>;
   events: EntityTable<DomainEvent & { id: string }, 'id'>;
+  healthHistory: EntityTable<HealthHistoryRecord, 'id'>;
   patientNotificationReceipts: Dexie.Table<PatientNotificationReceipt, [string, string, string]>;
   patientNotificationPreferences: Dexie.Table<
     PatientNotificationPreferenceRecord,
@@ -660,6 +667,43 @@ db.version(32).stores({
 
 db.version(33).stores({ patientNotificationPreferences: '[facilityId+patientId]' });
 
+db.version(34).stores({ sessions: 'token, expiresAt, account' });
+
+function initialHealthHistory(encounters: readonly Encounter[]): HealthHistoryRecord[] {
+  const source = encounters.find(
+    (item) =>
+      item.facilityId === patientFacility &&
+      item.patientId === examplePatientId &&
+      item.signedAt &&
+      item.signedAt <= Date.now(),
+  );
+  return source?.signedAt
+    ? [
+        {
+          id: 'meridian-example-allergy',
+          facilityId: source.facilityId,
+          patientId: source.patientId,
+          encounterId: source.id,
+          code: 'latex',
+          recordedAt: source.startedAt,
+        },
+      ]
+    : [];
+}
+
+db.version(35)
+  .stores({ healthHistory: 'id, [facilityId+patientId]' })
+  .upgrade(async (transaction) => {
+    const encounters = await transaction
+      .table<Encounter, string>('encounters')
+      .where('[facilityId+patientId]')
+      .equals([patientFacility, examplePatientId])
+      .toArray();
+    await transaction
+      .table<HealthHistoryRecord, string>('healthHistory')
+      .bulkAdd(initialHealthHistory(encounters));
+  });
+
 export function initialize() {
   return (initialization ??= db
     .transaction(
@@ -673,6 +717,7 @@ export function initialize() {
         db.appointments,
         db.tickets,
         db.encounters,
+        db.healthHistory,
         db.beds,
         db.admissions,
         db.bedStays,
@@ -712,6 +757,7 @@ export function initialize() {
           db.appointments.bulkAdd(data.appointments),
           db.tickets.bulkAdd(data.tickets),
           db.encounters.bulkAdd(data.encounters),
+          db.healthHistory.bulkAdd(initialHealthHistory(data.encounters)),
           db.beds.bulkAdd(data.beds),
           db.admissions.bulkAdd(data.admissions),
           db.bedStays.bulkAdd(initialBedStays(data.admissions, data.beds, Date.now())),

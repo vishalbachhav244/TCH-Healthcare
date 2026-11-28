@@ -4,6 +4,7 @@ import type { DomainEvent } from '../domain/operations';
 // Broadcast only invalidation metadata. Typed audit payloads stay in the data adapter.
 const invalidations = new Subject<string>();
 const configurations = new Subject<string>();
+const sessionInvalidations = new Subject<void>();
 const channel =
   typeof BroadcastChannel === 'undefined'
     ? undefined
@@ -11,13 +12,9 @@ const channel =
 if (channel)
   channel.onmessage = (message: MessageEvent<unknown>) => {
     const data = message.data;
-    if (
-      !data ||
-      typeof data !== 'object' ||
-      !('facilityId' in data) ||
-      typeof data.facilityId !== 'string'
-    )
-      return;
+    if (!data || typeof data !== 'object') return;
+    if ('sessions' in data && data.sessions === true) sessionInvalidations.next();
+    if (!('facilityId' in data) || typeof data.facilityId !== 'string') return;
     invalidations.next(data.facilityId);
     if ('exchange' in data && data.exchange === true) invalidations.next('integrations');
     if ('configuration' in data && data.configuration === true) {
@@ -28,6 +25,12 @@ if (channel)
 
 export const facilityChanges = invalidations.asObservable();
 export const configurationChanges = configurations.asObservable();
+export const sessionChanges = sessionInvalidations.asObservable();
+
+export function notifySessionChanges() {
+  channel?.postMessage({ sessions: true });
+}
+
 export function notifyFacility(event: Pick<DomainEvent, 'facilityId' | 'type'>) {
   const configuration = [
     'ModuleConfigurationChanged',

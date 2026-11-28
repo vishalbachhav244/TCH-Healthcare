@@ -76,6 +76,7 @@ async function project(identity: Identity): Promise<Session> {
     ...identity,
     name,
     ...(patientId ? { patientId } : {}),
+    ...(enrolled ? { managesPassword: true } : {}),
     facilityAccess,
     facilityIds: Object.keys(facilityAccess),
     workspaces: global?.workspaces ?? [...new Set(grants.flatMap((grant) => grant.workspaces))],
@@ -104,12 +105,20 @@ export async function startSession(body: unknown): Promise<Session> {
     throw invalid();
   if (Object.hasOwn(accountNames, account)) {
     if (password !== demoAccountPassword) throw invalid();
-  } else {
-    const enrolled = await db.patientAccounts.get(account);
-    if (!enrolled || (await passwordVerifier(password, enrolled.salt)) !== enrolled.verifier)
-      throw invalid();
+    return issueSession(account);
   }
-  return issueSession(account);
+  const enrolled = await db.patientAccounts.get(account);
+  if (!enrolled || (await passwordVerifier(password, enrolled.salt)) !== enrolled.verifier)
+    throw invalid();
+  return db.transaction(
+    'rw',
+    [db.patientAccounts, db.patients, db.facilities, db.sessions],
+    async () => {
+      const current = await db.patientAccounts.get(account);
+      if (current?.verifier !== enrolled.verifier) throw invalid();
+      return issueSession(account);
+    },
+  );
 }
 
 export async function issueSession(account: string) {

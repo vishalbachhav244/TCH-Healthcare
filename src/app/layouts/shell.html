@@ -107,11 +107,14 @@
             ><ng-icon name="bell"
           /></a>
         }
-        <details class="profile-menu">
+        <details #profileMenu class="profile-menu">
           <summary class="initials" aria-label="Account menu">{{ initials() }}</summary>
           <div class="profile-dropdown">
-            <strong>{{ store.session()?.name }}</strong
-            ><button class="text-button" type="button" (click)="signOut()">
+            <strong>{{ store.session()?.name }}</strong>
+            <a class="text-button" routerLink="/work/account" (click)="profileMenu.open = false"
+              >Account settings</a
+            >
+            <button class="text-button" type="button" (click)="signOut()">
               <ng-icon name="logout" /> Sign out
             </button>
           </div>

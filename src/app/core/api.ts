@@ -21,6 +21,16 @@ import type {
 } from '../domain/blood-bank';
 import type { PatientPortal, PortalPaymentReceipt } from '../domain/portal';
 import type {
+  AccountRecoveryCode,
+  PasswordChange,
+  PasswordReset,
+} from '../domain/account-settings';
+import type {
+  HealthHistoryEntry,
+  HealthHistoryOption,
+  HealthHistoryWorkspace,
+} from '../domain/health-history';
+import type {
   PatientNotification,
   PatientNotificationPreferences,
   PatientNotificationRead,
@@ -220,6 +230,78 @@ export class Api {
       this.http
         .post<unknown>(this.base + 'public/registrations', fields)
         .pipe(map((value) => this.sessionShape(value))),
+    );
+  }
+
+  issueAccountRecovery(token: string, currentPassword: string) {
+    return firstValueFrom(
+      this.http
+        .post<unknown>(
+          this.base + 'account/recovery-code',
+          { currentPassword },
+          {
+            headers: this.headers(token),
+          },
+        )
+        .pipe(map((value) => objectShape<AccountRecoveryCode>(value, ['code']))),
+    );
+  }
+
+  changePassword(token: string, fields: PasswordChange) {
+    return firstValueFrom(
+      this.http
+        .patch<unknown>(this.base + 'account/password', fields, {
+          headers: this.headers(token),
+        })
+        .pipe(map((value) => objectShape<{ updated: true }>(value, ['updated']))),
+    );
+  }
+
+  resetPassword(fields: PasswordReset) {
+    return firstValueFrom(
+      this.http
+        .post<unknown>(this.base + 'public/password-reset', fields)
+        .pipe(map((value) => objectShape<{ updated: true }>(value, ['updated']))),
+    );
+  }
+
+  healthHistory(token: string, facility: string, encounterId?: string) {
+    return encounterId
+      ? this.get('clinical/health-history', token, facility, { encounterId }).pipe(
+          map((value) => objectShape<HealthHistoryWorkspace>(value, ['entries', 'editable'])),
+        )
+      : this.get('portal/health-history', token, facility).pipe(
+          map(
+            (value): HealthHistoryWorkspace => ({
+              entries: collection<HealthHistoryEntry>(value, [
+                'id',
+                'label',
+                'category',
+                'state',
+                'recordedAt',
+              ]),
+              editable: false,
+            }),
+          ),
+        );
+  }
+
+  addHealthHistory(
+    token: string,
+    facility: string,
+    encounterId: string,
+    code: HealthHistoryOption['code'],
+  ) {
+    return this.execute('clinical/health-history', token, facility, { encounterId, code });
+  }
+
+  withdrawHealthHistory(token: string, facility: string, encounterId: string, entryId: string) {
+    return this.execute(
+      'clinical/health-history',
+      token,
+      facility,
+      { encounterId, entryId },
+      'PATCH',
     );
   }
 

@@ -24,6 +24,7 @@ import { PatientSharing } from './patient-sharing';
 import { ContactPreferences } from './contact-preferences';
 import { PatientDocumentLibrary } from './patient-documents';
 import { FamilyAccess } from './family-access';
+import { HealthHistory } from './health-history';
 import { PatientNotifications } from './patient-notifications';
 import type { PatientNotificationTarget } from '../domain/patient-notifications';
 import { DischargeDocument } from './discharge-document';
@@ -40,6 +41,7 @@ import type { PortalInvoice, PortalPaymentReceipt } from '../domain/portal';
     ContactPreferences,
     PatientDocumentLibrary,
     FamilyAccess,
+    HealthHistory,
     PatientNotifications,
     ReactiveFormsModule,
     Rupees,
@@ -65,7 +67,11 @@ export class Portal {
     | 'documents'
     | 'family'
     | 'notifications'
+    | 'health'
   >('visits');
+  protected readonly showAppointmentSummary = computed(
+    () => !['family', 'notifications', 'health'].includes(this.active()),
+  );
   protected readonly invoiceStatus = invoiceStatus;
   protected readonly report = signal<LabOrder | undefined>(undefined);
   protected readonly imagingReport = signal<ReleasedImagingReport | undefined>(undefined);

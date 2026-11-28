@@ -27,6 +27,8 @@ In **My care → Notifications**, patients can see appointment and released repo
 
 In **My care → Documents**, patients can review and attach up to five TrueCare PDF or TXT samples together. In **My care → Bills**, patients can record a demo payment on an eligible balance and download its receipt. The same payment appears in Finance collections.
 
+An invited patient can open **Account menu → Account settings** to change their password or save a one-time recovery code. Use **Forgot password?** with that code and the same browser profile. In **My care → Health history**, patients can see conditions, allergies and past procedures recorded in signed visits.
+
 | Evaluation facility | Single-use invitation |
 | --- | --- |
 | Meridian Medical Centre | `H4K9-M7Q2-V6N3` |

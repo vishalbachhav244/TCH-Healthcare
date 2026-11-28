@@ -34,7 +34,7 @@ const publicDiscovery: CanActivateFn = async () => {
   return true;
 };
 
-const patientEnrollment: CanActivateFn = async () => {
+const signedOutEvaluation: CanActivateFn = async () => {
   const router = inject(Router);
   const session = inject(SessionStore);
   if (!evaluationAvailable) return router.parseUrl('/unavailable');
@@ -56,10 +56,16 @@ export const routes: Routes = [
   },
   {
     path: 'register',
-    canActivate: [patientEnrollment],
+    canActivate: [signedOutEvaluation],
     loadComponent: () =>
       import('./features/patient-registration').then((m) => m.PatientRegistrationPage),
     title: 'Create a patient account · TrueCare',
+  },
+  {
+    path: 'recover-account',
+    canActivate: [signedOutEvaluation],
+    loadComponent: () => import('./features/account-recovery').then((m) => m.AccountRecovery),
+    title: 'Recover account · TrueCare',
   },
   {
     path: 'unavailable',
@@ -90,6 +96,11 @@ export const routes: Routes = [
     loadComponent: () => import('./layouts/shell').then((m) => m.Shell),
     children: [
       { path: '', pathMatch: 'full', redirectTo: '/' },
+      {
+        path: 'account',
+        loadComponent: () => import('./features/account-settings').then((m) => m.AccountSettings),
+        title: 'Account settings · TrueCare',
+      },
       {
         path: 'platform',
         data: { resource: 'platform' },

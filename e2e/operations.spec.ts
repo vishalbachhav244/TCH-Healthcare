@@ -1876,10 +1876,42 @@ test('uses prior care in booking and hands a signed follow-up to the patient and
   await specialty.selectOption(selectedSpecialty!);
   for (const row of await visit.locator('.continuity-history li').all())
     await expect(row).toContainText(selectedSpecialty!);
+  const history = visit.getByRole('region', { name: 'Health history' });
+  const historyItem = history.getByLabel('History item');
+  await historyItem.selectOption('asthma');
+  await history.getByRole('button', { name: 'Add to health history' }).press('Enter');
+  await expect(history.getByRole('listitem').filter({ hasText: 'Asthma' })).toContainText('Draft');
+  await historyItem.selectOption('appendectomy');
+  await history.getByRole('button', { name: 'Add to health history' }).click();
+  const procedure = history.getByRole('listitem').filter({ hasText: 'Appendectomy' });
+  await procedure.getByRole('button', { name: 'Withdraw draft' }).click();
+  await procedure.getByRole('button', { name: 'Confirm withdrawal' }).click();
+  await expect(procedure).toContainText('Withdrawn');
+  const patientHistoryTab = patient.getByRole('button', { name: 'Health history', exact: true });
+  await patientHistoryTab.click();
+  const patientHistory = patient.getByRole('region', { name: 'Health history', exact: true });
+  await expect(patientHistory.getByRole('list', { name: 'Allergies' })).toContainText('Latex');
+  await expect(patientHistory).not.toContainText('Asthma');
   await visit
     .getByLabel('Consultation observation')
     .selectOption('Observation completed. Follow-up discussed.');
   await visit.getByRole('button', { name: 'Sign and complete' }).click();
+  await expect(patientHistory.getByRole('list', { name: 'Conditions' })).toContainText('Asthma');
+  await expect(patientHistory).not.toContainText('Appendectomy');
+  await patient.reload();
+  await patientHistoryTab.click();
+  await expect(patientHistory.getByRole('list', { name: 'Conditions' })).toContainText('Asthma');
+  await checkReflow(patient);
+  await patient.setViewportSize({ width: 390, height: 844 });
+  expect(
+    (await new AxeBuilder({ page: patient }).withTags(['wcag2a', 'wcag2aa', 'wcag21aa']).analyze())
+      .violations,
+  ).toEqual([]);
+  await patient.screenshot({
+    path: testInfo.outputPath('health-history-390.png'),
+    animations: 'disabled',
+  });
+  await patient.setViewportSize({ width: 1440, height: 900 });
   await clinicalRow.getByRole('button', { name: 'View note' }).click();
   await visit.getByRole('button', { name: 'Release attendance note' }).click();
   const release = clinician.getByRole('dialog', { name: 'Release attendance note' });

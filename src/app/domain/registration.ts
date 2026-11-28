@@ -19,6 +19,7 @@ export interface PatientEnrollmentAccount {
   patientId: string;
   salt: number[];
   verifier: string;
+  recoveryDigest?: string;
 }
 
 export interface PatientInvitation {

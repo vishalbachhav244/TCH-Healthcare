@@ -154,6 +154,7 @@ export interface Alert {
 
 export interface Session {
   patientId?: string;
+  managesPassword?: true;
   token: string;
   account: string;
   name: string;
@@ -221,6 +222,10 @@ export interface InvoiceRow extends InvoiceAmounts {
 
 export type EventType =
   | 'PatientRegistered'
+  | 'PatientRecoveryCodeIssued'
+  | 'PatientPasswordChanged'
+  | 'HealthHistoryRecorded'
+  | 'HealthHistoryWithdrawn'
   | 'PatientInvitationIssued'
   | 'PatientInvitationRevoked'
   | 'AppointmentBooked'

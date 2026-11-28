@@ -16,7 +16,7 @@ The 36 dashboard IDs come from the latest enterprise brief. “Partial” indica
 | D10 | Appointments & Scheduling | `/work/appointments`, `/work/scheduling` | Partial | Recurring schedules, calendar views and resource availability |
 | D11 | Smart Queue Command Center | `/work/queue`, `/display/:facility`, `/kiosk/:facility` | Partial | Physical camera acceptance, delay notifications and queue performance reports |
 | D12 | Patient & Family | `/work/portal`, `/find-care`, `/register` | Partial | Additional notification categories and record types, broader intake formats |
-| D13 | Doctor / OPD Workspace | `/work/clinical` | Partial | Clinical history and vitals, prescriptions, referrals and follow-up |
+| D13 | Doctor / OPD Workspace | `/work/clinical` | Partial | Expanded structured chart, vitals, post-signature corrections and specialist referrals |
 | D14 | IPD Physician Workspace | `/work/inpatient-physician` | Partial | Inpatient prescribing, expanded charting and post-signature amendments |
 | D15 | Nursing Station | `/work/nursing-station` | Partial | Medication administration, detailed vitals and shift roster |
 | D16 | Emergency / Casualty | `/work/emergency` | Partial | Emergency observations, ambulance coordination and external transfers |

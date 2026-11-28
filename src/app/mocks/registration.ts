@@ -1,4 +1,5 @@
 import { patientInvitationPattern, registrationAccountPattern } from '../domain/registration';
+import { validDemoPassword } from '../domain/account-settings';
 import type { DomainEvent } from '../domain/operations';
 import { ApiError, issueSession } from './access';
 import { accountNames } from './accounts';
@@ -12,12 +13,7 @@ export async function registerPatient(body: unknown) {
   const { account, password, facilityId, invitation } = body as Record<string, unknown>;
   if (typeof account !== 'string' || !registrationAccountPattern.test(account))
     throw new ApiError(422, 'Use 3 to 24 lowercase letters and numbers, starting with a letter.');
-  if (
-    typeof password !== 'string' ||
-    password.length < 10 ||
-    password.length > 128 ||
-    !password.trim()
-  )
+  if (!validDemoPassword(password))
     throw new ApiError(422, 'Choose a demo password with 10 to 128 characters.');
   if (
     typeof invitation !== 'string' ||

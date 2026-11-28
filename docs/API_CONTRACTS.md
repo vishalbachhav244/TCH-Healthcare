@@ -55,3 +55,11 @@ Record sharing lists released laboratory reports, imaging reports, discharge sum
 `POST /portal/documents/batch` accepts one to five exact TrueCare PDF or TXT samples. It returns document IDs in input order. An invalid file returns 422 and a duplicate returns 409. The transaction commits only after every file is valid. The available catalogue includes referral, preparation, external report, vaccination record and coverage card scenarios. [OpenAPI](openapi.yaml)
 
 `POST /portal/payments` requires the patient’s invoice ID and the displayed outstanding amount in minor units. It records one local payment and returns a receipt. It rejects a changed or settled balance, pending insurance or a closed collection day with 409. `GET /portal` includes the most recent demo receipt on the associated bill. [OpenAPI](openapi.yaml)
+
+## Account settings and recovery
+
+Invited patients receive `managesPassword` in their session. `POST /account/recovery-code` checks the current password and returns a one-time code. A new code replaces the previous one. `PATCH /account/password` checks the current password and stores the new verifier. `POST /public/password-reset` accepts an account ID and a saved code and uses the same credential update. Both password changes revoke existing sessions and invalidate any recovery code in one transaction. Unknown, consumed or replaced recovery codes return the same 404 response. [OpenAPI](openapi.yaml)
+
+## Health history
+
+`GET /clinical/health-history` reads the named assigned encounter and includes its drafts and the patient’s released history at the facility. `POST` records a listed condition, allergy or past procedure during the unsigned visit. `PATCH` withdraws a draft belonging to that same visit. `GET /portal/health-history` returns only the patient’s released entries after the associated encounter has been signed and completed. [OpenAPI](openapi.yaml)

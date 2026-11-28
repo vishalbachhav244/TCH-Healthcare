@@ -38,7 +38,8 @@ export class Shell {
         this.currentUrl()
           .split(/[?#]/)[0]
           .endsWith('/' + entry.resource),
-      )?.title ?? 'Workspace',
+      )?.title ??
+      (this.currentUrl().split(/[?#]/)[0] === '/work/account' ? 'Account settings' : 'Workspace'),
   );
   protected readonly initials = computed(() =>
     this.store
