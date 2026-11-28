@@ -56,3 +56,5 @@ Refer to the [test report](TEST_REPORT.md) and [accessibility report](ACCESSIBIL
 3. Complete the canonical inventory reconciliation after the missing catalogues are provided. Continue with cross-browser, assistive-technology and per-workflow acceptance before enabling any release integration. The default build remains inactive.
 
 The [advanced administration plan](TENANT_CONFIGURATION.md#delivery-order-and-acceptance) is an open frontend workstream. Its first deliverable defines facility and access rules, followed by guided facility setup and named staff accounts that support combined duties at the same facility.
+
+The [frontend gap closure plan](WORKFLOW_SPECIFICATIONS.md#pending-frontend-gap-closure-plan) tracks the subsequent clinic and hospital journeys, emergency and downtime recovery, and India-specific pilot work. It maps pending deliverables to the brief’s milestones and names the acceptance evidence for each.

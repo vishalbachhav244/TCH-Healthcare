@@ -2,6 +2,8 @@
 
 The 36 dashboard IDs come from the latest enterprise brief. “Partial” indicates a working route with the listed responsibilities still outstanding. “Open” indicates an unimplemented dashboard.
 
+Follow the [frontend gap closure plan](WORKFLOW_SPECIFICATIONS.md#pending-frontend-gap-closure-plan) for changes that span several dashboards, including ward medication, discharge, claims, and emergency recovery.
+
 | ID | Dashboard | Route | Status | Remaining requirements |
 | --- | --- | --- | --- | --- |
 | D01 | SaaS Super Admin | `/work/platform` | Partial | [Advanced administration](TENANT_CONFIGURATION.md#pending-advanced-administration-plan), including facility templates, module controls, department setup, named multi-role staff and delegated administration |

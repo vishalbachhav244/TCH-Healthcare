@@ -1196,6 +1196,8 @@ Use simulated events that represent valid domain state transitions.
 
 Implement and verify all important workflows.
 
+The [frontend gap closure plan](WORKFLOW_SPECIFICATIONS.md#pending-frontend-gap-closure-plan) records the delivery order and acceptance scenarios for the remaining clinic and hospital work and the India-specific pilot workflows.
+
 ### Workflow 1 — New patient consultation
 
 Register patient → Book appointment → Verify arrival → Generate token → Call patient → Start consultation → Clinical documentation → Orders and prescription → Billing → Payment → Follow-up.
@@ -1485,6 +1487,8 @@ Patient mobile application, public booking, consent workflows, cross-hospital me
 ### M10 — Product-wide integration and quality assurance
 
 Complete all missing screens, cross-module dependencies, responsive behavior, accessibility, state transitions and workflow tests.
+
+Use the [gap closure evidence requirements](WORKFLOW_SPECIFICATIONS.md#evidence-required-to-close-these-items) to verify the clinic, small-hospital and emergency journeys end to end.
 
 ### M11 — Final frontend delivery
 

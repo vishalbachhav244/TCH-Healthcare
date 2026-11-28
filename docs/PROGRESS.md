@@ -1,5 +1,11 @@
 # Progress ledger
 
+## Hospital and India workflow gap closure plan, 28 November 2026
+
+- Added the [pending frontend gap closure plan](WORKFLOW_SPECIFICATIONS.md#pending-frontend-gap-closure-plan), with delivery order and acceptance scenarios for clinic, inpatient, diagnostics, pharmacy, cashier, claims, emergency, downtime and quality workflows.
+- Documented simulated ABHA registration, scheme and claims handling, local-language and assisted access, and optional maternity and public-sector scenarios. Pilot states, languages, schemes and specialties still need to be confirmed.
+- Linked the plan from the [enterprise brief](ENTERPRISE_FRONTEND_BRIEF.md#16-complete-connected-business-workflows), [implementation checkpoint](FRONTEND_IMPLEMENTATION_STATUS.md#continuation-checkpoint) and [dashboard register](DASHBOARD_REGISTRY.md). All work items remain pending. Verified documentation links and whitespace. The [existing browser evidence](TEST_REPORT.md) applies to the current app.
+
 ## Advanced administration development plan, 28 November 2026
 
 - Added the [pending plan](TENANT_CONFIGURATION.md#pending-advanced-administration-plan) for facility templates, per-module configuration, named staff with combined duties, temporary cover and delegated administration.
