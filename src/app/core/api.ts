@@ -21,7 +21,6 @@ import type {
   WardBloodRequest,
 } from '../domain/blood-bank';
 import type { PatientPortal, PortalPaymentAttempt, PortalPaymentReceipt } from '../domain/portal';
-import type { Wellness, WellnessChange } from '../domain/wellness';
 import type { TimelineEvent } from '../domain/timeline';
 import type {
   AccountRecoveryCode,
@@ -982,10 +981,6 @@ export class Api {
     );
   }
 
-  wellness(token: string, facility: string) {
-    return this.get('portal/wellness', token, facility).pipe(map((body) => body as Wellness));
-  }
-
   timeline(token: string, facility: string, encounterId?: string) {
     return this.get(
       encounterId ? 'clinical/timeline' : 'portal/timeline',
@@ -993,16 +988,6 @@ export class Api {
       facility,
       encounterId ? { encounterId } : undefined,
     ).pipe(map((body) => body as TimelineEvent[]));
-  }
-
-  updateWellness(token: string, facility: string, change: WellnessChange) {
-    return firstValueFrom(
-      this.http
-        .patch<unknown>(this.base + 'portal/wellness', change, {
-          headers: this.headers(token, facility),
-        })
-        .pipe(map((body) => objectShape<{ id: string }>(body, ['id']))),
-    );
   }
 
   checkInFromPortal(token: string, facility: string, pass: string, appointmentId?: string) {

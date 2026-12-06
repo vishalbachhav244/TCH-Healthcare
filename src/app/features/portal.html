@@ -1,35 +1,22 @@
 @let response = data();
 <header class="patient-heading">
-  <div>
-    <p class="patient-date">
-      {{
-        active() === 'summary'
-          ? (today + 'T12:00Z' | date: 'EEEE, d MMMM' : 'UTC')
-          : store.facility()?.name
-      }}
-    </p>
-    <h1 #portalHeading tabindex="-1">{{ viewLabels[active()] }}</h1>
-    @if (active() === 'summary' && response.state === 'ready') {
-      <p class="patient-greeting">Hello, {{ response.data.patient.name.split(' ')[0] }}</p>
+  @if (active() !== tab()) {
+    <button class="text-button back-to-tab" type="button" (click)="go(tab())">
+      <ng-icon name="previous" /> {{ viewLabels[tab()] }}
+    </button>
+  }
+  <h1 #portalHeading tabindex="-1">{{ viewLabels[active()] }}</h1>
+  <p class="patient-context">
+    @if (active() === 'summary') {
+      {{ today + 'T12:00Z' | date: 'EEEE, d MMMM' : 'UTC' }}
+    } @else {
+      {{ store.facility()?.name }}
     }
-  </div>
-  <button
-    type="button"
-    class="patient-icon-button"
-    aria-label="Notifications"
-    (click)="go('notifications')"
-  >
-    <ng-icon name="bell" />
-  </button>
+  </p>
 </header>
-@if (active() !== tab()) {
-  <button class="text-button back-to-tab" type="button" (click)="go(tab())">
-    <ng-icon name="back" /> {{ viewLabels[tab()] }}
-  </button>
-}
 @if (offline()) {
   <p class="inline-notice" role="status">
-    You’re offline. Previously loaded workspaces and local records remain available on this device.
+    You’re offline. Cached workspaces and local records are available on this device.
   </p>
 }
 @if (updateReady()) {
@@ -64,153 +51,62 @@
               </button>
             }
             <button type="button" (click)="go('records')">
-              <span><ng-icon name="flask" /></span>Reports
+              <span class="pink"><ng-icon name="flask" /></span>Reports
             </button>
             <button type="button" (click)="go('billing')">
-              <span><ng-icon name="wallet" /></span>Bills
+              <span class="amber"><ng-icon name="wallet" /></span>Bills
             </button>
           </section>
-          <tc-patient-wellness view="summary" (measurementOpened)="openMeasurement($event)" />
-        </div>
-        <div class="summary-side">
-          <div class="patient-section-title"><h2>Care updates</h2></div>
-          <div class="patient-group">
-            @if (response.data.followUps.length) {
-              <button type="button" class="patient-row" (click)="go('visits')">
-                <span class="row-symbol teal"><ng-icon name="calendar" /></span>
-                <span
-                  ><strong>Follow-up care</strong
-                  ><small>{{ response.data.followUps[0].purpose }}</small></span
-                ><ng-icon name="next" />
+          <section class="highlight-section" aria-labelledby="highlights-heading">
+            <h2 id="highlights-heading">Highlights</h2>
+            <div class="highlight-grid">
+              <button type="button" class="highlight-card pink" (click)="go('records')">
+                <span class="highlight-label"
+                  ><ng-icon name="flask" /> Released reports
+                  <ng-icon class="highlight-arrow" name="next"
+                /></span>
+                @if (reportCount()) {
+                  <strong>{{ reportCount() }} available</strong>
+                  <small>Laboratory, imaging and discharge reports</small>
+                } @else {
+                  <strong>No reports yet</strong>
+                  <small>Reports appear here after release</small>
+                }
               </button>
-            }
-            @if (
-              response.data.records.length ||
-              response.data.imagingReports.length ||
-              response.data.dischargeSummaries.length
-            ) {
-              <button type="button" class="patient-row" (click)="go('records')">
-                <span class="row-symbol rose"><ng-icon name="flask" /></span>
-                <span
-                  ><strong>Released reports</strong
-                  ><small
-                    >{{
-                      response.data.records.length +
-                        response.data.imagingReports.length +
-                        response.data.dischargeSummaries.length
-                    }}
-                    available</small
-                  ></span
-                ><ng-icon name="next" />
-              </button>
-            }
-            @if (response.data.medications.length) {
-              <button
-                type="button"
-                class="patient-row"
-                aria-label="Medications"
-                (click)="go('medications')"
-              >
-                <span class="row-symbol violet"><ng-icon name="cross" /></span>
-                <span
-                  ><strong>Medications</strong
-                  ><small>{{ response.data.medications[0].medication }}</small></span
-                ><ng-icon name="next" />
-              </button>
-            }
-            @if (outstanding() > 0) {
-              <button type="button" class="patient-row" (click)="go('billing')">
-                <span class="row-symbol orange"><ng-icon name="wallet" /></span>
-                <span
-                  ><strong>Outstanding balance</strong
-                  ><small>{{ outstanding() | rupees }}</small></span
-                ><ng-icon name="next" />
-              </button>
-            }
-            <button type="button" class="patient-row" (click)="go('timeline')">
-              <span class="row-symbol blue"><ng-icon name="list" /></span>
-              <span
-                ><strong>Patient timeline</strong
-                ><small>Visits, treatments and released records</small></span
-              ><ng-icon name="next" />
-            </button>
-          </div>
-          <div class="patient-section-title"><h2>My health</h2></div>
-          <div class="patient-group">
-            <button
-              type="button"
-              class="patient-row"
-              aria-label="Health history"
-              (click)="go('history')"
-            >
-              <span class="row-symbol rose"><ng-icon name="heart" /></span>
-              <span
-                ><strong>Health history</strong
-                ><small>Conditions, allergies and procedures</small></span
-              ><ng-icon name="next" />
-            </button>
-            <button
-              type="button"
-              class="patient-row"
-              aria-label="Documents"
-              (click)="go('documents')"
-            >
-              <span class="row-symbol blue"><ng-icon name="clipboard" /></span>
-              <span><strong>Documents</strong><small>Medical files and visit documents</small></span
-              ><ng-icon name="next" />
-            </button>
-            <button type="button" class="patient-row" (click)="go('activity')">
-              <span class="row-symbol violet"><ng-icon name="footprints" /></span>
-              <span
-                ><strong>Daily activity</strong
-                ><small>Movement, steps and walking distance</small></span
-              ><ng-icon name="next" />
-            </button>
-          </div>
-        </div>
-      </div>
-    }
-    @case ('health') {
-      @if (metric(); as selected) {
-        <div class="patient-detail">
-          <tc-patient-wellness
-            view="health"
-            [selection]="selected"
-            (listOpened)="exitMeasurement()"
-          />
-        </div>
-      } @else {
-        <div class="summary-grid">
-          <div>
-            <div class="patient-section-title"><h2>Medical records</h2></div>
-            <div class="patient-group">
-              @for (
-                item of [
-                  { id: 'timeline', label: 'All health records', icon: 'list' },
-                  { id: 'history', label: 'Health history', icon: 'heart' },
-                  { id: 'records', label: 'Reports', icon: 'flask' },
-                  { id: 'medications', label: 'Medications', icon: 'cross' },
-                  { id: 'documents', label: 'Documents', icon: 'clipboard' },
-                ];
-                track item.id
-              ) {
-                <button class="patient-row" type="button" (click)="go($any(item.id))">
-                  <span class="row-symbol teal"><ng-icon [name]="item.icon" /></span>
-                  <span
-                    ><strong>{{ item.label }}</strong></span
-                  ><ng-icon name="next" />
+              @if (outstanding() > 0) {
+                <button type="button" class="highlight-card amber" (click)="go('billing')">
+                  <span class="highlight-label"
+                    ><ng-icon name="wallet" /> Outstanding balance
+                    <ng-icon class="highlight-arrow" name="next"
+                  /></span>
+                  <strong>{{ outstanding() | rupees }}</strong>
+                  <small>View bills and payment history</small>
+                </button>
+              }
+              @if (followUp(); as request) {
+                <button type="button" class="highlight-card indigo" (click)="go('visits')">
+                  <span class="highlight-label"
+                    ><ng-icon name="calendar" /> Follow-up requested
+                    <ng-icon class="highlight-arrow" name="next"
+                  /></span>
+                  <strong>{{ request.purpose }}</strong>
+                  <small>{{ request.clinician.name }}</small>
                 </button>
               }
             </div>
-          </div>
-          <tc-patient-wellness view="health" (measurementOpened)="openMeasurement($event)" />
+          </section>
         </div>
-      }
-    }
-    @case ('activity') {
-      <div class="patient-detail">
-        <tc-patient-wellness view="activity" (measurementOpened)="openMeasurement($event)" />
+        <section class="records-section" aria-labelledby="summary-records-heading">
+          <h2 id="summary-records-heading">Your records</h2>
+          <ng-container [ngTemplateOutlet]="recordList" />
+        </section>
       </div>
+    }
+    @case ('health') {
+      <section class="records-section" aria-labelledby="medical-records-heading">
+        <h2 id="medical-records-heading">Medical records</h2>
+        <ng-container [ngTemplateOutlet]="recordList" />
+      </section>
     }
 
     @case ('visits') {
@@ -457,14 +353,37 @@
   }
 }
 @if (active() === 'sharing') {
-  <div class="care-actions">
-    <button class="button secondary" type="button" (click)="go('family')">
-      <ng-icon name="users" /> Family profiles
-    </button>
-    <button class="button secondary" type="button" (click)="go('preferences')">
-      <ng-icon name="settings" /> Contact preferences
-    </button>
-  </div>
+  <section class="sharing-access records-section" aria-labelledby="sharing-access-heading">
+    <h2 id="sharing-access-heading">Access and preferences</h2>
+    <div class="patient-group">
+      <button
+        class="patient-row violet"
+        type="button"
+        aria-label="Family profiles"
+        (click)="go('family')"
+      >
+        <span class="row-symbol"><ng-icon name="users" /></span>
+        <span
+          ><strong>Family profiles</strong
+          ><small>Manage linked people and their access</small></span
+        >
+        <ng-icon name="next" />
+      </button>
+      <button
+        class="patient-row blue"
+        type="button"
+        aria-label="Contact preferences"
+        (click)="go('preferences')"
+      >
+        <span class="row-symbol"><ng-icon name="settings" /></span>
+        <span
+          ><strong>Contact preferences</strong
+          ><small>Choose how your facility can contact you</small></span
+        >
+        <ng-icon name="next" />
+      </button>
+    </div>
+  </section>
   <tc-patient-sharing />
 }
 @if (active() === 'documents') {
@@ -494,10 +413,33 @@
       [attr.aria-current]="tab() === item.id ? 'page' : null"
       (click)="navigateTab($event, item.id)"
     >
-      <ng-icon [name]="item.icon" /><span>{{ item.label }}</span>
+      <span class="dock-icon"><ng-icon [name]="item.icon" /></span><span>{{ item.label }}</span>
     </a>
   }
 </nav>
+
+<ng-template #recordList>
+  <div class="patient-group">
+    @for (item of recordLinks; track item.id) {
+      <button
+        class="patient-row"
+        [class]="item.tone"
+        type="button"
+        [attr.aria-label]="
+          item.id === 'records' && active() === 'summary' ? 'Medical reports' : item.label
+        "
+        (click)="go(item.id)"
+      >
+        <span class="row-symbol"><ng-icon [name]="item.icon" /></span>
+        <span
+          ><strong>{{ item.label }}</strong
+          ><small>{{ item.description }}</small></span
+        >
+        <ng-icon name="next" />
+      </button>
+    }
+  </div>
+</ng-template>
 
 <ng-template #nextCare>
   <section class="care-highlight" aria-labelledby="care-highlight-heading">

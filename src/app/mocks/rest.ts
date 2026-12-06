@@ -44,7 +44,6 @@ import { listLaboratory } from './laboratory';
 import { consultationImaging, imagingWorklist } from './radiology';
 import { bloodBankView } from './blood-bank';
 import { portal } from './portal';
-import { changeWellness, wellness } from './wellness';
 import { timeline } from './timeline';
 import { directory, kioskCheckIn, kioskLocation, publicAvailability } from './public-care';
 import { registerPatient } from './registration';
@@ -121,15 +120,6 @@ export async function handle(request: HttpRequest<unknown>): Promise<unknown> {
     const encounterId = params.get('encounterId');
     if (!encounterId) throw new ApiError(422, 'Select an encounter.');
     return timeline(session.token, facilityId ?? '', encounterId);
-  }
-  if (path === 'portal/wellness') {
-    if (request.method === 'GET') return wellness(session.token, facilityId ?? '');
-    if (request.method === 'PATCH') {
-      const { id } = await changeWellness(session.token, facilityId ?? '', request.body);
-      if (facilityId) notifyFacility({ facilityId, type: 'PatientWellnessUpdated' });
-      return { id };
-    }
-    throw new ApiError(405, 'The wellness operation is unavailable.');
   }
   if (path === 'portal/health-history' && request.method === 'GET')
     return patientHealthHistory(session.token, facilityId ?? '');

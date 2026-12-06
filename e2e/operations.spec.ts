@@ -656,7 +656,7 @@ test('uploads a synthetic sample and invalidates a shared document when withdraw
     path: testInfo.outputPath('shared-document-1440.png'),
     animations: 'disabled',
   });
-  await page.getByRole('link', { name: 'Health', exact: true }).click();
+  await page.getByRole('link', { name: 'Records', exact: true }).click();
   await documents.click();
   await row.getByRole('button', { name: 'Withdraw upload' }).click();
   await page.getByRole('button', { name: 'Confirm withdrawal' }).click();
@@ -1922,7 +1922,7 @@ test('uses prior care in booking and hands a signed follow-up to the patient and
   const release = clinician.getByRole('dialog', { name: 'Release attendance note' });
   await release.getByRole('button', { name: 'Confirm release' }).click();
   await expect(visit.getByText('Attendance note released.')).toBeVisible();
-  await patient.getByRole('link', { name: 'Health', exact: true }).click();
+  await patient.getByRole('link', { name: 'Records', exact: true }).click();
   await patient.getByRole('button', { name: 'Documents', exact: true }).click();
   const attendance = patient.getByRole('row', { name: /Visit attendance note/ });
   await expect(attendance).toContainText('Facility release');
@@ -2807,7 +2807,7 @@ test('tracks pharmacy receipts, supplier returns and a credited patient return',
   const passDialog = patient.getByRole('dialog', { name: 'Appointment pass' });
   const pass = await passDialog.locator('code').innerText();
   await passDialog.getByRole('button', { name: 'Close', exact: true }).click();
-  await patient.getByRole('link', { name: 'Health', exact: true }).click();
+  await patient.getByRole('link', { name: 'Records', exact: true }).click();
   await patient.getByRole('button', { name: 'Medications', exact: true }).click();
   const history = patient.getByRole('region', { name: 'Prescriptions and dispensing' });
   await expect(history).toContainText('There are no signed prescriptions');

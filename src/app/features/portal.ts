@@ -39,16 +39,14 @@ import type {
   PortalPaymentReceipt,
 } from '../domain/portal';
 import { PatientTimeline } from './patient-timeline';
-import { PatientWellness } from './patient-wellness';
 import { LivePassCamera } from './live-pass-camera';
 import { readAppointmentPass } from '../core/qr-pass';
-import { isMetric, type Metric } from '../domain/wellness';
 
 const tabs = [
-  { id: 'summary', label: 'Summary', icon: 'heart' },
-  { id: 'health', label: 'Health', icon: 'clipboard' },
+  { id: 'summary', label: 'Summary', icon: 'layers' },
   { id: 'visits', label: 'Care', icon: 'calendar' },
-  { id: 'activity', label: 'Activity', icon: 'activity' },
+  { id: 'health', label: 'Records', icon: 'clipboard' },
+  { id: 'notifications', label: 'Updates', icon: 'bell' },
   { id: 'sharing', label: 'Sharing', icon: 'shield' },
 ] as const;
 const views = [
@@ -59,16 +57,14 @@ const views = [
   'preferences',
   'documents',
   'family',
-  'notifications',
   'history',
   'timeline',
 ] as const;
 type View = (typeof views)[number];
 const viewLabels: Record<View, string> = {
   summary: 'Summary',
-  health: 'Health',
+  health: 'Records',
   visits: 'Care',
-  activity: 'Activity',
   sharing: 'Sharing',
   records: 'Reports',
   billing: 'Bills',
@@ -76,10 +72,48 @@ const viewLabels: Record<View, string> = {
   preferences: 'Contact preferences',
   documents: 'Documents',
   family: 'Family profiles',
-  notifications: 'Notifications',
+  notifications: 'Updates',
   history: 'Health history',
   timeline: 'Timeline',
 };
+
+const recordLinks = [
+  {
+    id: 'timeline',
+    label: 'Care timeline',
+    description: 'Visits, treatments and released records',
+    icon: 'list',
+    tone: 'indigo',
+  },
+  {
+    id: 'records',
+    label: 'Reports',
+    description: 'Laboratory, imaging and discharge summaries',
+    icon: 'flask',
+    tone: 'pink',
+  },
+  {
+    id: 'history',
+    label: 'Health history',
+    description: 'Conditions, allergies and procedures',
+    icon: 'heart',
+    tone: 'pink',
+  },
+  {
+    id: 'medications',
+    label: 'Medications',
+    description: 'Prescriptions and dispensing',
+    icon: 'cross',
+    tone: 'violet',
+  },
+  {
+    id: 'documents',
+    label: 'Documents',
+    description: 'Visit notes and uploaded files',
+    icon: 'clipboard',
+    tone: 'blue',
+  },
+] as const;
 
 @Component({
   imports: [
@@ -94,7 +128,6 @@ const viewLabels: Record<View, string> = {
     HealthHistory,
     PatientNotifications,
     PatientTimeline,
-    PatientWellness,
     LivePassCamera,
     ReactiveFormsModule,
     Rupees,
@@ -109,35 +142,29 @@ export class Portal {
   private readonly api = inject(Api);
   private readonly router = inject(Router);
   private readonly route = inject(ActivatedRoute);
-  private readonly params = toSignal(this.route.queryParamMap, {
-    initialValue: this.route.snapshot.queryParamMap,
-  });
   private readonly heading = viewChild<ElementRef<HTMLElement>>('portalHeading');
   protected readonly store = inject(SessionStore);
   protected readonly today = dayInIndia();
   protected readonly latest = shiftDay(this.today, 90);
   protected readonly tabs = tabs;
+  protected readonly recordLinks = recordLinks;
   protected readonly viewLabels = viewLabels;
   protected readonly active = toSignal(
     this.route.queryParamMap.pipe(
       map((params): View => {
         const view = params.get('view') as View | null;
+        if (params.get('view') === 'activity') return 'notifications';
         return view && views.includes(view) ? view : 'summary';
       }),
     ),
     { initialValue: 'summary' as View },
   );
-  protected readonly metric = computed(() => {
-    const value = this.params().get('metric');
-    return this.active() === 'health' && isMetric(value) ? value : undefined;
-  });
   protected readonly tab = computed(() => {
     const view = this.active();
     if (['records', 'documents', 'medications', 'history', 'timeline'].includes(view))
       return 'health';
     if (view === 'billing') return 'visits';
     if (view === 'family' || view === 'preferences') return 'sharing';
-    if (view === 'notifications') return 'summary';
     return view;
   });
   protected readonly offline = toSignal(
@@ -264,13 +291,27 @@ export class Portal {
       ? state.data.invoices.reduce((sum, invoice) => sum + invoice.balanceMinor, 0)
       : 0;
   });
+  protected readonly reportCount = computed(() => {
+    const state = this.data();
+    return state.state === 'ready'
+      ? state.data.records.length +
+          state.data.imagingReports.length +
+          state.data.dischargeSummaries.length
+      : 0;
+  });
+  protected readonly followUp = computed(() => {
+    const state = this.data();
+    return state.state === 'ready'
+      ? state.data.followUps.find((item) => item.status === 'To book')
+      : undefined;
+  });
 
   protected openNotificationView(target: PatientNotificationTarget) {
     void this.go(target);
   }
 
   protected async go(view: View) {
-    if (view === this.active() && !this.metric()) return;
+    if (view === this.active()) return;
     this.message.set('');
     await this.router.navigate([], {
       relativeTo: this.route,
@@ -284,19 +325,6 @@ export class Portal {
       return;
     event.preventDefault();
     void this.go(view);
-  }
-
-  protected async openMeasurement(metric: Metric) {
-    await this.router.navigate([], {
-      relativeTo: this.route,
-      queryParams: { view: 'health', metric, from: this.active() },
-    });
-    this.heading()?.nativeElement.focus({ preventScroll: true });
-  }
-
-  protected exitMeasurement() {
-    const origin = this.params().get('from');
-    void this.go(origin === 'summary' || origin === 'activity' ? origin : 'health');
   }
 
   protected reloadApp() {

@@ -1,6 +1,5 @@
 import Dexie, { type EntityTable } from 'dexie';
 import type { HealthHistoryRecord } from '../domain/health-history';
-import type { WellnessRecord } from './wellness';
 import type { PortalPaymentAttempt } from '../domain/portal';
 import type {
   PatientNotificationPreferenceRecord,
@@ -151,7 +150,6 @@ export const db = new Dexie('truecare-evaluation-v1') as Dexie & {
   metadata: EntityTable<{ key: string; value: string }, 'key'>;
   events: EntityTable<DomainEvent & { id: string }, 'id'>;
   healthHistory: EntityTable<HealthHistoryRecord, 'id'>;
-  wellness: EntityTable<WellnessRecord, 'id'>;
   portalPaymentAttempts: EntityTable<PortalPaymentAttempt & { invoiceId: string }, 'id'>;
   patientNotificationReceipts: Dexie.Table<PatientNotificationReceipt, [string, string, string]>;
   patientNotificationPreferences: Dexie.Table<
@@ -708,6 +706,7 @@ db.version(35)
       .bulkAdd(initialHealthHistory(encounters));
   });
 
+// Keep the retired wellness table so upgrading an evaluation profile preserves its stored data.
 db.version(36).stores({ wellness: 'id' });
 db.version(37).stores({ portalPaymentAttempts: 'id, invoiceId' });
 

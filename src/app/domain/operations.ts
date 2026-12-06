@@ -248,7 +248,6 @@ export type EventType =
   | 'PatientPasswordChanged'
   | 'HealthHistoryRecorded'
   | 'HealthHistoryWithdrawn'
-  | 'PatientWellnessUpdated'
   | 'PortalPaymentAttempted'
   | 'PatientInvitationIssued'
   | 'PatientInvitationRevoked'

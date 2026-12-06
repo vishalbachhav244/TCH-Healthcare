@@ -726,66 +726,6 @@ paths:
         '409': { '$ref': '#/components/responses/Error409' }
         '422': { '$ref': '#/components/responses/Error422' }
         '503': { '$ref': '#/components/responses/Error503' }
-  /portal/wellness:
-    get:
-      operationId: getPatientWellness
-      summary: Read the signed-in patient’s facility-scoped measurements and preferences.
-      parameters:
-        - { $ref: '#/components/parameters/Facility' }
-      responses:
-        '200':
-          description: Current measurements and preference revision.
-          content:
-            application/json:
-              schema: { $ref: '#/components/schemas/Wellness' }
-        '401': { $ref: '#/components/responses/Error401' }
-        '403': { $ref: '#/components/responses/Error403' }
-    patch:
-      operationId: updatePatientWellness
-      summary: Replace the day’s manual measurement for a metric, set goals, or reorder pins at the current revision.
-      parameters:
-        - { $ref: '#/components/parameters/Facility' }
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              oneOf:
-                - type: object
-                  required: [kind, version, entry]
-                  properties:
-                    kind: { const: entry }
-                    version: { type: integer, minimum: 0 }
-                    entry:
-                      type: object
-                      required: [metric, day, value]
-                      properties:
-                        metric: { $ref: '#/components/schemas/WellnessMetric' }
-                        day: { type: string, format: date }
-                        value: { type: number }
-                        secondary: { type: number, description: Diastolic pressure when the metric is pressure. }
-                - type: object
-                  required: [kind, version, goals]
-                  properties:
-                    kind: { const: goals }
-                    version: { type: integer, minimum: 0 }
-                    goals: { $ref: '#/components/schemas/WellnessGoals' }
-                - type: object
-                  required: [kind, version, pins]
-                  properties:
-                    kind: { const: pins }
-                    version: { type: integer, minimum: 0 }
-                    pins: { type: array, maxItems: 6, uniqueItems: true, items: { $ref: '#/components/schemas/WellnessMetric' } }
-      responses:
-        '200':
-          description: Wellness workspace updated.
-          content:
-            application/json:
-              schema: { $ref: '#/components/schemas/Command' }
-        '401': { $ref: '#/components/responses/Error401' }
-        '403': { $ref: '#/components/responses/Error403' }
-        '409': { $ref: '#/components/responses/Error409' }
-        '422': { $ref: '#/components/responses/Error422' }
   /portal/timeline:
     get:
       operationId: getPatientTimeline
@@ -8495,34 +8435,6 @@ components:
                 type: 'string'
               patientId:
                 type: 'string'
-    WellnessMetric:
-      type: string
-      enum: [steps, distance, movement, sleep, pulse, pressure, glucose, oxygen, temperature, weight, bmi]
-    WellnessGoals:
-      type: object
-      required: [steps, movement, distance]
-      properties:
-        steps: { type: integer, minimum: 1, maximum: 100000 }
-        movement: { type: integer, minimum: 1, maximum: 1440 }
-        distance: { type: number, exclusiveMinimum: 0, maximum: 200 }
-    Wellness:
-      type: object
-      required: [entries, goals, pins, version]
-      properties:
-        entries:
-          type: array
-          items:
-            type: object
-            required: [metric, day, value, source]
-            properties:
-              metric: { $ref: '#/components/schemas/WellnessMetric' }
-              day: { type: string, format: date }
-              value: { type: number }
-              secondary: { type: number }
-              source: { type: string, enum: [Synthetic example, Entered by you] }
-        goals: { $ref: '#/components/schemas/WellnessGoals' }
-        pins: { type: array, maxItems: 6, uniqueItems: true, items: { $ref: '#/components/schemas/WellnessMetric' } }
-        version: { type: integer, minimum: 0 }
     TimelineEvent:
       type: object
       required: [id, at, category, title, facility, source]

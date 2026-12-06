@@ -29,7 +29,7 @@ test('shows live care updates to their patient and persists read status across v
   page,
 }, testInfo) => {
   await signIn(page, 'patient');
-  const inboxTab = page.getByRole('button', { name: 'Notifications', exact: true });
+  const inboxTab = page.getByRole('link', { name: 'Updates', exact: true });
   await inboxTab.press('Enter');
   const inbox = page.getByRole('region', { name: 'Notifications', exact: true });
   await expect(inbox).toContainText('No notifications to show.');
@@ -43,12 +43,12 @@ test('shows live care updates to their patient and persists read status across v
 
   const other = await page.context().newPage();
   await signIn(other, 'family');
-  await other.getByRole('button', { name: 'Notifications', exact: true }).click();
+  await other.getByRole('link', { name: 'Updates', exact: true }).click();
   await expect(other.getByRole('region', { name: 'Notifications' })).toContainText(
     'No notifications to show.',
   );
   await other.close();
-  await booking.getByRole('button', { name: 'Notifications', exact: true }).click();
+  await booking.getByRole('link', { name: 'Updates', exact: true }).click();
   const mirrored = booking.getByRole('region', { name: 'Notifications' });
   await expect(mirrored.getByRole('button', { name: 'Unread (2)' })).toBeVisible();
 
@@ -98,7 +98,7 @@ test('saves facility notification preferences, resolves a stale tab and restores
 }, testInfo) => {
   await signIn(page, 'patient');
   await book(page, shiftDay(dayInIndia(), 2));
-  const inboxTab = page.getByRole('button', { name: 'Notifications', exact: true });
+  const inboxTab = page.getByRole('link', { name: 'Updates', exact: true });
   await inboxTab.click();
   const inbox = page.getByRole('region', { name: 'Notifications', exact: true });
   await inbox.getByRole('button', { name: 'Mark all as read' }).click();
@@ -115,7 +115,7 @@ test('saves facility notification preferences, resolves a stale tab and restores
 
   const second = await page.context().newPage();
   await signIn(second, 'patient');
-  await second.getByRole('button', { name: 'Notifications', exact: true }).click();
+  await second.getByRole('link', { name: 'Updates', exact: true }).click();
   const otherInbox = second.getByRole('region', { name: 'Notifications', exact: true });
   await otherInbox.getByRole('button', { name: 'Notification preferences' }).click();
   const otherDialog = second.getByRole('dialog', { name: 'Notification preferences' });

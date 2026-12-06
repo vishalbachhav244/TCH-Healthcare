@@ -1,5 +1,20 @@
 # Test report
 
+## Patient portal redesign, 7 December 2026
+
+| Check | Result |
+| --- | --- |
+| ESLint, Prettier and spec TypeScript | Passed. |
+| Unit and contract tests | 72 passed across 10 files with `--maxWorkers=1 --testTimeout=60000`. The retired wellness endpoints reject access and preserve existing synthetic browser records. |
+| Full Chromium regression | 45 passed with `--fully-parallel --workers=3`, including all 36 role dashboards and the patient booking, check-in, document, notifications and payment journeys. |
+| OpenAPI | 214 unique operation IDs and 1,789 resolved internal references. |
+| Responsive layout | Chromium verified all 13 patient views at 390, 768, 1024 and 1440 px in light and dark appearance. |
+| Accessibility | All 13 patient views passed the selected WCAG 2.0 A and AA and WCAG 2.1 AA axe rules at 390 px in both appearances. A separate journey verified keyboard focus after dock navigation and dialog dismissal, browser history and the offline notice. |
+| Production, evaluation and hosted evaluation builds | Passed on Node 24.22.3. The portal component stylesheet was 5.46 kB against its 4 kB warning budget. The QR dependencies still emit CommonJS warnings. |
+| Release boundary | Passed for inactive production, loopback-only evaluation and hosted synthetic sign-in. |
+
+[Patient screenshots](CORE_CARE_DELIVERY.md#browser-screenshots)
+
 ## Core care and patient PWA, 6 December 2026
 
 | Check | Result |

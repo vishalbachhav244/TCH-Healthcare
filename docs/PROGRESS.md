@@ -1,5 +1,11 @@
 # Progress ledger
 
+## Patient portal redesign, 7 December 2026
+
+- Rebuilt the patient navigation around Summary, Care, Records, Updates and Sharing. Summary shows an upcoming appointment or current stay, released reports, follow-ups and bills. Removed the wellness tracker UI and API while preserving existing synthetic database records. [Delivery register](CORE_CARE_DELIVERY.md)
+- Applied system typography, light and dark palettes independent of the logo, accessible focus and touch states, and reduced-motion support. [Patient theme](../src/_patient-theme.scss) · [Browser screenshots](CORE_CARE_DELIVERY.md#browser-screenshots)
+- Passed 72 unit and contract tests, 45 Chromium tests, all three builds and release verification. Checked all 13 patient views in both appearances. The portal component stylesheet still exceeds its warning budget. [Test report](TEST_REPORT.md#patient-portal-redesign-7-december-2026)
+
 ## Core care and patient PWA, 6 December 2026
 
 - Extended the enterprise application’s shared appointments, queue, laboratory, prescriptions, admissions and billing records. The five patient tabs, longitudinal timeline, check-in, measurements, goals and bill actions are on the existing routes. The [delivery register](CORE_CARE_DELIVERY.md) records changed routes, retained workflows, contracts, release boundaries and outstanding acceptance.

@@ -5,7 +5,6 @@ import { beforeAll, expect, it, vi } from 'vitest';
 import { dayInIndia, invoiceStatus, shiftDay, type Session } from '../domain/operations';
 import type { PatientPortal } from '../domain/portal';
 import type { TimelineEvent } from '../domain/timeline';
-import type { Wellness } from '../domain/wellness';
 import { demoAccountPassword } from './credentials';
 import { db, initialize } from './database';
 import { handle } from './rest';
@@ -39,54 +38,18 @@ function send(
 const login = (account: string) =>
   send('POST', 'session', { account, password: demoAccountPassword }) as Promise<Session>;
 
-it('scopes wellness, validates readings, and rejects competing preference edits', async () => {
-  const [patient, family, staff] = await Promise.all([
-    login('patient'),
-    login('family'),
-    login('reception'),
-  ]);
-  const path = 'portal/wellness';
-  const initial = (await send('GET', path, undefined, patient)) as Wellness;
-  expect(initial.entries.length).toBeGreaterThan(0);
-  await expect(send('GET', path, undefined, family)).resolves.toMatchObject({ entries: [] });
-  await expect(send('GET', path, undefined, staff)).rejects.toMatchObject({ status: 403 });
-  await expect(send('GET', path, undefined, patient, 'sunrise')).rejects.toMatchObject({
-    status: 403,
+it('retires wellness tracking while preserving values already stored in evaluation profiles', async () => {
+  const patient = await login('patient');
+  const legacyTable = db.table<{ id: string; version: number }>('wellness');
+  const record = { id: 'prior-evaluation-reading', version: 1 };
+  await legacyTable.add(record);
+  await expect(send('GET', 'portal/wellness', undefined, patient)).rejects.toMatchObject({
+    status: 404,
   });
-  const entry = { metric: 'pressure', day: dayInIndia(), value: 118, secondary: 74 };
-  await expect(
-    send(
-      'PATCH',
-      path,
-      { kind: 'entry', entry: { ...entry, secondary: 120 }, version: initial.version },
-      patient,
-    ),
-  ).rejects.toMatchObject({ status: 422 });
-  await expect(
-    send('PATCH', path, { kind: 'entry', entry, version: initial.version }, patient),
-  ).resolves.toHaveProperty('id');
-  await expect(
-    send(
-      'PATCH',
-      path,
-      { kind: 'pins', pins: ['pressure', 'steps'], version: initial.version },
-      patient,
-    ),
-  ).rejects.toMatchObject({ status: 409 });
-  const current = (await send('GET', path, undefined, patient)) as Wellness;
-  expect(current.entries).toContainEqual({ ...entry, source: 'Entered by you' });
-  await expect(
-    send(
-      'PATCH',
-      path,
-      { kind: 'pins', pins: ['pressure', 'steps'], version: current.version },
-      patient,
-    ),
-  ).resolves.toHaveProperty('id');
-  expect(((await send('GET', path, undefined, patient)) as Wellness).pins).toEqual([
-    'pressure',
-    'steps',
-  ]);
+  await expect(send('PATCH', 'portal/wellness', { version: 1 }, patient)).rejects.toMatchObject({
+    status: 405,
+  });
+  await expect(legacyTable.get(record.id)).resolves.toEqual(record);
 }, 30_000);
 
 it('enforces appointment ownership, date, duplicate check-in and versioned changes', async () => {
