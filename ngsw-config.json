@@ -11,6 +11,7 @@
           "/main-*.js",
           "/styles-*.css",
           "/truecare.svg",
+          "/truecare-*.png",
           "/manifest.webmanifest",
           "/media/*.woff2"
         ]

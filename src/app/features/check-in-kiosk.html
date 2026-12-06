@@ -76,8 +76,36 @@
             </button>
           </form>
           <p class="subtle">Visit reception if you need help with your pass.</p>
+          <button class="text-button" type="button" (click)="showFacilityCode(facilityCodeDialog)">
+            Show facility QR for My care
+          </button>
         </section>
       }
     }
   }
 </main>
+<dialog #facilityCodeDialog aria-labelledby="facility-qr-title">
+  <div class="dialog-head">
+    <h2 id="facility-qr-title">Check in with My care</h2>
+    <button
+      class="icon-button"
+      type="button"
+      aria-label="Close"
+      (click)="facilityCodeDialog.close()"
+    >
+      <ng-icon name="close" />
+    </button>
+  </div>
+  <div class="dialog-body pass-body">
+    <p>Open TrueCare on your phone and select Check in. Scan this code or enter it in the form.</p>
+    @if (facilityQr()) {
+      <img
+        [src]="facilityQr()"
+        alt="Facility QR with the equivalent code below"
+        width="192"
+        height="192"
+      />
+    }
+    <code>truecare-facility:{{ facility() }}</code>
+  </div>
+</dialog>

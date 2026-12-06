@@ -13,15 +13,19 @@ import { requireOpenCollectionDay } from './finance';
 export async function settleInvoiceBalance(
   invoice: Invoice,
   simulation?: { expectedBalanceMinor: number },
+  requestedMinor?: number,
 ) {
-  const { balanceMinor: amountMinor, insurancePending } = (await invoiceBalances([invoice])).get(
-    invoice.id,
-  )!;
+  const { balanceMinor, insurancePending } = (await invoiceBalances([invoice])).get(invoice.id)!;
   if (insurancePending)
     throw new ApiError(409, 'Patient settlement is on hold while insurance is pending.');
-  if (amountMinor <= 0) throw new ApiError(409, 'This invoice has no outstanding balance.');
-  if (simulation && amountMinor !== simulation.expectedBalanceMinor)
+  if (balanceMinor <= 0) throw new ApiError(409, 'This invoice has no outstanding balance.');
+  if (simulation && balanceMinor !== simulation.expectedBalanceMinor)
     throw new ApiError(409, 'The balance changed. Reopen the bill to review the current balance.');
+  const amountMinor = requestedMinor ?? balanceMinor;
+  if (!Number.isSafeInteger(amountMinor) || amountMinor <= 0)
+    throw new ApiError(422, 'Enter a positive payment amount.');
+  if (amountMinor > balanceMinor)
+    throw new ApiError(409, 'The payment exceeds the current outstanding balance.');
   const day = dayInIndia();
   await requireOpenCollectionDay(invoice.facilityId, day);
   const payment: Payment = {

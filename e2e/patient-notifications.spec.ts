@@ -86,10 +86,10 @@ test('shows live care updates to their patient and persists read status across v
   await expect(inbox.getByRole('button', { name: 'Unread (0)' })).toBeVisible();
   await expect(inbox.getByRole('button', { name: 'Mark all as read' })).toBeDisabled();
   await inbox.getByRole('button', { name: 'View appointments' }).first().press('Enter');
-  await expect(page.getByRole('button', { name: 'Appointments', exact: true })).toBeFocused();
-  await expect(page.getByRole('button', { name: 'Appointments', exact: true })).toHaveAttribute(
-    'aria-pressed',
-    'true',
+  await expect(page.getByRole('heading', { name: 'Care', exact: true })).toBeFocused();
+  await expect(page.getByRole('link', { name: 'Care', exact: true })).toHaveAttribute(
+    'aria-current',
+    'page',
   );
 });
 

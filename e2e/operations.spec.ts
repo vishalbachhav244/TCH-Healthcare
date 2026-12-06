@@ -31,7 +31,7 @@ async function shareClinicalRelease(
   kind: 'Imaging report' | 'Discharge summary',
   option: RegExp,
 ) {
-  await patient.getByRole('button', { name: 'Record sharing' }).click();
+  await patient.getByRole('link', { name: 'Sharing', exact: true }).click();
   await patient.getByLabel('Recipient', { exact: true }).selectOption('mer-referral-records');
   await patient.getByRole('button', { name: 'Generate matching code' }).click();
   const code = await patient.getByTestId('issued-matching-code').innerText();
@@ -169,6 +169,7 @@ test('registers an invited patient and resumes the selected appointment at their
     .click();
   await expect(page).toHaveURL('/work/portal');
   await page.reload();
+  await page.getByRole('link', { name: 'Care', exact: true }).click();
   await expect(
     page.getByRole('article').filter({ hasText: selectedTime + ' IST · Dr. Nandita Rao' }),
   ).toContainText('Booked');
@@ -190,6 +191,7 @@ test('registers an invited patient and resumes the selected appointment at their
   await guest.getByLabel('Password', { exact: true }).fill(password);
   await guest.getByRole('button', { name: 'Sign in', exact: true }).click();
   await expect(guest).toHaveURL('/work/portal');
+  await guest.getByRole('link', { name: 'Care', exact: true }).click();
   await expect(
     guest.getByRole('article').filter({ hasText: selectedTime + ' IST · Dr. Nandita Rao' }),
   ).toContainText('Booked');
@@ -349,6 +351,7 @@ test('finds published care and preserves the selected visit through patient sign
   await booked.getByRole('link', { name: 'Open My care' }).click();
   await expect(page).toHaveURL('/work/portal');
   await page.reload();
+  await page.getByRole('link', { name: 'Care', exact: true }).click();
   const visit = page
     .getByRole('article')
     .filter({ hasText: 'Dr. Nandita Rao' })
@@ -442,8 +445,10 @@ test('shares selected family permissions, books a visit and revokes a previously
   page: owner,
 }, testInfo) => {
   test.setTimeout(100_000);
-  const familyProfiles = (page: Page) =>
-    page.getByRole('button', { name: 'Family profiles', exact: true });
+  const familyProfiles = async (page: Page) => {
+    await page.getByRole('link', { name: 'Sharing', exact: true }).click();
+    await page.getByRole('button', { name: 'Family profiles', exact: true }).click();
+  };
   await signIn(owner, 'family');
   await owner.getByRole('button', { name: 'Documents', exact: true }).click();
   await owner.getByRole('button', { name: 'Upload document' }).click();
@@ -463,11 +468,11 @@ test('shares selected family permissions, books a visit and revokes a previously
 
   const caregiver = await owner.context().newPage();
   await signIn(caregiver, 'patient');
-  await familyProfiles(caregiver).click();
+  await familyProfiles(caregiver);
   await expect(caregiver.getByText('Waiting for permission.')).toBeVisible();
   await expect(caregiver.getByRole('button', { name: 'Open family profile' })).toHaveCount(0);
   await expect(caregiver.getByRole('heading', { name: 'Your next appointment' })).toHaveCount(0);
-  await familyProfiles(owner).click();
+  await familyProfiles(owner);
   const newGrant = owner.getByRole('button', { name: 'Grant access' });
   await newGrant.focus();
   await owner.keyboard.press('Enter');
@@ -482,7 +487,6 @@ test('shares selected family permissions, books a visit and revokes a previously
   await expect(owner.getByText('Family access saved.')).toBeVisible();
 
   await caregiver.reload();
-  await familyProfiles(caregiver).click();
   await caregiver.getByRole('button', { name: 'Open family profile' }).click();
   const sharedCare = caregiver.getByRole('region', { name: 'Rajesh Patel’s care' });
   await expect(sharedCare.getByText('Appointment access has not been shared.')).toBeVisible();
@@ -544,7 +548,7 @@ test('shares selected family permissions, books a visit and revokes a previously
   await expect(owner.getByText('Family access revoked.')).toBeVisible();
   await expect(preview).toHaveCount(0);
   await expect(sharedCare).toHaveCount(0);
-  await expect(caregiver.getByRole('heading', { name: 'Family profiles' })).toBeFocused();
+  await expect(caregiver.getByRole('heading', { name: 'Family profiles', level: 2 })).toBeFocused();
   await expect(caregiver.getByText('This profile is unavailable.')).toBeVisible();
 
   const reception = await owner.context().newPage();
@@ -600,7 +604,6 @@ test('uploads a synthetic sample and invalidates a shared document when withdraw
   const row = page.getByRole('row', { name: /Sample referral/ });
   await expect(row).toContainText('Available');
   await page.reload();
-  await documents.click();
   await expect(row).toContainText('Patient upload · PDF');
   await checkReflow(page);
   await page.setViewportSize({ width: 390, height: 844 });
@@ -621,7 +624,7 @@ test('uploads a synthetic sample and invalidates a shared document when withdraw
   });
   await ownerPreview.getByRole('button', { name: 'Close', exact: true }).click();
 
-  await page.getByRole('button', { name: 'Record sharing' }).click();
+  await page.getByRole('link', { name: 'Sharing', exact: true }).click();
   await page.getByLabel('Recipient', { exact: true }).selectOption('mer-referral-records');
   await page.getByRole('button', { name: 'Generate matching code' }).click();
   const code = await page.getByTestId('issued-matching-code').innerText();
@@ -653,6 +656,7 @@ test('uploads a synthetic sample and invalidates a shared document when withdraw
     path: testInfo.outputPath('shared-document-1440.png'),
     animations: 'disabled',
   });
+  await page.getByRole('link', { name: 'Health', exact: true }).click();
   await documents.click();
   await row.getByRole('button', { name: 'Withdraw upload' }).click();
   await page.getByRole('button', { name: 'Confirm withdrawal' }).click();
@@ -866,6 +870,7 @@ test('converts an assigned enquiry and simulates outreach with current permissio
   const preferences = patient.getByRole('button', { name: 'Contact preferences' });
   const allow = patient.getByRole('button', { name: 'Allow Email' });
   const revoke = patient.getByRole('button', { name: 'Turn off Email' });
+  await patient.getByRole('link', { name: 'Sharing', exact: true }).click();
   await preferences.click();
   await allow.click();
   await expect(campaign).toContainText('1 opted in');
@@ -882,6 +887,7 @@ test('converts an assigned enquiry and simulates outreach with current permissio
   await simulate.getByRole('button', { name: 'Run simulation' }).click();
   await expect(campaign).toContainText('1 simulated');
   await patient.reload();
+  await patient.getByRole('link', { name: 'Sharing', exact: true }).click();
   await preferences.click();
   await revoke.click();
   await expect(allow).toBeVisible();
@@ -1239,7 +1245,6 @@ test('schedules imaging and releases the reviewed report to the patient', async 
   await expect(pending).toContainText('Published');
   await expect(imaging.getByText('Image series documented')).toBeVisible();
   await patient.reload();
-  await patient.getByRole('button', { name: 'Reports', exact: true }).click();
   await patient.setViewportSize({ width: 390, height: 844 });
   await openReport.click();
   const report = patient.getByRole('dialog', { name: 'Chest radiograph' });
@@ -1777,6 +1782,7 @@ test('hands an admitted patient from ward care through discharge and inpatient b
   await cashier.getByRole('button', { name: 'Confirm settlement' }).click();
   await expect(invoice).toContainText('Paid');
   await patient.reload();
+  await patient.getByRole('link', { name: 'Care', exact: true }).click();
   await patient.getByRole('button', { name: 'Bills', exact: true }).click();
   await expect(patient.getByRole('article').filter({ hasText: 'Inpatient stay' })).toContainText(
     'Paid',
@@ -1899,7 +1905,6 @@ test('uses prior care in booking and hands a signed follow-up to the patient and
   await expect(patientHistory.getByRole('list', { name: 'Conditions' })).toContainText('Asthma');
   await expect(patientHistory).not.toContainText('Appendectomy');
   await patient.reload();
-  await patientHistoryTab.click();
   await expect(patientHistory.getByRole('list', { name: 'Conditions' })).toContainText('Asthma');
   await checkReflow(patient);
   await patient.setViewportSize({ width: 390, height: 844 });
@@ -1917,6 +1922,7 @@ test('uses prior care in booking and hands a signed follow-up to the patient and
   const release = clinician.getByRole('dialog', { name: 'Release attendance note' });
   await release.getByRole('button', { name: 'Confirm release' }).click();
   await expect(visit.getByText('Attendance note released.')).toBeVisible();
+  await patient.getByRole('link', { name: 'Health', exact: true }).click();
   await patient.getByRole('button', { name: 'Documents', exact: true }).click();
   const attendance = patient.getByRole('row', { name: /Visit attendance note/ });
   await expect(attendance).toContainText('Facility release');
@@ -1925,7 +1931,7 @@ test('uses prior care in booking and hands a signed follow-up to the patient and
   const note = patient.getByRole('dialog', { name: 'Visit attendance note' });
   await expect(note).toContainText('Visit completed on ' + dayInIndia());
   await note.getByRole('button', { name: 'Close' }).click();
-  await patient.getByRole('button', { name: 'Appointments', exact: true }).click();
+  await patient.getByRole('link', { name: 'Care', exact: true }).click();
   await visit.getByRole('button', { name: 'Request follow-up' }).click();
   await visit.getByLabel('Purpose', { exact: true }).selectOption('Review care plan');
   await visit.getByLabel('Earliest date').fill(startsOn);
@@ -2111,7 +2117,7 @@ test('matches a record request, grants one report, and withdraws access live', a
 }, testInfo) => {
   test.setTimeout(90_000);
   await signIn(page, 'patient');
-  await page.getByRole('button', { name: 'Record sharing' }).click();
+  await page.getByRole('link', { name: 'Sharing', exact: true }).click();
   await page.getByLabel('Recipient', { exact: true }).selectOption('mer-referral-records');
   await page.getByRole('button', { name: 'Generate matching code' }).click();
   const code = await page.getByTestId('issued-matching-code').innerText();
@@ -2178,7 +2184,7 @@ test('matches a record request, grants one report, and withdraws access live', a
   });
   await page.setViewportSize({ width: 390, height: 844 });
   await page.reload();
-  await page.getByRole('button', { name: 'Record sharing' }).click();
+  await page.getByRole('link', { name: 'Sharing', exact: true }).click();
   await expect(page.getByText('Revoked', { exact: true })).toBeVisible();
   expect(
     (await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21aa']).analyze())
@@ -2801,9 +2807,10 @@ test('tracks pharmacy receipts, supplier returns and a credited patient return',
   const passDialog = patient.getByRole('dialog', { name: 'Appointment pass' });
   const pass = await passDialog.locator('code').innerText();
   await passDialog.getByRole('button', { name: 'Close', exact: true }).click();
+  await patient.getByRole('link', { name: 'Health', exact: true }).click();
   await patient.getByRole('button', { name: 'Medications', exact: true }).click();
-  const history = patient.getByRole('region', { name: 'Dispensed medications' });
-  await expect(history).toContainText('There are no dispensed medications');
+  const history = patient.getByRole('region', { name: 'Prescriptions and dispensing' });
+  await expect(history).toContainText('There are no signed prescriptions');
 
   const desk = await page.context().newPage();
   await signIn(desk, 'reception');
@@ -2832,6 +2839,7 @@ test('tracks pharmacy receipts, supplier returns and a credited patient return',
   await visit.getByLabel('Dispensing quantity').fill('3');
   await visit.getByRole('button', { name: 'Save prescription draft' }).click();
   await visit.getByRole('button', { name: 'Sign prescription' }).click();
+  await expect(history).toContainText('Awaiting dispensing');
 
   await page.getByRole('button', { name: 'Prescriptions', exact: true }).click();
   await page.getByRole('searchbox', { name: 'Search prescriptions' }).fill(patientId);
@@ -2890,6 +2898,7 @@ test('tracks pharmacy receipts, supplier returns and a credited patient return',
   await bill.getByRole('button', { name: 'Record settlement' }).click();
   await cashier.getByRole('button', { name: 'Confirm settlement' }).click();
   await expect(bill).toContainText('Paid');
+  await patient.getByRole('link', { name: 'Care', exact: true }).click();
   await patient.getByRole('button', { name: 'Bills', exact: true }).click();
   await expect(patient.getByRole('article').filter({ hasText: '₹32.00 credited' })).toContainText(
     'Paid',
@@ -3117,15 +3126,15 @@ test('laboratory stages render and the mobile patient sees only their own pass a
   await signOut(page);
   await page.setViewportSize({ width: 390, height: 844 });
   await signIn(page, 'patient');
-  await expect(page.getByRole('heading', { name: 'My care', exact: true })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Summary', exact: true })).toBeVisible();
   await page.getByRole('button', { name: 'Appointment pass' }).click();
   await expect(
     page.getByRole('dialog', { name: 'Appointment pass' }).getByRole('img'),
   ).toBeVisible();
   await page.getByRole('dialog').getByRole('button', { name: 'Close' }).click();
-  await page.getByRole('button', { name: 'Reports' }).click();
+  await page.getByRole('button', { name: 'Reports', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Released laboratory reports' })).toBeVisible();
-  await page.getByRole('button', { name: 'Appointments', exact: true }).click();
+  await page.getByRole('link', { name: 'Care', exact: true }).click();
   await page.screenshot({
     path: testInfo.outputPath('patient-390.png'),
     animations: 'disabled',

@@ -73,14 +73,13 @@ test('reviews and attaches a verified PDF and TXT together after removing an inv
   await dialog.getByRole('button', { name: 'Upload samples' }).click();
   await expect(page.getByText('2 sample documents uploaded.')).toBeVisible();
   await page.reload();
-  await documents.click();
   await expect(page.getByRole('row', { name: /Sample external report/ })).toContainText(
     'Available',
   );
   await expect(page.getByRole('row', { name: /Sample coverage card/ })).toContainText('Available');
 });
 
-test('records a patient demo payment, updates Finance and downloads the persisted receipt', async ({
+test('records a patient simulated payment, updates Finance and downloads the persisted receipt', async ({
   page,
 }, testInfo) => {
   const finance = await page.context().newPage();
@@ -98,16 +97,35 @@ test('records a patient demo payment, updates Finance and downloads the persiste
     .getByRole('article')
     .filter({ has: page.getByRole('button', { name: 'Simulate payment' }) })
     .first();
+  await row.getByRole('button', { name: 'View invoice' }).click();
+  const invoice = page.getByRole('dialog', { name: 'Itemized invoice' });
+  await expect(invoice).toContainText('Outstanding');
+  const exportInvoice = page.waitForEvent('download');
+  await invoice.getByRole('button', { name: 'Download invoice' }).click();
+  expect(await readFile((await (await exportInvoice).path())!, 'utf8')).toContain(
+    'Outpatient consultation',
+  );
+  await invoice.getByRole('button', { name: 'Close' }).click();
   await row.getByRole('button', { name: 'Simulate payment' }).press('Enter');
   const confirm = page.getByRole('dialog', { name: 'Simulate bill payment' });
   await expect(confirm.getByRole('button', { name: 'Close', exact: true })).toBeFocused();
   await page.keyboard.press('Escape');
   await expect(row.getByRole('button', { name: 'Simulate payment' })).toBeFocused();
+  for (const outcome of ['Failed', 'Pending']) {
+    await row.getByRole('button', { name: 'Simulate payment' }).click();
+    await confirm.getByLabel('Simulation outcome').selectOption(outcome);
+    await confirm.getByRole('button', { name: 'Record simulated payment' }).click();
+    const status = page.getByRole('dialog', { name: 'Payment status' });
+    await expect(status).toContainText('Your balance is unchanged.');
+    await status.getByRole('button', { name: 'Back to bills' }).click();
+    await expect(row).toContainText('Last payment attempt · ' + outcome);
+    await expect(payments).toHaveText(String(initial));
+  }
   await row.getByRole('button', { name: 'Simulate payment' }).click();
-  await confirm.getByRole('button', { name: 'Record demo payment' }).click();
-  const receipt = page.getByRole('dialog', { name: 'Demo payment receipt' });
-  await expect(receipt).toContainText('Demo payment recorded.');
-  await expect(receipt.getByRole('heading', { name: 'Demo payment receipt' })).toBeFocused();
+  await confirm.getByRole('button', { name: 'Record simulated payment' }).click();
+  const receipt = page.getByRole('dialog', { name: 'Simulated payment receipt' });
+  await expect(receipt).toContainText('Simulated payment recorded.');
+  await expect(receipt.getByRole('heading', { name: 'Simulated payment receipt' })).toBeFocused();
   await expect(payments).toHaveText(String(initial + 1));
   await checkMobile(page);
   await page.screenshot({
@@ -115,17 +133,16 @@ test('records a patient demo payment, updates Finance and downloads the persiste
     animations: 'disabled',
   });
   await page.reload();
-  await bills.click();
   const settled = page
     .getByRole('article')
-    .filter({ has: page.getByRole('button', { name: 'View demo receipt' }) });
+    .filter({ has: page.getByRole('button', { name: 'View payment receipt' }) });
   await expect(settled).toContainText('Paid');
   await expect(settled.getByRole('button', { name: 'Simulate payment' })).toHaveCount(0);
-  await settled.getByRole('button', { name: 'View demo receipt' }).click();
+  await settled.getByRole('button', { name: 'View payment receipt' }).click();
   const pending = page.waitForEvent('download');
-  await receipt.getByRole('button', { name: 'Download demo receipt' }).click();
+  await receipt.getByRole('button', { name: 'Download receipt' }).click();
   const download = await pending;
   const text = await readFile((await download.path())!, 'utf8');
-  expect(text).toContain('TrueCare demo payment receipt');
+  expect(text).toContain('TrueCare simulated payment receipt');
   expect(text).toContain('Recorded amount INR');
 });

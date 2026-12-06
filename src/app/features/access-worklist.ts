@@ -17,6 +17,7 @@ import { ClinicalPrescriptions } from './clinical-prescriptions';
 import { ClinicalVisitDocuments } from './clinical-visit-documents';
 import { ConsultationImaging } from './consultation-imaging';
 import { ConsultationContinuity } from './consultation-continuity';
+import { PatientTimeline } from './patient-timeline';
 import { LivePassCamera } from './live-pass-camera';
 import { HealthHistory } from './health-history';
 
@@ -43,6 +44,7 @@ const states = {
     HealthHistory,
     ConsultationImaging,
     ConsultationContinuity,
+    PatientTimeline,
     DatePipe,
     LivePassCamera,
     NgIcon,

@@ -1,13 +1,21 @@
-import type { DomainEvent, Facility, Session } from '../domain/operations';
+import { dayInIndia, type DomainEvent, type Facility, type Session } from '../domain/operations';
 import {
   labCatalogue,
   labFindings,
   labStages,
   type LabOrder,
   type LabRow,
+  type LabTest,
 } from '../domain/diagnostics';
 import { ApiError } from './access';
 import { db } from './database';
+
+const testPrices: Record<LabTest, number> = {
+  'Complete blood count': 45000,
+  'Metabolic panel': 85000,
+  Urinalysis: 30000,
+  'Lipid panel': 65000,
+};
 
 export async function listLaboratory(facility: Facility, params: URLSearchParams) {
   const all = await db.labOrders.where('facilityId').equals(facility.id).toArray();
@@ -108,6 +116,33 @@ export async function laboratoryCommand(
     if (!next.finding) throw new ApiError(422, 'Select the recorded result.');
   }
   if (status === 'Authorised') next.authorisedBy = session.account;
+  if (status === 'Published') {
+    const [encounter, patient] = await Promise.all([
+      db.encounters.get(order.encounterId),
+      db.patients.get(order.patientId),
+    ]);
+    if (
+      encounter?.facilityId !== facility.id ||
+      encounter.patientId !== order.patientId ||
+      patient?.tenantId !== facility.tenantId
+    )
+      throw new ApiError(404, 'The order’s patient encounter is unavailable.');
+    const invoiceId = 'LAB-INVOICE-' + order.id;
+    await db.invoices.add({
+      id: invoiceId,
+      encounterId: encounter.id,
+      laboratoryOrderId: order.id,
+      patientId: patient.id,
+      facilityId: facility.id,
+      day: dayInIndia(time),
+      lines: [{ description: order.test, quantity: 1, unitMinor: testPrices[order.test] }],
+    });
+    await db.events.add({
+      ...publish('InvoiceCreated', invoiceId),
+      id: crypto.randomUUID(),
+      actor: session.account,
+    });
+  }
   await db.labOrders.update(order.id, next);
   return publish(
     status === 'Authorised'

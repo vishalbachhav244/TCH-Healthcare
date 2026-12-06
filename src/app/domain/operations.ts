@@ -99,8 +99,30 @@ interface InvoiceBase {
 
 export type Invoice = InvoiceBase &
   (
-    | { encounterId: string; prescriptionId?: string; admissionId?: never }
-    | { admissionId: string; encounterId?: never; prescriptionId?: never }
+    | {
+        encounterId: string;
+        prescriptionId?: never;
+        laboratoryOrderId?: never;
+        admissionId?: never;
+      }
+    | {
+        encounterId: string;
+        prescriptionId: string;
+        laboratoryOrderId?: never;
+        admissionId?: never;
+      }
+    | {
+        encounterId: string;
+        laboratoryOrderId: string;
+        prescriptionId?: never;
+        admissionId?: never;
+      }
+    | {
+        admissionId: string;
+        encounterId?: never;
+        prescriptionId?: never;
+        laboratoryOrderId?: never;
+      }
   );
 
 export interface Payment {
@@ -226,6 +248,8 @@ export type EventType =
   | 'PatientPasswordChanged'
   | 'HealthHistoryRecorded'
   | 'HealthHistoryWithdrawn'
+  | 'PatientWellnessUpdated'
+  | 'PortalPaymentAttempted'
   | 'PatientInvitationIssued'
   | 'PatientInvitationRevoked'
   | 'AppointmentBooked'
@@ -370,9 +394,17 @@ export function invoiceTotal(invoice: Invoice) {
   return invoice.lines.reduce((total, line) => total + line.unitMinor * line.quantity, 0);
 }
 
+export function isConsultationInvoice(invoice: Invoice) {
+  return !!invoice.encounterId && !invoice.prescriptionId && !invoice.laboratoryOrderId;
+}
+
 export function invoiceStatus(amounts: InvoiceAmounts) {
   if (amounts.insurancePending) return 'Insurance pending';
-  if (amounts.balanceMinor > 0) return 'Outstanding';
+  if (amounts.balanceMinor > 0) {
+    return amounts.balanceMinor < amounts.totalMinor - amounts.creditedMinor
+      ? 'Partially paid'
+      : 'Outstanding';
+  }
   if (amounts.reviewMinor > 0) return 'Review needed';
   return amounts.creditedMinor === amounts.totalMinor && amounts.totalMinor > 0
     ? 'Credited'

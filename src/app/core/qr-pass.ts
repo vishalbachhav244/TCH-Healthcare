@@ -1,14 +1,17 @@
-import { appointmentPassPattern } from '../domain/scheduling';
+import { appointmentPassPattern, facilityQrPattern } from '../domain/scheduling';
 
-export async function loadAppointmentPassDecoder() {
+export async function loadAppointmentPassDecoder(allowFacility = false) {
   const { default: decode } = await import('jsqr');
   return ({ data, width, height }: ImageData) => {
     const value = decode(data, width, height)?.data;
-    return value && appointmentPassPattern.test(value) ? value : undefined;
+    return value &&
+      (appointmentPassPattern.test(value) || (allowFacility && facilityQrPattern.test(value)))
+      ? value
+      : undefined;
   };
 }
 
-export async function readAppointmentPass(file: File) {
+export async function readAppointmentPass(file: File, allowFacility = false) {
   if (file.size > 2_000_000 || !['image/png', 'image/jpeg', 'image/webp'].includes(file.type))
     throw new Error();
   const image = await createImageBitmap(file, { resizeWidth: 600 });
@@ -21,7 +24,7 @@ export async function readAppointmentPass(file: File) {
     if (!context) throw new Error();
     context.drawImage(image, 0, 0);
     const pixels = context.getImageData(0, 0, canvas.width, canvas.height);
-    const decode = await loadAppointmentPassDecoder();
+    const decode = await loadAppointmentPassDecoder(allowFacility);
     const value = decode(pixels);
     if (!value) throw new Error();
     return value;

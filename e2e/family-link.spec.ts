@@ -19,10 +19,12 @@ test('links a newly registered caregiver and shares appointments by patient cons
   await caregiver.getByLabel('Confirm password').fill('Synthetic-Family-31');
   await caregiver.getByRole('button', { name: 'Create account' }).click();
   await expect(caregiver).toHaveURL('/work/portal');
+  await caregiver.getByRole('link', { name: 'Sharing', exact: true }).click();
   await caregiver.getByRole('button', { name: 'Family profiles', exact: true }).click();
   await caregiver.getByRole('button', { name: 'Generate caregiver code' }).click();
   const receipt = caregiver.getByLabel('Your caregiver code');
   await expect(receipt).toHaveValue(/^[\da-f-]{36}$/);
+  await page.getByRole('link', { name: 'Sharing', exact: true }).click();
   await page.getByRole('button', { name: 'Family profiles', exact: true }).click();
   await page.getByRole('button', { name: 'Link a caregiver' }).press('Enter');
   await page.getByLabel('Caregiver matching code').fill(await receipt.inputValue());
@@ -44,7 +46,6 @@ test('links a newly registered caregiver and shares appointments by patient cons
   await expect(care.getByRole('button', { name: 'Book family appointment' })).toBeVisible();
   await expect(care).toContainText('Document access has not been shared.');
   await caregiver.reload();
-  await caregiver.getByRole('button', { name: 'Family profiles', exact: true }).click();
   await expect(family).toContainText('Adult child');
   await expect(family.getByRole('button', { name: 'Open family profile' })).toBeVisible();
   for (const width of [390, 768, 1024, 1440]) {

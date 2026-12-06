@@ -13,12 +13,14 @@ export function facilityQuery<T, P extends { facility: string; token: string }>(
   params: Signal<P>,
   request: (params: P) => Observable<T>,
   affected: (id: string, params: P) => boolean = (id, params) => id === params.facility,
+  retainOnRefresh = false,
 ) {
   return refreshingQuery(
     params,
     (value) => !!value.facility && !!value.token,
     (value) => facilityChanges.pipe(filter((id) => affected(id, value))),
     request,
+    retainOnRefresh,
   );
 }
 
@@ -27,21 +29,24 @@ export function refreshingQuery<T, P>(
   enabled: (params: P) => boolean,
   changes: (params: P) => Observable<unknown>,
   request: (params: P) => Observable<T>,
+  retainOnRefresh = false,
 ) {
   return toSignal(
     toObservable(params).pipe(
       switchMap((value) => {
         if (!enabled(value)) return of<QueryState<T>>({ state: 'loading' });
         return merge(of(null), changes(value)).pipe(
-          switchMap(() =>
-            request(value).pipe(
+          switchMap((_, index) => {
+            const result = request(value).pipe(
               map((data): QueryState<T> => ({ state: 'ready', data })),
-              startWith<QueryState<T>>({ state: 'loading' }),
               catchError((error: unknown) =>
                 of<QueryState<T>>({ state: 'error', message: errorMessage(error) }),
               ),
-            ),
-          ),
+            );
+            return retainOnRefresh && index > 0
+              ? result
+              : result.pipe(startWith<QueryState<T>>({ state: 'loading' }));
+          }),
         );
       }),
     ),

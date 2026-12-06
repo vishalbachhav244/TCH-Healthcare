@@ -3,6 +3,7 @@ import { Injectable, inject } from '@angular/core';
 import { firstValueFrom, map } from 'rxjs';
 import type {
   AccessOptions,
+  Appointment,
   AppointmentPage,
   DashboardData,
   Facility,
@@ -19,7 +20,9 @@ import type {
   BloodComponent,
   WardBloodRequest,
 } from '../domain/blood-bank';
-import type { PatientPortal, PortalPaymentReceipt } from '../domain/portal';
+import type { PatientPortal, PortalPaymentAttempt, PortalPaymentReceipt } from '../domain/portal';
+import type { Wellness, WellnessChange } from '../domain/wellness';
+import type { TimelineEvent } from '../domain/timeline';
 import type {
   AccountRecoveryCode,
   PasswordChange,
@@ -977,6 +980,67 @@ export class Api {
         ]),
       ),
     );
+  }
+
+  wellness(token: string, facility: string) {
+    return this.get('portal/wellness', token, facility).pipe(map((body) => body as Wellness));
+  }
+
+  timeline(token: string, facility: string, encounterId?: string) {
+    return this.get(
+      encounterId ? 'clinical/timeline' : 'portal/timeline',
+      token,
+      facility,
+      encounterId ? { encounterId } : undefined,
+    ).pipe(map((body) => body as TimelineEvent[]));
+  }
+
+  updateWellness(token: string, facility: string, change: WellnessChange) {
+    return firstValueFrom(
+      this.http
+        .patch<unknown>(this.base + 'portal/wellness', change, {
+          headers: this.headers(token, facility),
+        })
+        .pipe(map((body) => objectShape<{ id: string }>(body, ['id']))),
+    );
+  }
+
+  checkInFromPortal(token: string, facility: string, pass: string, appointmentId?: string) {
+    return this.execute('portal/check-in', token, facility, {
+      pass,
+      appointmentId: appointmentId ?? '',
+    });
+  }
+
+  simulatePortalPaymentAttempt(
+    token: string,
+    facility: string,
+    invoiceId: string,
+    expectedBalanceMinor: number,
+    outcome: PortalPaymentAttempt['outcome'],
+  ) {
+    return this.mutate<PortalPaymentAttempt>(
+      'portal/payment-attempts',
+      token,
+      facility,
+      { invoiceId, expectedBalanceMinor, outcome },
+      'POST',
+      ['id', 'at', 'amountMinor', 'outcome'],
+    );
+  }
+
+  changePortalVisit(
+    token: string,
+    facility: string,
+    mode: 'cancel' | 'reschedule',
+    appointment: Pick<Appointment, 'id' | 'version'>,
+    slot?: { day: string; time: string; practitionerId: string },
+  ) {
+    return this.execute('portal/appointments/' + mode, token, facility, {
+      appointmentId: appointment.id,
+      version: String(appointment.version ?? 0),
+      ...slot,
+    });
   }
 
   queueDisplay(facility: string) {

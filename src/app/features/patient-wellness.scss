@@ -1,0 +1,246 @@
+:host {
+  display: block;
+  min-inline-size: 0;
+}
+
+[data-tone='violet'] {
+  --metric: var(--patient-violet);
+}
+[data-tone='rose'] {
+  --metric: var(--patient-rose);
+}
+[data-tone='orange'] {
+  --metric: var(--patient-orange);
+}
+[data-tone='blue'] {
+  --metric: var(--patient-blue);
+}
+[data-tone='teal'] {
+  --metric: var(--teal);
+}
+.well-head {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  align-items: center;
+  margin-block: 0 6px;
+}
+.well-head h2 {
+  font-size: 1.25rem;
+}
+.well-card {
+  border-radius: 20px;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  padding: 16px;
+}
+.pin-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+.pinned {
+  color: var(--ink);
+  display: grid;
+  align-content: start;
+  gap: 7px;
+  text-align: start;
+  min-block-size: 108px;
+}
+.pinned strong {
+  font-size: clamp(1.15rem, 4.8vw, 1.65rem);
+  letter-spacing: -0.05em;
+  line-height: 1.1;
+}
+.pinned strong small {
+  font-size: 0.76rem;
+  font-weight: 500;
+  letter-spacing: normal;
+}
+.pin-name {
+  display: flex;
+  gap: 5px;
+  align-items: center;
+  color: var(--metric);
+  font-size: 0.83rem;
+  font-weight: 680;
+}
+.pin-name ng-icon {
+  font-size: 1.05rem;
+}
+.large-value {
+  font-size: 2.65rem;
+  letter-spacing: -0.065em;
+  font-weight: 750;
+  line-height: 1.1;
+  margin-block: 12px 5px;
+}
+.large-value small {
+  font-size: 1rem;
+  letter-spacing: 0;
+}
+.source,
+.description {
+  color: var(--muted);
+}
+.description {
+  margin-block-start: 12px;
+}
+.grouped {
+  padding-block: 0;
+}
+.group-row {
+  display: flex;
+  gap: 12px;
+  width: 100%;
+  min-block-size: 52px;
+  align-items: center;
+  text-align: start;
+  background: none;
+  border: 0;
+  color: var(--ink);
+  font-weight: 650;
+}
+.group-row + .group-row {
+  border-block-start: 1px solid var(--line);
+}
+.group-row > :last-child {
+  margin-inline-start: auto;
+  color: var(--muted);
+}
+.row-icon {
+  color: var(--metric);
+  font-size: 1.2rem;
+}
+.measurement-search {
+  display: block;
+  margin: 0 0 12px;
+}
+.activity-card {
+  display: grid;
+  grid-template-columns: minmax(96px, 0.8fr) 1fr;
+  gap: clamp(12px, 4vw, 28px);
+  align-items: center;
+}
+.activity-card svg {
+  inline-size: min(100%, 180px);
+  justify-self: center;
+}
+.ring-track,
+.ring-value {
+  fill: none;
+  stroke: var(--metric);
+  stroke-width: 8;
+}
+.ring-track {
+  opacity: 0.16;
+}
+.ring-value {
+  stroke-linecap: round;
+}
+.activity-legend {
+  min-inline-size: 0;
+}
+.activity-row {
+  display: grid;
+  gap: 2px;
+  text-align: start;
+  background: none;
+  border: 0;
+  padding: 8px 0;
+  color: var(--ink);
+  min-block-size: 44px;
+}
+.activity-row > span {
+  color: var(--metric);
+  font-weight: 650;
+}
+.activity-card + .details {
+  margin-block-start: 12px;
+}
+.periods {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 3px;
+  margin-block: 14px;
+  padding: 3px;
+  border-radius: 12px;
+  background: var(--background);
+}
+.periods button {
+  min-block-size: 44px;
+  border: 0;
+  border-radius: 9px;
+  background: none;
+  color: var(--ink);
+}
+.periods button[aria-pressed='true'] {
+  background: var(--surface);
+  box-shadow: var(--shadow);
+  font-weight: 720;
+}
+figure {
+  margin: 0;
+}
+figure svg {
+  display: block;
+  width: 100%;
+  max-block-size: 180px;
+}
+figcaption {
+  display: flex;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+.gridline {
+  stroke: var(--line);
+  fill: none;
+}
+.bar {
+  fill: var(--metric);
+}
+.range {
+  stroke: var(--metric);
+  stroke-width: 2;
+}
+.reading-list,
+.pin-edit {
+  list-style: none;
+  margin: 0;
+  padding: 0 16px;
+}
+.reading-list li,
+.pin-edit li {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  justify-content: space-between;
+  padding: 6px 0;
+}
+.pin-edit span {
+  flex: 1;
+}
+.reading-list li + li,
+.pin-edit li + li {
+  border-block-start: 1px solid var(--line);
+}
+.reading-list small {
+  display: block;
+}
+.pin-options {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+@media (max-width: 480px) {
+  .pinned {
+    padding: 12px 9px;
+  }
+  .pin-name {
+    flex-wrap: wrap;
+  }
+}

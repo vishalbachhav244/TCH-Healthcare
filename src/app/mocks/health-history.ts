@@ -21,7 +21,11 @@ const tables = [
   db.events,
 ];
 
-async function visibleHistory(facility: Facility, patientId: string, currentEncounter?: string) {
+export async function visibleHistory(
+  facility: Facility,
+  patientId: string,
+  currentEncounter?: string,
+) {
   const records = await db.healthHistory
     .where('[facilityId+patientId]')
     .equals([facility.id, patientId])

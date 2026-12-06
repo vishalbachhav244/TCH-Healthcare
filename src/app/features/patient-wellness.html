@@ -1,0 +1,381 @@
+@let state = data();
+@let metric = chartMetric();
+@let info = metrics[metric];
+@let reading = latest().get(metric);
+
+@if (notice()) {
+  <p role="status" class="inline-notice success">{{ notice() }}</p>
+}
+@if (state.state === 'loading') {
+  <p class="panel state-panel" role="status">Loading measurements…</p>
+} @else if (state.state === 'error') {
+  <div class="panel state-panel">
+    <p role="alert">{{ state.message }}</p>
+    <button class="button secondary" type="button" (click)="reload.set(reload() + 1)">
+      Try again
+    </button>
+  </div>
+} @else if (selection()) {
+  <div class="well-head">
+    <button class="text-button" type="button" (click)="listOpened.emit()">
+      <ng-icon name="back" /> Back
+    </button>
+    <button class="text-button" type="button" (click)="open(editor, 'entry')">
+      <ng-icon name="plus" /> Add measurement
+    </button>
+  </div>
+  <section class="well-card details" [attr.data-tone]="info.tone">
+    <h2>{{ info.name }}</h2>
+    @if (focusedReading() ?? reading; as item) {
+      <p class="large-value">
+        {{
+          item.secondary === undefined ? (item.value | number) : item.value + '/' + item.secondary
+        }}
+        &nbsp;<small>{{ info.unit }}</small>
+      </p>
+      <p class="source">{{ item.day + 'T12:00Z' | date: 'd MMM y' : 'UTC' }} · {{ item.source }}</p>
+    } @else {
+      <p class="source">No measurements yet. Add one from your own records.</p>
+    }
+    <ng-container [ngTemplateOutlet]="historyChart" />
+    <p class="description">{{ info.description }}</p>
+  </section>
+  @if (readings().length) {
+    <h3>Recorded values</h3>
+    <ul class="well-card reading-list">
+      @for (item of readings(); track item.day) {
+        <li>
+          <div>
+            {{ item.day + 'T12:00Z' | date: 'd MMM y' : 'UTC' }}<small>{{ item.source }}</small>
+          </div>
+          <button
+            type="button"
+            class="text-button"
+            (click)="focusedReading.set(item)"
+            [attr.aria-pressed]="focusedReading()?.day === item.day"
+          >
+            {{
+              item.secondary === undefined
+                ? (item.value | number)
+                : item.value + '/' + item.secondary
+            }}
+            &nbsp;{{ info.unit }}
+          </button>
+        </li>
+      }
+    </ul>
+  }
+} @else if (view() === 'summary') {
+  <div class="well-head">
+    <h2>Pinned measurements</h2>
+    <button class="text-button" type="button" (click)="open(editor, 'pins')">Edit</button>
+  </div>
+  <div class="pin-grid">
+    @for (pin of state.data.pins; track pin) {
+      @let item = latest().get(pin);
+      <button
+        class="well-card pinned"
+        type="button"
+        [attr.data-tone]="metrics[pin].tone"
+        (click)="measurementOpened.emit(pin)"
+      >
+        <span class="pin-name"><ng-icon [name]="metrics[pin].icon" /> {{ metrics[pin].name }}</span>
+        @if (item) {
+          <strong
+            >{{
+              item.secondary === undefined
+                ? (item.value | number)
+                : item.value + '/' + item.secondary
+            }}
+            &nbsp;<small>{{ metrics[pin].unit }}</small></strong
+          >
+          <small>{{ item.day + 'T12:00Z' | date: 'd MMM' : 'UTC' }}</small>
+        } @else {
+          <small>No measurement yet</small>
+        }
+      </button>
+    } @empty {
+      <p class="well-card">Pin measurements to see them on Summary.</p>
+    }
+  </div>
+} @else if (view() === 'health') {
+  <div class="well-head"><h2>Measurements</h2></div>
+  <label class="measurement-search"
+    ><span class="sr-only">Search measurements</span>
+    <input
+      type="search"
+      placeholder="Search measurements"
+      [value]="search()"
+      (input)="search.set($any($event.target).value)"
+    />
+  </label>
+  <div class="well-card grouped">
+    @for (option of options(); track option) {
+      <button
+        type="button"
+        class="group-row"
+        [attr.data-tone]="metrics[option].tone"
+        (click)="measurementOpened.emit(option)"
+      >
+        <span class="row-icon"><ng-icon [name]="metrics[option].icon" /></span>
+        <span>{{ metrics[option].name }}</span>
+        <ng-icon name="next" />
+      </button>
+    } @empty {
+      <p class="description">No measurements match your search.</p>
+    }
+  </div>
+} @else {
+  <div class="well-head">
+    <h2>Daily goals</h2>
+    <button class="text-button" type="button" (click)="open(editor, 'goals')">Edit goals</button>
+  </div>
+  <section class="well-card activity-card" aria-label="Daily movement summary">
+    <svg viewBox="0 0 120 120" aria-hidden="true">
+      @for (ring of activity(); track ring.metric) {
+        <g [attr.data-tone]="ring.tone">
+          <circle class="ring-track" cx="60" cy="60" [attr.r]="ring.radius" />
+          @if (ring.progress > 0) {
+            <circle
+              class="ring-value"
+              cx="60"
+              cy="60"
+              [attr.r]="ring.radius"
+              pathLength="100"
+              [attr.stroke-dasharray]="ring.progress + ' 100'"
+              transform="rotate(-90 60 60)"
+            />
+          }
+        </g>
+      }
+    </svg>
+    <div class="activity-legend">
+      @for (ring of activity(); track ring.metric) {
+        <button
+          class="activity-row"
+          type="button"
+          [attr.data-tone]="ring.tone"
+          (click)="measurementOpened.emit(ring.metric)"
+        >
+          <span
+            ><ng-icon [name]="metrics[ring.metric].icon" /> {{ metrics[ring.metric].name }}</span
+          >
+          @if (ring.row; as item) {
+            <strong
+              >{{ item.value | number }}
+              <small>/ {{ ring.goal | number }} {{ metrics[ring.metric].unit }}</small></strong
+            >
+          } @else {
+            <small
+              >No measurement today · {{ ring.goal | number }}
+              {{ metrics[ring.metric].unit }} goal</small
+            >
+          }
+        </button>
+      }
+    </div>
+  </section>
+  <section class="well-card details" data-tone="violet">
+    <h2>Step history</h2>
+    <ng-container [ngTemplateOutlet]="historyChart" />
+  </section>
+}
+
+<ng-template #historyChart>
+  <div class="periods" role="group" aria-label="Date range">
+    @for (period of periods; track period.days) {
+      <button
+        type="button"
+        [attr.aria-label]="period.name"
+        [attr.aria-pressed]="days() === period.days"
+        (click)="choosePeriod(period.days)"
+      >
+        {{ period.label }}
+      </button>
+    }
+  </div>
+  @let plot = chart();
+  @if (plot.points.length) {
+    <figure>
+      <svg
+        viewBox="0 0 360 124"
+        role="img"
+        [attr.aria-label]="
+          info.name + ', ' + plot.points.length + ' recorded values in the selected period'
+        "
+      >
+        <path class="gridline" d="M 4 16 H 356 M 4 64 H 356 M 4 112 H 356" />
+        @for (point of plot.points; track point.row.day) {
+          @if (plot.bars) {
+            <rect
+              class="bar"
+              [attr.x]="point.x - plot.width / 2"
+              [attr.y]="point.y"
+              [attr.width]="plot.width"
+              [attr.height]="112 - point.y"
+              rx="2"
+            >
+              <title>{{ point.row.day }} · {{ point.row.value }} {{ info.unit }}</title>
+            </rect>
+          } @else {
+            @if (point.second !== undefined) {
+              <line
+                class="range"
+                [attr.x1]="point.x"
+                [attr.x2]="point.x"
+                [attr.y1]="point.y"
+                [attr.y2]="point.second"
+              />
+            }
+            <circle class="bar" [attr.cx]="point.x" [attr.cy]="point.y" r="3">
+              <title>{{ point.row.day }} · {{ point.row.value }} {{ info.unit }}</title>
+            </circle>
+          }
+        }
+      </svg>
+      <figcaption>
+        <span
+          >{{ plot.start + 'T12:00Z' | date: 'd MMM' : 'UTC' }} –
+          {{ today + 'T12:00Z' | date: 'd MMM' : 'UTC' }}</span
+        >
+        <span
+          >{{ plot.min | number: '1.0-1' }}–{{ plot.max | number: '1.0-1' }} {{ info.unit }}</span
+        >
+      </figcaption>
+    </figure>
+  } @else {
+    <p class="description">No readings in this period.</p>
+  }
+</ng-template>
+
+<dialog
+  #editor
+  aria-labelledby="wellness-editor-title"
+  (cancel)="saving() && $event.preventDefault()"
+>
+  <div class="dialog-head">
+    <h2 id="wellness-editor-title">
+      {{
+        edit() === 'entry'
+          ? 'Add measurement'
+          : edit() === 'goals'
+            ? 'Activity goals'
+            : 'Pinned measurements'
+      }}
+    </h2>
+    <button
+      class="icon-button"
+      aria-label="Close"
+      type="button"
+      [disabled]="saving()"
+      (click)="editor.close()"
+    >
+      <ng-icon name="close" />
+    </button>
+  </div>
+  <form class="dialog-body fields" (submit)="$event.preventDefault(); save(editor)">
+    @switch (edit()) {
+      @case ('entry') {
+        <p class="subtle">
+          A new entry replaces your earlier entry for this measurement on the same date.
+        </p>
+        <label
+          >Recording date
+          <input type="date" [formControl]="entryForm.controls.day" [max]="today" required
+        /></label>
+        <label
+          >{{ metric === 'pressure' ? 'Systolic pressure' : info.name }} ({{ info.unit }})
+          <input
+            type="number"
+            inputmode="decimal"
+            [formControl]="entryForm.controls.value"
+            [min]="info.min"
+            [max]="info.max"
+            [step]="info.step"
+            required
+          />
+        </label>
+        @if (metric === 'pressure') {
+          <label
+            >Diastolic pressure ({{ info.unit }})
+            <input
+              type="number"
+              [formControl]="entryForm.controls.secondary"
+              [min]="info.min"
+              [max]="info.max"
+              required
+            />
+          </label>
+        }
+      }
+      @case ('goals') {
+        @for (goal of goalMetrics; track goal) {
+          <label
+            >{{ metrics[goal].name }} ({{ metrics[goal].unit }})
+            <input
+              type="number"
+              [formControl]="goalsForm.controls[goal]"
+              [min]="metrics[goal].step"
+              [max]="metrics[goal].max"
+              [step]="metrics[goal].step"
+              required
+            />
+          </label>
+        }
+      }
+      @case ('pins') {
+        <p class="subtle">Choose up to six measurements and set their order.</p>
+        <ul class="pin-edit">
+          @for (pin of pins(); track pin; let i = $index) {
+            <li>
+              <span>{{ metrics[pin].name }}</span>
+              <button
+                type="button"
+                class="icon-button"
+                [disabled]="i === 0"
+                [attr.aria-label]="'Move ' + metrics[pin].name + ' up'"
+                (click)="movePin(i, -1)"
+              >
+                <ng-icon name="up" />
+              </button>
+              <button
+                type="button"
+                class="icon-button"
+                [disabled]="i === pins().length - 1"
+                [attr.aria-label]="'Move ' + metrics[pin].name + ' down'"
+                (click)="movePin(i, 1)"
+              >
+                <ng-icon name="down" />
+              </button>
+              <button
+                type="button"
+                class="icon-button"
+                [attr.aria-label]="'Unpin ' + metrics[pin].name"
+                (click)="togglePin(pin)"
+              >
+                <ng-icon name="close" />
+              </button>
+            </li>
+          }
+        </ul>
+        @if (pins().length < 6) {
+          <div class="pin-options">
+            @for (option of metricKeys; track option) {
+              @if (!pins().includes(option)) {
+                <button type="button" class="button secondary" (click)="togglePin(option)">
+                  <ng-icon name="plus" /> {{ metrics[option].name }}
+                </button>
+              }
+            }
+          </div>
+        }
+      }
+    }
+    @if (error()) {
+      <p role="alert" class="field-error">{{ error() }}</p>
+    }
+    <button type="submit" class="button primary" [disabled]="saving()">
+      {{ saving() ? 'Saving…' : 'Save changes' }}
+    </button>
+  </form>
+</dialog>

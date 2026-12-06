@@ -79,6 +79,7 @@ import { loadAppointmentPassDecoder } from '../core/qr-pass';
 })
 export class LivePassCamera {
   readonly active = input(true);
+  readonly allowFacility = input(false);
   readonly detected = output<string>();
   private readonly injector = inject(Injector);
   private readonly preview = viewChild.required<ElementRef<HTMLVideoElement>>('preview');
@@ -148,7 +149,7 @@ export class LivePassCamera {
       this.video = video;
       video.srcObject = stream;
       this.state.set('scanning');
-      const decode = await loadAppointmentPassDecoder();
+      const decode = await loadAppointmentPassDecoder(this.allowFacility());
       if (generation !== this.generation) return;
       await video.play();
       if (generation === this.generation) this.capture(video, decode);

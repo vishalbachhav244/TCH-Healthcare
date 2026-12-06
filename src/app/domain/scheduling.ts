@@ -58,3 +58,4 @@ export interface SchedulingDay {
   waitlist: WaitlistRow[];
   exceptions: (Omit<ScheduleException, 'facilityId' | 'createdAt'> & { practitioner: string })[];
 }
+export const facilityQrPattern = /^truecare-facility:[a-z0-9-]+$/;

@@ -74,6 +74,7 @@ export class StatusTone implements PipeTransform {
         'Cleaning',
         'Attention',
         'Outstanding',
+        'Partially paid',
         'Ordered',
         'Processing',
         'Requested',

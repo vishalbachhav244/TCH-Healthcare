@@ -108,7 +108,7 @@ try {
   await page.getByRole('button', { name: 'Sign in', exact: true }).click();
   await page.waitForURL(`${hostedOrigin}/work/portal`);
   await page.reload();
-  await page.getByRole('heading', { name: 'My care', exact: true }).waitFor();
+  await page.getByRole('heading', { name: 'Summary', level: 1, exact: true }).waitFor();
   await page.goto(`${hostedOrigin}/work/account`);
   await page.getByRole('heading', { name: 'Account settings', exact: true }).waitFor();
   await page.getByText('This is a shared evaluation account.', { exact: false }).waitFor();

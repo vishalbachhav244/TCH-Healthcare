@@ -108,12 +108,23 @@
           /></a>
         }
         <details #profileMenu class="profile-menu">
-          <summary class="initials" aria-label="Account menu">{{ initials() }}</summary>
+          <summary #profileMenuFocus class="initials" aria-label="Account menu">
+            {{ initials() }}
+          </summary>
           <div class="profile-dropdown">
             <strong>{{ store.session()?.name }}</strong>
             <a class="text-button" routerLink="/work/account" (click)="profileMenu.open = false"
               >Account settings</a
             >
+            @if (patientLayout()) {
+              <button
+                class="text-button"
+                type="button"
+                (click)="profileMenu.open = false; installation.showModal()"
+              >
+                Install TrueCare
+              </button>
+            }
             <button class="text-button" type="button" (click)="signOut()">
               <ng-icon name="logout" /> Sign out
             </button>
@@ -122,5 +133,21 @@
       </div>
     </header>
     <main id="main-content" tabindex="-1" class="page"><router-outlet /></main>
+    <dialog #installation aria-labelledby="install-title" (close)="profileMenuFocus.focus()">
+      <div class="dialog-head">
+        <h2 id="install-title">Install TrueCare</h2>
+        <button class="icon-button" type="button" aria-label="Close" (click)="installation.close()">
+          <ng-icon name="close" />
+        </button>
+      </div>
+      <div class="dialog-body fields">
+        <p>On iPhone or iPad, open this page in Safari, tap Share and choose Add to Home Screen.</p>
+        <p>
+          On Android or desktop, look for Install or Add to home screen in your browser menu.
+          Availability depends on your browser and how you opened TrueCare.
+        </p>
+        <p>Your local records stay in the browser profile you used to open the app.</p>
+      </div>
+    </dialog>
   </div>
 </div>

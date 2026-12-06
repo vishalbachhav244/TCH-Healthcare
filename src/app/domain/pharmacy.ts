@@ -149,7 +149,8 @@ export interface PatientMedication {
   id: string;
   medication: string;
   quantity: number;
-  dispensedAt: number;
+  signedAt: number;
+  dispensedAt?: number;
   returnedQuantity: number;
 }
 

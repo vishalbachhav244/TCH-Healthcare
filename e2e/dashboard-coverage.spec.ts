@@ -13,7 +13,7 @@ const dashboards = [
   ['D09', 'reception', 'patients', 'Patient Registry'],
   ['D10', 'reception', 'appointments', 'Appointments'],
   ['D11', 'reception', 'queue', 'Consultation Queue'],
-  ['D12', 'patient', 'portal', 'My care'],
+  ['D12', 'patient', 'portal', 'Summary'],
   ['D13', 'clinician', 'clinical', 'Clinical Workspace'],
   ['D14', 'wardphysician', 'inpatient-physician', 'Inpatient Physician'],
   ['D15', 'wardnurse', 'nursing-station', 'Nursing Station'],

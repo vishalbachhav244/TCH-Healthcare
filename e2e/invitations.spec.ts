@@ -3,7 +3,7 @@ import AxeBuilder from '@axe-core/playwright';
 import { demoAccountPassword } from '../src/app/mocks/credentials';
 
 test('issues, claims and revokes facility enrollment invitations', async ({ page }, testInfo) => {
-  await page.goto('/');
+  await page.goto('/sign-in');
   await page.getByLabel('Account ID').fill('reception');
   await page.getByLabel('Password', { exact: true }).fill(demoAccountPassword);
   await page.getByRole('button', { name: 'Sign in', exact: true }).click();

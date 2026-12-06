@@ -1,5 +1,6 @@
 import {
   dayInIndia,
+  isConsultationInvoice,
   observations,
   type DomainEvent,
   type Facility,
@@ -24,7 +25,7 @@ import { requestImaging, updateImaging } from './radiology';
 import { updateBloodRequest, wardBloodCommand } from './blood-bank';
 import { pharmacyCommand } from './pharmacy';
 import { stockCommand } from './pharmacy-stock';
-import { settleInvoiceBalance } from './invoice-balances';
+import { invoiceBalances, settleInvoiceBalance } from './invoice-balances';
 import { closeCollections, decideRefund } from './finance';
 import { claimCommand, recordCoverage } from './insurance';
 import { postGoodsReceipt, recordStockCount } from './inventory';
@@ -41,6 +42,7 @@ import { bookFamilyVisit, changeFamilyAccess, issueFamilyPass } from './family-a
 import { checkInAppointment } from './arrival';
 import { requireDiscovery } from './public-care';
 import { checkedDay } from './queries';
+import type { PortalPaymentAttempt } from '../domain/portal';
 import { governanceCommand } from './governance';
 import { assignWardTeam, wardCareCommand } from './ward-care';
 import { criticalCareCommand, emergencyCommand, theatreCommand } from './acute-care';
@@ -91,6 +93,7 @@ export async function command(
       db.encounters,
       db.invoices,
       db.payments,
+      db.portalPaymentAttempts,
       db.alerts,
       db.events,
       db.beds,
@@ -206,9 +209,16 @@ export async function command(
           break;
         }
         case 'appointments/reschedule':
+        case 'portal/appointments/reschedule':
+        case 'portal/appointments/cancel':
         case 'appointments/cancel': {
-          const facility = scope(session, facilityRecord, 'D10', 'appointments');
+          const self = path.startsWith('portal/');
+          const facility = self
+            ? scope(session, facilityRecord, 'D12', 'portal')
+            : scope(session, facilityRecord, 'D10', 'appointments');
           const appointment = await appointmentAt(facility, field(payload, 'appointmentId'));
+          if (self && appointment.patientId !== patientSubject(session))
+            throw new ApiError(404, 'Appointment not found.');
           if (appointment.status !== 'Booked' || appointment.day < dayInIndia()) {
             throw new ApiError(409, 'Only upcoming booked appointments can be changed.');
           }
@@ -286,6 +296,21 @@ export async function command(
           const facility = scope(session, facilityRecord, 'D11', 'queue');
           const { appointmentId } = await checkInAppointment(facility, payload['pass']);
           changed = event(facility, 'PatientCheckedIn', appointmentId);
+          break;
+        }
+        case 'portal/check-in': {
+          const facility = scope(session, facilityRecord, 'D12', 'portal');
+          if (!facility.publicKiosk)
+            throw new ApiError(403, 'Self-service check-in is unavailable. Check in at reception.');
+          const { appointmentId } = await checkInAppointment(facility, payload['pass'], {
+            patientId: patientSubject(session),
+            appointmentId:
+              typeof payload['appointmentId'] === 'string' ? payload['appointmentId'] : undefined,
+          });
+          changed = {
+            ...event(facility, 'PatientCheckedIn', appointmentId),
+            actor: session.account,
+          };
           break;
         }
         case 'portal/passes': {
@@ -422,7 +447,7 @@ export async function command(
             await db.invoices
               .where('encounterId')
               .equals(encounter.id)
-              .filter((invoice) => !invoice.prescriptionId)
+              .filter(isConsultationInvoice)
               .first()
           )
             throw new ApiError(409, 'This encounter already has an invoice.');
@@ -453,8 +478,9 @@ export async function command(
           break;
         }
         case 'billing/payments':
+        case 'portal/payment-attempts':
         case 'portal/payments': {
-          const patientPayment = path === 'portal/payments';
+          const patientPayment = path !== 'billing/payments';
           const facility = patientPayment
             ? scope(session, facilityRecord, 'D12', 'portal')
             : scope(session, facilityRecord, 'D24', 'billing');
@@ -478,7 +504,45 @@ export async function command(
               );
             simulation = { expectedBalanceMinor };
           }
-          const payment = await settleInvoiceBalance(invoice, simulation);
+          if (path === 'portal/payment-attempts' && simulation) {
+            const outcome = payload['outcome'];
+            if (outcome !== 'Pending' && outcome !== 'Failed')
+              throw new ApiError(422, 'Choose a pending or failed simulation outcome.');
+            const balance = (await invoiceBalances([invoice])).get(invoice.id)!;
+            if (
+              balance.insurancePending ||
+              balance.balanceMinor !== simulation.expectedBalanceMinor
+            )
+              throw new ApiError(
+                409,
+                'The current balance is unavailable for payment. Reopen the bill.',
+              );
+            const attempt: PortalPaymentAttempt = {
+              id: crypto.randomUUID(),
+              at: Date.now(),
+              amountMinor: balance.balanceMinor,
+              outcome,
+            };
+            await db.portalPaymentAttempts.add({ ...attempt, invoiceId: invoice.id });
+            changed = {
+              ...event(facility, 'PortalPaymentAttempted', attempt.id),
+              actor: session.account,
+            };
+            await db.events.add({ ...changed, id: crypto.randomUUID() });
+            return { ...attempt, event: changed };
+          }
+          const amount = payload['amountMinor'];
+          if (
+            !patientPayment &&
+            amount !== undefined &&
+            (typeof amount !== 'string' || !/^\d+$/.test(amount))
+          )
+            throw new ApiError(422, 'Enter a valid payment amount.');
+          const payment = await settleInvoiceBalance(
+            invoice,
+            simulation,
+            !patientPayment && amount !== undefined ? Number(amount) : undefined,
+          );
           changed = { ...event(facility, 'PaymentRecorded', payment.id), actor: session.account };
           if (simulation) {
             await db.events.add({ ...changed, id: crypto.randomUUID() });

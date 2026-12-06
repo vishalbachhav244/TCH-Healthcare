@@ -3,7 +3,14 @@ import type { FollowUpDetails } from './continuity';
 import type { DischargeDocument } from './discharge';
 import type { ReleasedImagingReport } from './radiology';
 import type { PatientMedication } from './pharmacy';
-import type { Appointment, InvoiceAmounts, Patient, Practitioner, Ticket } from './operations';
+import type {
+  Appointment,
+  Invoice,
+  InvoiceAmounts,
+  Patient,
+  Practitioner,
+  Ticket,
+} from './operations';
 
 export interface PortalPaymentReceipt {
   id: string;
@@ -11,17 +18,40 @@ export interface PortalPaymentReceipt {
   amountMinor: number;
 }
 
+export interface PortalPaymentAttempt {
+  id: string;
+  at: number;
+  amountMinor: number;
+  outcome: 'Pending' | 'Failed';
+}
+
 export interface PortalInvoice extends InvoiceAmounts {
   id: string;
   day: string;
   inpatient?: boolean;
+  lines: Invoice['lines'];
   simulatedPayment?: PortalPaymentReceipt;
+  paymentAttempt?: PortalPaymentAttempt;
+}
+
+export interface PortalAppointment {
+  appointment: Appointment;
+  practitioner: Practitioner;
+  ticket?: Ticket;
+  queuePosition?: number;
+}
+
+export interface PortalStay {
+  admittedAt: number;
+  ward?: string;
+  bed?: string;
 }
 
 export interface PatientPortal {
   patient: Patient;
   clinicians: Practitioner[];
-  appointments: { appointment: Appointment; practitioner: Practitioner; ticket?: Ticket }[];
+  appointments: PortalAppointment[];
+  activeStay?: PortalStay;
   records: LabOrder[];
   followUps: FollowUpDetails[];
   dischargeSummaries: DischargeDocument[];

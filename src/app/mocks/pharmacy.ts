@@ -79,7 +79,7 @@ export async function patientMedications(
   const records = await db.prescriptions
     .where('facilityId')
     .equals(facility.id)
-    .filter((row) => row.patientId === patientId && row.status === 'Dispensed')
+    .filter((row) => row.patientId === patientId && row.status !== 'Draft')
     .toArray();
   const [encounters, moves] = await Promise.all([
     db.encounters.bulkGet(records.map((row) => row.encounterId)),
@@ -97,7 +97,8 @@ export async function patientMedications(
       if (
         encounter?.facilityId !== facility.id ||
         encounter.patientId !== patientId ||
-        record.dispensedAt === undefined ||
+        encounter.practitionerId !== record.practitionerId ||
+        record.signedAt === undefined ||
         !product
       )
         return [];
@@ -105,13 +106,14 @@ export async function patientMedications(
         {
           id: record.id,
           medication: product.name,
+          signedAt: record.signedAt,
           dispensedAt: record.dispensedAt,
           quantity: record.quantity,
           returnedQuantity: returned.get(record.id + ':' + record.lotId) ?? 0,
         },
       ];
     })
-    .sort((a, b) => b.dispensedAt - a.dispensedAt);
+    .sort((a, b) => (b.dispensedAt ?? b.signedAt) - (a.dispensedAt ?? a.signedAt));
 }
 
 export async function clinicalPrescriptions(

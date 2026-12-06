@@ -1,4 +1,4 @@
-import { DatePipe } from '@angular/common';
+import { DatePipe, NgTemplateOutlet } from '@angular/common';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -10,14 +10,16 @@ import {
 } from '@angular/core';
 import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { toSignal } from '@angular/core/rxjs-interop';
-import { RouterLink } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import { SwUpdate } from '@angular/service-worker';
+import { filter, fromEvent, map, merge } from 'rxjs';
 import { NgIcon } from '@ng-icons/core';
 import { Api, errorMessage } from '../core/api';
 import { downloadBlob } from '../core/download';
 import { facilityQuery } from '../core/query';
 import { SessionStore } from '../core/session';
 import { Rupees, StatusTone } from '../design-system/format';
-import { dayInIndia, invoiceStatus, shiftDay } from '../domain/operations';
+import { dayInIndia, invoiceStatus, shiftDay, type Appointment } from '../domain/operations';
 import type { LabOrder } from '../domain/diagnostics';
 import type { FollowUpDetails } from '../domain/continuity';
 import { PatientSharing } from './patient-sharing';
@@ -30,47 +32,126 @@ import type { PatientNotificationTarget } from '../domain/patient-notifications'
 import { DischargeDocument } from './discharge-document';
 import type { DischargeDocument as ReleasedSummary } from '../domain/discharge';
 import type { ReleasedImagingReport } from '../domain/radiology';
-import type { PortalInvoice, PortalPaymentReceipt } from '../domain/portal';
+import type {
+  PortalAppointment,
+  PortalInvoice,
+  PortalPaymentAttempt,
+  PortalPaymentReceipt,
+} from '../domain/portal';
+import { PatientTimeline } from './patient-timeline';
+import { PatientWellness } from './patient-wellness';
+import { LivePassCamera } from './live-pass-camera';
+import { readAppointmentPass } from '../core/qr-pass';
+import { isMetric, type Metric } from '../domain/wellness';
+
+const tabs = [
+  { id: 'summary', label: 'Summary', icon: 'heart' },
+  { id: 'health', label: 'Health', icon: 'clipboard' },
+  { id: 'visits', label: 'Care', icon: 'calendar' },
+  { id: 'activity', label: 'Activity', icon: 'activity' },
+  { id: 'sharing', label: 'Sharing', icon: 'shield' },
+] as const;
+const views = [
+  ...tabs.map(({ id }) => id),
+  'records',
+  'billing',
+  'medications',
+  'preferences',
+  'documents',
+  'family',
+  'notifications',
+  'history',
+  'timeline',
+] as const;
+type View = (typeof views)[number];
+const viewLabels: Record<View, string> = {
+  summary: 'Summary',
+  health: 'Health',
+  visits: 'Care',
+  activity: 'Activity',
+  sharing: 'Sharing',
+  records: 'Reports',
+  billing: 'Bills',
+  medications: 'Medications',
+  preferences: 'Contact preferences',
+  documents: 'Documents',
+  family: 'Family profiles',
+  notifications: 'Notifications',
+  history: 'Health history',
+  timeline: 'Timeline',
+};
 
 @Component({
   imports: [
     DatePipe,
     DischargeDocument,
     NgIcon,
+    NgTemplateOutlet,
     PatientSharing,
     ContactPreferences,
     PatientDocumentLibrary,
     FamilyAccess,
     HealthHistory,
     PatientNotifications,
+    PatientTimeline,
+    PatientWellness,
+    LivePassCamera,
     ReactiveFormsModule,
     Rupees,
     RouterLink,
     StatusTone,
   ],
   templateUrl: './portal.html',
+  styleUrl: './portal.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class Portal {
   private readonly api = inject(Api);
-  private readonly careViews = viewChild<ElementRef<HTMLElement>>('careViews');
+  private readonly router = inject(Router);
+  private readonly route = inject(ActivatedRoute);
+  private readonly params = toSignal(this.route.queryParamMap, {
+    initialValue: this.route.snapshot.queryParamMap,
+  });
+  private readonly heading = viewChild<ElementRef<HTMLElement>>('portalHeading');
   protected readonly store = inject(SessionStore);
   protected readonly today = dayInIndia();
   protected readonly latest = shiftDay(this.today, 90);
-  protected readonly active = signal<
-    | 'visits'
-    | 'records'
-    | 'billing'
-    | 'sharing'
-    | 'medications'
-    | 'preferences'
-    | 'documents'
-    | 'family'
-    | 'notifications'
-    | 'health'
-  >('visits');
-  protected readonly showAppointmentSummary = computed(
-    () => !['family', 'notifications', 'health'].includes(this.active()),
+  protected readonly tabs = tabs;
+  protected readonly viewLabels = viewLabels;
+  protected readonly active = toSignal(
+    this.route.queryParamMap.pipe(
+      map((params): View => {
+        const view = params.get('view') as View | null;
+        return view && views.includes(view) ? view : 'summary';
+      }),
+    ),
+    { initialValue: 'summary' as View },
+  );
+  protected readonly metric = computed(() => {
+    const value = this.params().get('metric');
+    return this.active() === 'health' && isMetric(value) ? value : undefined;
+  });
+  protected readonly tab = computed(() => {
+    const view = this.active();
+    if (['records', 'documents', 'medications', 'history', 'timeline'].includes(view))
+      return 'health';
+    if (view === 'billing') return 'visits';
+    if (view === 'family' || view === 'preferences') return 'sharing';
+    if (view === 'notifications') return 'summary';
+    return view;
+  });
+  protected readonly offline = toSignal(
+    merge(fromEvent(window, 'offline'), fromEvent(window, 'online')).pipe(
+      map(() => !navigator.onLine),
+    ),
+    { initialValue: !navigator.onLine },
+  );
+  protected readonly updateReady = toSignal(
+    inject(SwUpdate).versionUpdates.pipe(
+      filter((event) => event.type === 'VERSION_READY'),
+      map(() => true),
+    ),
+    { initialValue: false },
   );
   protected readonly invoiceStatus = invoiceStatus;
   protected readonly report = signal<LabOrder | undefined>(undefined);
@@ -82,10 +163,24 @@ export class Portal {
   protected readonly pass = signal('');
   protected readonly qr = signal('');
   protected readonly booking = signal(false);
+  protected readonly editing = signal<Appointment | undefined>(undefined);
+  protected readonly cancelling = signal<Appointment | undefined>(undefined);
+  protected readonly billDetail = signal<PortalInvoice | undefined>(undefined);
+  protected readonly checkingIn = signal(false);
+  protected readonly checkInError = signal('');
+  protected readonly checkInBusy = signal(false);
+  protected readonly checkInForm = inject(NonNullableFormBuilder).group({
+    pass: ['', Validators.required],
+    appointmentId: [''],
+  });
   protected readonly paymentBill = signal<PortalInvoice | undefined>(undefined);
   protected readonly paymentReceipt = signal<PortalPaymentReceipt | undefined>(undefined);
   protected readonly paymentBusy = signal(false);
   protected readonly paymentError = signal('');
+  protected readonly paymentOutcome = inject(NonNullableFormBuilder).control<
+    'Success' | PortalPaymentAttempt['outcome']
+  >('Success');
+  protected readonly paymentAttempt = signal<PortalPaymentAttempt | undefined>(undefined);
   private paymentIdentity?: { token: string; facility: string };
   private paymentTrigger?: HTMLButtonElement;
   protected readonly selectedFollowUp = signal<FollowUpDetails | undefined>(undefined);
@@ -112,8 +207,11 @@ export class Portal {
     facility: this.store.facility()?.id ?? '',
     reload: this.reload(),
   }));
-  protected readonly data = facilityQuery(this.scope, ({ token, facility }) =>
-    this.api.portal(token, facility),
+  protected readonly data = facilityQuery(
+    this.scope,
+    ({ token, facility }) => this.api.portal(token, facility),
+    undefined,
+    true,
   );
   private readonly slotParams = computed(() => ({
     ...this.scope(),
@@ -139,12 +237,70 @@ export class Portal {
           )
       : undefined;
   });
+  protected readonly currentVisit = computed(() => {
+    const state = this.data();
+    return state.state === 'ready'
+      ? state.data.appointments.find(
+          ({ appointment }) =>
+            ['Checked in', 'In consultation'].includes(appointment.status) &&
+            appointment.day === this.today,
+        )
+      : undefined;
+  });
+  protected readonly checkInVisits = computed(() => {
+    const state = this.data();
+    return state.state === 'ready'
+      ? state.data.appointments.filter(
+          ({ appointment }) =>
+            appointment.status === 'Booked' &&
+            appointment.day === this.today &&
+            appointment.channel === 'Scheduled',
+        )
+      : [];
+  });
+  protected readonly outstanding = computed(() => {
+    const state = this.data();
+    return state.state === 'ready'
+      ? state.data.invoices.reduce((sum, invoice) => sum + invoice.balanceMinor, 0)
+      : 0;
+  });
 
   protected openNotificationView(target: PatientNotificationTarget) {
-    this.active.set(target);
-    this.careViews()
-      ?.nativeElement.querySelector<HTMLElement>(`[data-care-view="${target}"]`)
-      ?.focus();
+    void this.go(target);
+  }
+
+  protected async go(view: View) {
+    if (view === this.active() && !this.metric()) return;
+    this.message.set('');
+    await this.router.navigate([], {
+      relativeTo: this.route,
+      queryParams: view === 'summary' ? {} : { view },
+    });
+    this.heading()?.nativeElement.focus({ preventScroll: true });
+  }
+
+  protected navigateTab(event: MouseEvent, view: View) {
+    if (event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey)
+      return;
+    event.preventDefault();
+    void this.go(view);
+  }
+
+  protected async openMeasurement(metric: Metric) {
+    await this.router.navigate([], {
+      relativeTo: this.route,
+      queryParams: { view: 'health', metric, from: this.active() },
+    });
+    this.heading()?.nativeElement.focus({ preventScroll: true });
+  }
+
+  protected exitMeasurement() {
+    const origin = this.params().get('from');
+    void this.go(origin === 'summary' || origin === 'activity' ? origin : 'health');
+  }
+
+  protected reloadApp() {
+    window.location.reload();
   }
 
   protected openPayment(
@@ -158,15 +314,15 @@ export class Portal {
     this.paymentBill.set(bill);
     this.paymentReceipt.set(receipt);
     this.paymentError.set('');
+    this.paymentAttempt.set(undefined);
+    this.paymentOutcome.reset();
     dialog.showModal();
   }
 
   protected closePayment(heading: HTMLElement) {
     this.paymentBill.set(undefined);
     this.paymentReceipt.set(undefined);
-    const trigger = this.paymentTrigger?.isConnected
-      ? this.paymentTrigger
-      : this.careViews()?.nativeElement.querySelector<HTMLElement>('[data-care-view="billing"]');
+    const trigger = this.paymentTrigger?.isConnected ? this.paymentTrigger : undefined;
     this.paymentTrigger = undefined;
     (trigger ?? heading).focus();
   }
@@ -177,7 +333,7 @@ export class Portal {
 
   protected async payBill(heading: HTMLElement) {
     const bill = this.paymentBill();
-    if (!bill || this.paymentBusy() || this.paymentReceipt()) return;
+    if (!bill || this.paymentBusy() || this.paymentReceipt() || this.paymentAttempt()) return;
     const { token, facility } = this.scope();
     if (token !== this.paymentIdentity?.token || facility !== this.paymentIdentity?.facility) {
       this.paymentError.set('The active facility or session changed. Reopen the bill.');
@@ -186,6 +342,21 @@ export class Portal {
     this.paymentError.set('');
     this.paymentBusy.set(true);
     try {
+      const outcome = this.paymentOutcome.value;
+      if (outcome !== 'Success') {
+        const attempt = await this.api.simulatePortalPaymentAttempt(
+          token,
+          facility,
+          bill.id,
+          bill.balanceMinor,
+          outcome,
+        );
+        if (this.scope().token === token && this.scope().facility === facility) {
+          this.paymentAttempt.set(attempt);
+          heading.focus();
+        }
+        return;
+      }
       const receipt = await this.api.simulatePortalPayment(
         token,
         facility,
@@ -205,7 +376,7 @@ export class Portal {
 
   protected downloadPaymentReceipt(receipt: PortalPaymentReceipt) {
     const text = [
-      'TrueCare demo payment receipt',
+      'TrueCare simulated payment receipt',
       this.store.facility()?.name ?? '',
       'Payment reference ' + receipt.id,
       'Posting date ' + receipt.day + ' IST',
@@ -213,13 +384,14 @@ export class Portal {
       'Generated in the TrueCare evaluation portal.',
     ].join('\n');
     downloadBlob(
-      `truecare-demo-receipt-${receipt.id}.txt`,
+      `truecare-payment-receipt-${receipt.id}.txt`,
       new Blob([text], { type: 'text/plain' }),
     );
   }
 
   protected open(dialog: HTMLDialogElement, id?: string) {
     this.booking.set(!id);
+    this.editing.set(undefined);
     this.selectedFollowUp.set(undefined);
     this.form.reset();
     this.error.set('');
@@ -228,6 +400,95 @@ export class Portal {
     dialog.showModal();
     if (id)
       void this.requestPass((token, facility) => this.api.issuePortalPass(token, facility, id));
+  }
+
+  protected reschedule(dialog: HTMLDialogElement, visit: PortalAppointment) {
+    this.open(dialog);
+    this.editing.set(visit.appointment);
+    this.form.patchValue({ day: visit.appointment.day, practitionerId: visit.practitioner.id });
+  }
+
+  protected confirmCancellation(dialog: HTMLDialogElement, appointment: Appointment) {
+    this.error.set('');
+    this.cancelling.set(appointment);
+    dialog.showModal();
+  }
+
+  protected async cancelVisit(dialog: HTMLDialogElement) {
+    const appointment = this.cancelling();
+    if (!appointment || this.busy()) return;
+    const { token, facility } = this.scope();
+    this.busy.set(true);
+    this.error.set('');
+    try {
+      await this.api.changePortalVisit(token, facility, 'cancel', appointment);
+      dialog.close();
+      this.message.set('Appointment cancelled.');
+      this.heading()?.nativeElement.focus();
+    } catch (error) {
+      this.error.set(errorMessage(error));
+    } finally {
+      this.busy.set(false);
+    }
+  }
+
+  protected openCheckIn(dialog: HTMLDialogElement) {
+    this.checkInError.set('');
+    this.checkInForm.reset({ appointmentId: this.checkInVisits()[0]?.appointment.id ?? '' });
+    this.checkingIn.set(true);
+    dialog.showModal();
+  }
+
+  protected async scanCheckIn(event: Event) {
+    const input = event.target as HTMLInputElement;
+    const file = input.files?.[0];
+    input.value = '';
+    if (!file) return;
+    this.checkInError.set('');
+    try {
+      const pass = await readAppointmentPass(file, true);
+      if (this.checkingIn()) this.checkInForm.controls.pass.setValue(pass);
+    } catch {
+      if (this.checkingIn())
+        this.checkInError.set('This image does not contain a readable TrueCare check-in code.');
+    }
+  }
+
+  protected async checkIn(dialog: HTMLDialogElement) {
+    if (this.checkInBusy() || this.checkInForm.invalid) return;
+    const { token, facility } = this.scope();
+    const { pass, appointmentId } = this.checkInForm.getRawValue();
+    this.checkInBusy.set(true);
+    this.checkInError.set('');
+    try {
+      await this.api.checkInFromPortal(token, facility, pass, appointmentId);
+      dialog.close();
+      await this.go('visits');
+      this.message.set('You’re checked in. Follow your queue token below.');
+    } catch (error) {
+      this.checkInError.set(errorMessage(error));
+    } finally {
+      this.checkInBusy.set(false);
+    }
+  }
+
+  protected downloadInvoice(bill: PortalInvoice) {
+    const amount = (minor: number) =>
+      'INR ' +
+      (minor / 100).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    const text = [
+      'TrueCare invoice',
+      this.store.facility()?.name ?? '',
+      bill.id,
+      bill.day,
+      ...bill.lines.map(
+        (line) =>
+          `${line.description} × ${line.quantity}   ${amount(line.unitMinor * line.quantity)}`,
+      ),
+      'Total ' + amount(bill.totalMinor),
+      'Balance ' + amount(bill.balanceMinor),
+    ].join('\n');
+    downloadBlob('truecare-invoice-' + bill.id + '.txt', new Blob([text], { type: 'text/plain' }));
   }
 
   protected openFollowUp(dialog: HTMLDialogElement, request: FollowUpDetails) {
@@ -252,7 +513,14 @@ export class Portal {
       return;
     }
     const request = this.selectedFollowUp();
-    if (request) {
+    const editing = this.editing();
+    if (editing) {
+      await this.requestPass(
+        (token, facility) =>
+          this.api.changePortalVisit(token, facility, 'reschedule', editing, fields),
+        'Appointment rescheduled.',
+      );
+    } else if (request) {
       await this.requestPass(
         (token, facility) =>
           this.api.bookFollowUp(token, facility, request, { day: fields.day, time: fields.time }),

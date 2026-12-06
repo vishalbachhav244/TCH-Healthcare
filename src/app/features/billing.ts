@@ -7,7 +7,12 @@ import {
   viewChild,
   type ElementRef,
 } from '@angular/core';
-import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
+import {
+  FormControl,
+  NonNullableFormBuilder,
+  ReactiveFormsModule,
+  Validators,
+} from '@angular/forms';
 import { NgIcon } from '@ng-icons/core';
 import { Api, errorMessage } from '../core/api';
 import { facilityQuery } from '../core/query';
@@ -30,6 +35,7 @@ export class Billing {
     undefined,
   );
   protected readonly selected = signal<InvoiceRow | undefined>(undefined);
+  protected readonly settlementAmount = new FormControl<number | null>(null, Validators.required);
   protected readonly day = signal(dayInIndia());
   protected readonly mode = signal<'invoices' | 'inpatient'>('invoices');
   protected readonly inpatientAllowed = computed(
@@ -91,6 +97,7 @@ export class Billing {
   protected openPayment(row: InvoiceRow, dialog: HTMLDialogElement) {
     this.error.set('');
     this.selected.set(row);
+    this.settlementAmount.reset(row.balanceMinor / 100);
     dialog.showModal();
   }
 
@@ -104,14 +111,24 @@ export class Billing {
 
   protected settle(dialog: HTMLDialogElement) {
     const selected = this.selected();
-    if (selected)
-      return this.save(
-        'billing/payments',
-        { invoiceId: selected.invoice.id },
-        'Local settlement recorded.',
-        dialog,
-      );
-    return undefined;
+    const amount = this.settlementAmount.value;
+    const minor = Math.round((amount ?? 0) * 100);
+    if (
+      !selected ||
+      !amount ||
+      Math.abs(amount * 100 - minor) > 1e-6 ||
+      minor < 1 ||
+      minor > selected.balanceMinor
+    ) {
+      this.error.set('Enter a payment amount up to the outstanding balance.');
+      return undefined;
+    }
+    return this.save(
+      'billing/payments',
+      { invoiceId: selected.invoice.id, amountMinor: String(minor) },
+      'Local settlement recorded.',
+      dialog,
+    );
   }
 
   private async save(

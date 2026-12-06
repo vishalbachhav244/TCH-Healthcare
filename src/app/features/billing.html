@@ -186,6 +186,17 @@
       <p class="subtle">
         This records a local settlement entry. Electronic payment processing is unavailable.
       </p>
+      <label
+        >Settlement amount (₹)
+        <input
+          type="number"
+          inputmode="decimal"
+          min="0.01"
+          step="0.01"
+          [max]="row.balanceMinor / 100"
+          [formControl]="settlementAmount"
+        />
+      </label>
       @if (error()) {
         <p class="field-error" role="alert">{{ error() }}</p>
       }

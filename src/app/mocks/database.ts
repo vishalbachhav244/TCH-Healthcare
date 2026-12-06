@@ -1,5 +1,7 @@
 import Dexie, { type EntityTable } from 'dexie';
 import type { HealthHistoryRecord } from '../domain/health-history';
+import type { WellnessRecord } from './wellness';
+import type { PortalPaymentAttempt } from '../domain/portal';
 import type {
   PatientNotificationPreferenceRecord,
   PatientNotificationReceipt,
@@ -149,6 +151,8 @@ export const db = new Dexie('truecare-evaluation-v1') as Dexie & {
   metadata: EntityTable<{ key: string; value: string }, 'key'>;
   events: EntityTable<DomainEvent & { id: string }, 'id'>;
   healthHistory: EntityTable<HealthHistoryRecord, 'id'>;
+  wellness: EntityTable<WellnessRecord, 'id'>;
+  portalPaymentAttempts: EntityTable<PortalPaymentAttempt & { invoiceId: string }, 'id'>;
   patientNotificationReceipts: Dexie.Table<PatientNotificationReceipt, [string, string, string]>;
   patientNotificationPreferences: Dexie.Table<
     PatientNotificationPreferenceRecord,
@@ -703,6 +707,9 @@ db.version(35)
       .table<HealthHistoryRecord, string>('healthHistory')
       .bulkAdd(initialHealthHistory(encounters));
   });
+
+db.version(36).stores({ wellness: 'id' });
+db.version(37).stores({ portalPaymentAttempts: 'id, invoiceId' });
 
 export function initialize() {
   return (initialization ??= db

@@ -1,5 +1,5 @@
 import type { HttpRequest } from '@angular/common/http';
-import type { Facility } from '../domain/operations';
+import { isConsultationInvoice, type Facility } from '../domain/operations';
 import { notifyFacility, notifySessionChanges } from '../core/events';
 import {
   changeAccountPassword,
@@ -44,6 +44,8 @@ import { listLaboratory } from './laboratory';
 import { consultationImaging, imagingWorklist } from './radiology';
 import { bloodBankView } from './blood-bank';
 import { portal } from './portal';
+import { changeWellness, wellness } from './wellness';
+import { timeline } from './timeline';
 import { directory, kioskCheckIn, kioskLocation, publicAvailability } from './public-care';
 import { registerPatient } from './registration';
 import { invitationCommand, listInvitations } from './invitations';
@@ -113,6 +115,22 @@ export async function handle(request: HttpRequest<unknown>): Promise<unknown> {
   if (path === 'session' && request.method === 'GET') return session;
   const facilityId = request.headers.get('X-Facility-Id');
   const params = url.searchParams;
+  if (request.method === 'GET' && path === 'portal/timeline')
+    return timeline(session.token, facilityId ?? '');
+  if (request.method === 'GET' && path === 'clinical/timeline') {
+    const encounterId = params.get('encounterId');
+    if (!encounterId) throw new ApiError(422, 'Select an encounter.');
+    return timeline(session.token, facilityId ?? '', encounterId);
+  }
+  if (path === 'portal/wellness') {
+    if (request.method === 'GET') return wellness(session.token, facilityId ?? '');
+    if (request.method === 'PATCH') {
+      const { id } = await changeWellness(session.token, facilityId ?? '', request.body);
+      if (facilityId) notifyFacility({ facilityId, type: 'PatientWellnessUpdated' });
+      return { id };
+    }
+    throw new ApiError(405, 'The wellness operation is unavailable.');
+  }
   if (path === 'portal/health-history' && request.method === 'GET')
     return patientHealthHistory(session.token, facilityId ?? '');
   if (path === 'clinical/health-history') {
@@ -774,7 +792,7 @@ export async function handle(request: HttpRequest<unknown>): Promise<unknown> {
         .anyOf(encounters.map((row) => row.id))
         .toArray();
       const invoiced = new Set(
-        invoices.filter((invoice) => !invoice.prescriptionId).map((invoice) => invoice.encounterId),
+        invoices.filter(isConsultationInvoice).map((invoice) => invoice.encounterId),
       );
       const pending = encounters.filter((row) => !invoiced.has(row.id));
       const patients = await db.patients.bulkGet(pending.map((row) => row.patientId));

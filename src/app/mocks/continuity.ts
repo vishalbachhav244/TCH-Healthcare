@@ -47,7 +47,7 @@ function clinicianSummary(clinician: Practitioner) {
   return { id: clinician.id, name: clinician.name, specialty: clinician.specialty };
 }
 
-async function signedHistory(
+export async function signedHistory(
   facility: Facility,
   patientId: string,
   limit: number,

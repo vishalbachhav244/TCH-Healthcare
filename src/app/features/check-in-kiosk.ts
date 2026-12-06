@@ -46,6 +46,7 @@ export class CheckInKiosk {
   protected readonly scanning = signal(false);
   protected readonly error = signal('');
   protected readonly receipt = signal<KioskReceipt | undefined>(undefined);
+  protected readonly facilityQr = signal('');
   private readonly request = computed(() => ({ facility: this.facility(), reload: this.reload() }));
   protected readonly site = refreshingQuery(
     this.request,
@@ -130,6 +131,19 @@ export class CheckInKiosk {
   protected finish() {
     this.clear();
     afterNextRender(() => this.passField()?.nativeElement.focus(), { injector: this.injector });
+  }
+
+  protected async showFacilityCode(dialog: HTMLDialogElement) {
+    const facility = this.facility();
+    this.facilityQr.set('');
+    dialog.showModal();
+    try {
+      const { toDataURL } = await import('qrcode');
+      const qr = await toDataURL('truecare-facility:' + facility, { width: 192, margin: 2 });
+      if (this.facility() === facility && dialog.open) this.facilityQr.set(qr);
+    } catch {
+      // The same facility code remains available as text.
+    }
   }
 
   private clear() {
