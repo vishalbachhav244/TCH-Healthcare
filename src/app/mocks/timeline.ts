@@ -99,8 +99,8 @@ export async function timeline(
         at: row.dispensedAt ?? row.signedAt,
         category: 'Medications',
         title: row.medication,
-        detail: row.dispensedAt
-          ? `Dispensed quantity ${row.quantity}`
+        detail: row.dispensedQuantity
+          ? `Dispensed ${row.dispensedQuantity} of ${row.quantity} units`
           : `Prescribed quantity ${row.quantity}`,
         source: 'Signed clinical record',
       }),

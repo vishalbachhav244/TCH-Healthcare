@@ -10,33 +10,40 @@
   line-height: 1.42;
   color: var(--ink);
   background: var(--background);
-  --ink: #202126;
-  --muted: #565968;
-  --line: #dddfe8;
-  --background: #f3f4fa;
+  --ink: #141927;
+  --muted: #51596d;
+  --line: #d9deea;
+  --background: #f0f2f8;
   --surface: #fff;
-  --teal: #2958c0;
-  --teal-hover: #213f92;
+  --teal: #334aa4;
+  --teal-hover: #223579;
   --patient-on-accent: #fff;
-  --patient-accent-subtle: #e8eefc;
-  --patient-control: #ecedf5;
-  --patient-dock: #fcfcff;
-  --patient-shadow: #1b255524;
-  --patient-pink: #9e3156;
-  --patient-pink-tint: #faeaf0;
-  --patient-violet: #6041a3;
-  --patient-violet-tint: #eeeafb;
-  --patient-amber: #8a520d;
-  --patient-amber-tint: #fbefde;
-  --patient-indigo: #494e9a;
-  --patient-indigo-tint: #ebeefd;
+  --patient-accent-subtle: #e9edff;
+  --patient-control: #edf0f8;
+  --patient-dock: #fdfdff;
+  --patient-shadow: #252f512b;
+  --patient-edge: #dce1ee;
+  --patient-elevation: 0 1px 2px #1829500a, 0 7px 22px #25386509;
+  --patient-feature: #202d54;
+  --patient-feature-ink: #f8faff;
+  --patient-feature-muted: #d8e1fc;
+  --patient-feature-tile: #394873;
+  --patient-overlay: #14192774;
+  --patient-pink: #963353;
+  --patient-pink-tint: #fcebf2;
+  --patient-violet: #6342a0;
+  --patient-violet-tint: #f1ebff;
+  --patient-amber: #794411;
+  --patient-amber-tint: #fff0db;
+  --patient-indigo: #454e94;
+  --patient-indigo-tint: #eaedff;
 }
 .portal-shell .sidebar {
   display: none;
 }
 .portal-shell .page {
-  max-width: 1040px;
-  padding-block-start: 0.65rem;
+  max-width: 1120px;
+  padding-block-start: 0.75rem;
   padding-inline: max(
     clamp(14px, 4vw, 29px),
     env(safe-area-inset-left),
@@ -45,8 +52,8 @@
 }
 .portal-shell .topbar {
   margin-inline: auto;
-  max-width: 1040px;
-  min-height: calc(57px + env(safe-area-inset-top));
+  max-width: 1120px;
+  min-height: calc(60px + env(safe-area-inset-top));
   height: auto;
   padding-block: max(7px, env(safe-area-inset-top)) 7px;
   padding-inline: max(
@@ -67,16 +74,26 @@
   letter-spacing: -0.035em;
 }
 .portal-shell .panel {
-  border-radius: 1.45rem;
+  border-color: var(--patient-edge);
+  border-radius: 1.65rem;
+  box-shadow: var(--patient-elevation);
 }
 .portal-shell .portal-list h2 {
-  font-size: 1.22rem;
+  font-size: 1.4rem;
 }
 .portal-shell .portal-list p {
   font-size: 0.98rem;
 }
 .portal-shell :is(.button, .text-button, .icon-button, .initials) {
   min-block-size: 44px;
+}
+.portal-shell .icon-button {
+  min-inline-size: 44px;
+  color: var(--muted);
+}
+.portal-shell .icon-button:hover:not(:disabled) {
+  color: var(--ink);
+  background: var(--patient-control);
 }
 .portal-shell .initials {
   min-inline-size: 44px;
@@ -103,6 +120,9 @@
 .portal-shell .button.secondary:hover:not(:disabled) {
   background: var(--patient-control);
   border-color: transparent;
+}
+.portal-shell .text-button:hover:not(:disabled) {
+  background: var(--patient-control);
 }
 .portal-shell :is(input, select, textarea, dialog, .dialog-head) {
   color: var(--ink);
@@ -148,10 +168,17 @@
   outline-color: var(--teal);
 }
 .portal-shell dialog {
-  border-radius: 1.6rem;
+  border-radius: 1.85rem;
+}
+.portal-shell dialog::backdrop {
+  background: var(--patient-overlay);
 }
 .portal-shell .dialog-head {
   border-color: var(--line);
+}
+.portal-shell .dialog-head h2 {
+  font-size: 1.3rem;
+  font-weight: 730;
 }
 @media (max-width: 600px) {
   .portal-shell dialog {
@@ -167,12 +194,12 @@
   }
   @media (prefers-reduced-motion: no-preference) {
     .portal-shell dialog[open] {
-      animation: patient-sheet-in 180ms ease-out;
+      animation: patient-sheet-in 270ms var(--motion-ease);
     }
     @keyframes patient-sheet-in {
       from {
-        opacity: 0.45;
-        transform: translateY(14px);
+        opacity: 0.55;
+        transform: translateY(22px);
       }
       to {
         opacity: 1;
@@ -184,25 +211,32 @@
 @media (prefers-color-scheme: dark) {
   .portal-shell {
     color-scheme: dark;
-    --ink: #f5f5fa;
-    --muted: #b9bac8;
-    --line: #393943;
-    --background: #101014;
-    --surface: #1e1e25;
-    --teal: #a7c2ff;
-    --teal-hover: #d1dfff;
-    --patient-on-accent: #18213b;
-    --patient-accent-subtle: #293650;
-    --patient-control: #2a2a35;
-    --patient-dock: #25252d;
-    --patient-shadow: #0007;
-    --patient-pink: #f4a9c0;
-    --patient-pink-tint: #492d3e;
-    --patient-violet: #d0b7ff;
-    --patient-violet-tint: #3f3154;
-    --patient-amber: #ffcb8e;
-    --patient-amber-tint: #483528;
-    --patient-indigo: #bbbffc;
-    --patient-indigo-tint: #343650;
+    --ink: #f6f7fb;
+    --muted: #c0c5d4;
+    --line: #383e4a;
+    --background: #0b0d13;
+    --surface: #181c26;
+    --teal: #b2c4ff;
+    --teal-hover: #d5e0ff;
+    --patient-on-accent: #172141;
+    --patient-accent-subtle: #2c3659;
+    --patient-control: #262b39;
+    --patient-dock: #1d212c;
+    --patient-shadow: #0009;
+    --patient-edge: #343b4c;
+    --patient-elevation: 0 3px 15px #0003;
+    --patient-feature: #29385f;
+    --patient-feature-ink: #f8faff;
+    --patient-feature-muted: #dde6ff;
+    --patient-feature-tile: #43527c;
+    --patient-overlay: #020408b3;
+    --patient-pink: #ffc1d5;
+    --patient-pink-tint: #352331;
+    --patient-violet: #dcc7ff;
+    --patient-violet-tint: #332742;
+    --patient-amber: #ffd8a6;
+    --patient-amber-tint: #382b21;
+    --patient-indigo: #ced6ff;
+    --patient-indigo-tint: #282e49;
   }
 }

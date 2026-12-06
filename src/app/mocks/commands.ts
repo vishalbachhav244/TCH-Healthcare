@@ -25,6 +25,7 @@ import { requestImaging, updateImaging } from './radiology';
 import { updateBloodRequest, wardBloodCommand } from './blood-bank';
 import { pharmacyCommand } from './pharmacy';
 import { stockCommand } from './pharmacy-stock';
+import { saveOutpatientChart } from './outpatient-chart';
 import { invoiceBalances, settleInvoiceBalance } from './invoice-balances';
 import { closeCollections, decideRefund } from './finance';
 import { claimCommand, recordCoverage } from './insurance';
@@ -91,6 +92,7 @@ export async function command(
       db.appointments,
       db.tickets,
       db.encounters,
+      db.outpatientCharts,
       db.invoices,
       db.payments,
       db.portalPaymentAttempts,
@@ -392,6 +394,13 @@ export async function command(
             await db.tickets.update(ticket.id, { status: 'Waiting' });
             changed = event(facility, 'QueueTicketTransferred', ticket.id);
           }
+          break;
+        }
+        case 'clinical/chart': {
+          const facility = scope(session, facilityRecord, 'D13', 'clinical');
+          const encounterId = field(payload, 'encounterId');
+          await saveOutpatientChart(facility, session, encounterId, payload);
+          changed = event(facility, 'OutpatientChartSaved', encounterId);
           break;
         }
         case 'clinical/start':

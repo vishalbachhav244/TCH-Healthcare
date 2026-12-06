@@ -17,6 +17,7 @@ import { db, initialize } from './database';
 import { appointments, checkedDay, dashboard, invoiceRows, queueDisplay } from './queries';
 import { platformData, updatePlatform } from './platform';
 import { board } from './inpatient';
+import { outpatientChart } from './outpatient-chart';
 import { admissionDischargeDocument } from './discharge';
 import { inpatientBillingDetail, inpatientBillingRows } from './inpatient-billing';
 import { financeData } from './finance';
@@ -40,7 +41,7 @@ import {
 import { delegatedAccess, familyAccess, familyCare, familyDocument } from './family-access';
 import { familyLinkCommand } from './family-link';
 import { notificationPreferences, patientNotifications } from './patient-notifications';
-import { listLaboratory } from './laboratory';
+import { consultationLaboratory, listLaboratory } from './laboratory';
 import { consultationImaging, imagingWorklist } from './radiology';
 import { bloodBankView } from './blood-bank';
 import { portal } from './portal';
@@ -433,6 +434,18 @@ export async function handle(request: HttpRequest<unknown>): Promise<unknown> {
       );
     case 'clinical/patient-context':
       return clinicalContinuity(
+        scope(session, facilityRecord, 'D13', 'clinical'),
+        session,
+        params.get('encounterId') ?? '',
+      );
+    case 'clinical/chart':
+      return outpatientChart(
+        scope(session, facilityRecord, 'D13', 'clinical'),
+        session,
+        params.get('encounterId') ?? '',
+      );
+    case 'clinical/lab-orders':
+      return consultationLaboratory(
         scope(session, facilityRecord, 'D13', 'clinical'),
         session,
         params.get('encounterId') ?? '',

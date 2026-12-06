@@ -1,11 +1,7 @@
 import { DatePipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
-import {
-  FormControl,
-  NonNullableFormBuilder,
-  ReactiveFormsModule,
-  Validators,
-} from '@angular/forms';
+import { toSignal } from '@angular/core/rxjs-interop';
+import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { NgIcon } from '@ng-icons/core';
 import { Api, errorMessage } from '../core/api';
 import { facilityQuery } from '../core/query';
@@ -15,6 +11,7 @@ import { dayInIndia } from '../domain/operations';
 import {
   medicationReturnReasons,
   products,
+  quantityDispensed,
   stockBatchPattern,
   stockMovementKinds,
   stockReferencePattern,
@@ -61,10 +58,21 @@ export class Pharmacy {
     reference: ['', [Validators.required, Validators.pattern(stockReferencePattern)]],
     supplierReason: this.forms.control<SupplierReturn['reason'] | ''>(''),
     returnReason: this.forms.control<MedicationReturn['reason'] | ''>(''),
+    dispensingId: [''],
   });
-  protected readonly lot = new FormControl('', {
-    nonNullable: true,
-    validators: [Validators.required],
+  protected readonly dispensing = this.forms.group({
+    lotId: ['', Validators.required],
+    quantity: [1, [Validators.required, Validators.min(1)]],
+  });
+  protected readonly dispensedQuantity = quantityDispensed;
+  private readonly lotId = toSignal(this.dispensing.controls.lotId.valueChanges, {
+    initialValue: '',
+  });
+  protected readonly dispensingQuantity = toSignal(this.dispensing.controls.quantity.valueChanges, {
+    initialValue: 1,
+  });
+  private readonly returnFillId = toSignal(this.stockForm.controls.dispensingId.valueChanges, {
+    initialValue: '',
   });
   protected readonly notice = signal('');
   protected readonly failure = signal('');
@@ -86,7 +94,10 @@ export class Pharmacy {
     return data.state === 'ready' ? data.data.prescriptions : [];
   });
   protected readonly pending = computed(
-    () => this.rows().filter(({ prescription }) => prescription.status === 'Signed').length,
+    () =>
+      this.rows().filter(
+        ({ prescription }) => quantityDispensed(prescription) < prescription.quantity,
+      ).length,
   );
   protected readonly expired = computed(
     () => this.lots().filter((lot) => lot.expiresOn < this.today).length,
@@ -141,15 +152,21 @@ export class Pharmacy {
   protected readonly maxQuantity = computed(() => {
     const edit = this.stockEditor();
     if (edit?.kind === 'patient return') {
-      const row =
-        this.rows().find((item) => item.prescription.id === edit.row.prescription.id) ?? edit.row;
-      return row.prescription.quantity - row.returnedQuantity;
+      const fill = this.returnFills().find((item) => item.id === this.returnFillId());
+      return fill ? fill.quantity - fill.returnedQuantity : 0;
     }
     if (edit?.kind === 'supplier return') {
       const lot = this.lots().find((item) => item.id === edit.lot.id) ?? edit.lot;
       return Math.min(lot.onHand, 10_000);
     }
     return 10_000;
+  });
+  protected readonly returnFills = computed(() => {
+    const edit = this.stockEditor();
+    if (edit?.kind !== 'patient return') return [];
+    const row =
+      this.rows().find((item) => item.prescription.id === edit.row.prescription.id) ?? edit.row;
+    return row.fills.filter((fill) => fill.returnedQuantity < fill.quantity);
   });
   protected readonly stockTitle = computed(() => {
     switch (this.stockEditor()?.kind) {
@@ -166,11 +183,18 @@ export class Pharmacy {
     return request
       ? this.lots().filter(
           (lot) =>
-            lot.productId === request.productId &&
-            lot.expiresOn >= this.today &&
-            lot.onHand >= request.quantity,
+            lot.productId === request.productId && lot.expiresOn >= this.today && lot.onHand > 0,
         )
       : [];
+  });
+  protected readonly maxDispense = computed(() => {
+    const request = this.selected()?.prescription;
+    const lot = this.eligibleLots().find((item) => item.id === this.lotId());
+    return request && lot ? Math.min(request.quantity - quantityDispensed(request), lot.onHand) : 0;
+  });
+  protected readonly validDispense = computed(() => {
+    const quantity = this.dispensingQuantity();
+    return Number.isInteger(quantity) && quantity >= 1 && quantity <= this.maxDispense();
   });
 
   protected product(id: string) {
@@ -197,33 +221,57 @@ export class Pharmacy {
 
   protected open(row: DispensingRow, dialog: HTMLDialogElement) {
     this.selected.set(row);
-    this.lot.setValue('');
+    this.dispensing.reset({
+      quantity: row.prescription.quantity - quantityDispensed(row.prescription),
+    });
     this.failure.set('');
     dialog.showModal();
   }
 
   protected async dispense(dialog: HTMLDialogElement) {
     const selected = this.selected();
-    if (!selected || this.lot.invalid || this.saving()) return;
+    if (!selected || this.saving()) return;
+    const { lotId, quantity } = this.dispensing.getRawValue();
+    if (!lotId || !this.validDispense()) {
+      this.failure.set('Choose a stock lot and enter a quantity within the displayed limit.');
+      return;
+    }
     await this.save(
       dialog,
       (token, facility) =>
-        this.api.dispenseMedication(token, facility, selected.prescription.id, this.lot.value),
+        this.api.dispenseMedication(token, facility, {
+          prescriptionId: selected.prescription.id,
+          lotId,
+          quantity,
+          expectedDispensedQuantity: quantityDispensed(selected.prescription),
+        }),
       'Medication dispensed and charge posted.',
     );
   }
 
   protected openStock(dialog: HTMLDialogElement, editor: StockEditor) {
     this.stockEditor.set(editor);
-    this.stockForm.reset({ expiresOn: this.today });
+    const fills = this.returnFills();
+    this.stockForm.reset({
+      expiresOn: this.today,
+      dispensingId: fills.length === 1 ? fills[0].id : '',
+    });
     this.failure.set('');
     dialog.showModal();
   }
 
   protected async recordStock(dialog: HTMLDialogElement) {
     const action = this.stockEditor();
-    const { productId, batch, expiresOn, quantity, reference, supplierReason, returnReason } =
-      this.stockForm.getRawValue();
+    const {
+      productId,
+      batch,
+      expiresOn,
+      quantity,
+      reference,
+      supplierReason,
+      returnReason,
+      dispensingId,
+    } = this.stockForm.getRawValue();
     if (!action || this.saving()) return;
     if (
       !stockReferencePattern.test(reference.trim()) ||
@@ -274,6 +322,7 @@ export class Pharmacy {
         (token, facility) =>
           this.api.returnMedication(token, facility, {
             prescriptionId: action.row.prescription.id,
+            dispensingId,
             quantity,
             reference,
             reason: returnReason,

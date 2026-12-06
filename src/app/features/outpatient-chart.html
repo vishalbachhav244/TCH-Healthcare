@@ -1,0 +1,92 @@
+<details class="clinical-orders">
+  <summary>Visit chart</summary>
+  @let state = data();
+  @if (notice()) {
+    <p role="status">{{ notice() }}</p>
+  }
+  @if (state.state === 'loading') {
+    <p role="status">Loading visit chart…</p>
+  } @else if (state.state === 'error') {
+    <p class="field-error" role="alert">{{ state.message }}</p>
+    <button type="button" class="text-button" (click)="retry()">Retry chart</button>
+  } @else {
+    @if (state.data.editable && writable()) {
+      <button
+        #toggleChart
+        type="button"
+        class="text-button"
+        [attr.aria-expanded]="editing()"
+        [attr.aria-disabled]="busy()"
+        aria-controls="visit-chart-editor"
+        (click)="toggleEditor(state.data.chart)"
+      >
+        {{ editing() ? 'Cancel chart edits' : 'Edit chart' }}
+      </button>
+      <div id="visit-chart-editor" [hidden]="!editing()">
+        @if (editing()) {
+          <form class="fields" [formGroup]="form" (ngSubmit)="save(toggleChart)">
+            <fieldset class="fields" formGroupName="notes">
+              <legend>Visit notes</legend>
+              @for (field of noteFields; track field.key) {
+                <label [for]="field.key">{{ field.label }}</label>
+                <textarea
+                  [id]="field.key"
+                  rows="2"
+                  [maxlength]="field.max"
+                  [formControlName]="field.key"
+                ></textarea>
+              }
+            </fieldset>
+            <fieldset class="fields" formGroupName="vitals">
+              <legend>Recorded observations</legend>
+              @for (field of vitalFields; track field.key) {
+                <label [for]="field.key">{{ field.label }} ({{ field.unit }})</label>
+                <input
+                  [id]="field.key"
+                  type="number"
+                  [min]="field.min"
+                  [max]="field.max"
+                  [step]="field.step"
+                  [formControlName]="field.key"
+                />
+              }
+            </fieldset>
+            @if (error()) {
+              <p class="field-error" role="alert">{{ error() }}</p>
+            }
+            <button type="submit" class="button secondary" [disabled]="busy() || form.invalid">
+              Save chart draft
+            </button>
+          </form>
+        }
+      </div>
+    } @else if (!state.data.editable) {
+      <p class="subtle">Chart locked after consultation signature.</p>
+    }
+    @if (!editing()) {
+      @if (state.data.chart; as chart) {
+        <dl class="document-facts">
+          @for (field of noteFields; track field.key) {
+            @if (chart.notes[field.key]; as value) {
+              <div>
+                <dt>{{ field.label }}</dt>
+                <dd>{{ value }}</dd>
+              </div>
+            }
+          }
+          @for (field of vitalFields; track field.key) {
+            @if (chart.vitals[field.key]; as value) {
+              <div>
+                <dt>{{ field.label }}</dt>
+                <dd>{{ value }} {{ field.unit }}</dd>
+              </div>
+            }
+          }
+        </dl>
+        <p class="subtle">Saved {{ chart.savedAt | date: 'd MMM y, HH:mm' : '+0530' }} IST</p>
+      } @else {
+        <p class="subtle">No notes or observations recorded for this visit.</p>
+      }
+    }
+  }
+</details>

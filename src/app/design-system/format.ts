@@ -59,6 +59,7 @@ export class StatusTone implements PipeTransform {
         'Prepared',
         'Insurance pending',
         'Partially received',
+        'Partially dispensed',
         'In progress',
         'Ready for release',
         'Dispatched',

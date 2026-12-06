@@ -1102,7 +1102,92 @@ paths:
         '409': { '$ref': '#/components/responses/Error409' }
         '422': { '$ref': '#/components/responses/Error422' }
         '503': { '$ref': '#/components/responses/Error503' }
+  /clinical/chart:
+    get:
+      operationId: getOutpatientChart
+      summary: Read the assigned clinician’s chart and current signature state.
+      parameters:
+        - $ref: '#/components/parameters/Facility'
+        - name: encounterId
+          in: query
+          required: true
+          schema: { type: string }
+      responses:
+        '200':
+          description: Scoped outpatient chart or an empty chart before the first save.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [chart, editable]
+                properties:
+                  chart:
+                    oneOf:
+                      - $ref: '#/components/schemas/OutpatientChart'
+                      - type: 'null'
+                  editable: { type: boolean }
+        '401': { $ref: '#/components/responses/Error401' }
+        '403': { $ref: '#/components/responses/Error403' }
+        '404': { $ref: '#/components/responses/Error404' }
+        '409': { $ref: '#/components/responses/Error409' }
+    post:
+      operationId: saveOutpatientChart
+      summary: Save notes and observations for an open assigned consultation.
+      parameters:
+        - $ref: '#/components/parameters/Facility'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [encounterId, expectedVersion, notes, vitals]
+              properties:
+                encounterId: { type: string }
+                expectedVersion: { type: integer, minimum: 0 }
+                notes: { $ref: '#/components/schemas/OutpatientNotes' }
+                vitals: { $ref: '#/components/schemas/OutpatientObservations' }
+      responses:
+        '201':
+          description: Chart draft saved.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Command' }
+        '401': { $ref: '#/components/responses/Error401' }
+        '403': { $ref: '#/components/responses/Error403' }
+        '404': { $ref: '#/components/responses/Error404' }
+        '409': { $ref: '#/components/responses/Error409' }
+        '422': { $ref: '#/components/responses/Error422' }
   '/clinical/lab-orders':
+    get:
+      operationId: getConsultationLabOrders
+      summary: Read laboratory status and published findings for the assigned consultation.
+      parameters:
+        - $ref: '#/components/parameters/Facility'
+        - name: encounterId
+          in: query
+          required: true
+          schema: { type: string }
+      responses:
+        '200':
+          description: Scope-checked orders. Draft findings stay in the laboratory.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  type: object
+                  required: [id, test, status, changedAt]
+                  properties:
+                    id: { type: string }
+                    test: { type: string }
+                    status: { type: string, enum: [Ordered, Collected, Processing, Entered, Authorised, Published] }
+                    changedAt: { type: integer }
+                    finding: { type: string }
+        '401': { $ref: '#/components/responses/Error401' }
+        '403': { $ref: '#/components/responses/Error403' }
+        '404': { $ref: '#/components/responses/Error404' }
+        '409': { $ref: '#/components/responses/Error409' }
     post:
       operationId: 'orderLabTest'
       summary: 'Order a test from an open assigned encounter.'
@@ -2345,7 +2430,7 @@ paths:
   /pharmacy/dispense:
     post:
       operationId: dispenseSignedPrescription
-      summary: Dispense once from a valid lot and post a separate medicine invoice.
+      summary: Dispense all or part of a signed prescription and invoice the units supplied.
       parameters:
         - $ref: '#/components/parameters/Facility'
       requestBody:
@@ -2359,6 +2444,16 @@ paths:
                   type: string
                 lotId:
                   type: string
+                quantity:
+                  type: integer
+                  minimum: 1
+                  maximum: 30
+                  description: Units from this lot. A legacy request can omit quantity for the full first fill.
+                expectedDispensedQuantity:
+                  type: integer
+                  minimum: 0
+                  maximum: 29
+                  description: Required when specifying a quantity. Rejects stale or replayed commands.
               required:
                 - prescriptionId
                 - lotId
@@ -5118,6 +5213,9 @@ paths:
               properties:
                 prescriptionId:
                   type: string
+                dispensingId:
+                  type: string
+                  description: Original stock movement. Required when a prescription has multiple dispensings.
                 quantity:
                   type: string
                   pattern: ^([1-9][0-9]{0,3}|10000)$
@@ -8435,6 +8533,30 @@ components:
                 type: 'string'
               patientId:
                 type: 'string'
+    OutpatientNotes:
+      type: object
+      required: [chiefConcern, assessment, plan]
+      properties:
+        chiefConcern: { type: string, maxLength: 400 }
+        assessment: { type: string, maxLength: 800 }
+        plan: { type: string, maxLength: 800 }
+    OutpatientObservations:
+      type: object
+      properties:
+        temperature: { type: [number, 'null'], minimum: 25, maximum: 50 }
+        pulse: { type: [integer, 'null'], minimum: 1, maximum: 350 }
+        systolic: { type: [integer, 'null'], minimum: 1, maximum: 350 }
+        diastolic: { type: [integer, 'null'], minimum: 1, maximum: 350 }
+    OutpatientChart:
+      type: object
+      required: [encounterId, facilityId, version, savedAt, notes, vitals]
+      properties:
+        encounterId: { type: string }
+        facilityId: { type: string }
+        version: { type: integer, minimum: 1 }
+        savedAt: { type: integer }
+        notes: { $ref: '#/components/schemas/OutpatientNotes' }
+        vitals: { $ref: '#/components/schemas/OutpatientObservations' }
     TimelineEvent:
       type: object
       required: [id, at, category, title, facility, source]
@@ -8474,6 +8596,10 @@ components:
               practitioner: { '$ref': '#/components/schemas/Practitioner' }
               ticket: { '$ref': '#/components/schemas/Ticket' }
               queuePosition: { type: integer, minimum: 1 }
+              estimatedWaitMinutes:
+                type: integer
+                minimum: 5
+                description: Approximate wait from recent calls for the same clinician at this facility. Omitted when a current estimate is unavailable.
         activeStay:
           type: object
           required: [admittedAt]
@@ -8500,7 +8626,7 @@ components:
           type: 'array'
           items:
             type: 'object'
-            required: ['id', 'day', 'totalMinor', 'balanceMinor', 'creditedMinor', 'reviewMinor', 'lines']
+            required: ['id', 'day', 'totalMinor', 'balanceMinor', 'creditedMinor', 'reviewMinor', 'lines', 'payments']
             properties:
               id:
                 type: 'string'
@@ -8530,6 +8656,16 @@ components:
                 $ref: "#/components/schemas/PortalPaymentReceipt"
               paymentAttempt:
                 $ref: '#/components/schemas/PortalPaymentAttempt'
+              payments:
+                type: array
+                items:
+                  type: object
+                  required: [id, day, amountMinor, source]
+                  properties:
+                    id: { type: string }
+                    day: { type: string, format: date }
+                    amountMinor: { type: integer, minimum: 1 }
+                    source: { type: string, enum: [Cashier, Insurer, Portal simulation] }
     PortalPaymentReceipt:
       type: object
       required: [id, day, amountMinor]
@@ -8740,10 +8876,12 @@ components:
           enum:
             - Draft
             - Signed
+            - Partially dispensed
             - Dispensed
         createdAt: *a3
         signedAt: *a3
         dispensedAt: *a3
+        dispensedQuantity: { type: integer, minimum: 0 }
       required:
         - id
         - facilityId
@@ -8789,6 +8927,17 @@ components:
               prescription:
                 $ref: '#/components/schemas/PharmacyPrescription'
               returnedQuantity: { type: integer, minimum: 0 }
+              fills:
+                type: array
+                items:
+                  type: object
+                  required: [id, batch, quantity, returnedQuantity, at]
+                  properties:
+                    id: { type: string }
+                    batch: { type: string }
+                    quantity: { type: integer, minimum: 1 }
+                    returnedQuantity: { type: integer, minimum: 0 }
+                    at: { type: integer, minimum: 0 }
               patient:
                 type: object
                 properties:
@@ -8802,6 +8951,7 @@ components:
               - prescription
               - patient
               - returnedQuantity
+              - fills
         lots:
           type: array
           items:
@@ -10593,6 +10743,7 @@ components:
         - medication
         - quantity
         - signedAt
+        - dispensedQuantity
         - returnedQuantity
       properties:
         id:
@@ -10606,6 +10757,9 @@ components:
           type: integer
           minimum: 0
         dispensedAt:
+          type: integer
+          minimum: 0
+        dispensedQuantity:
           type: integer
           minimum: 0
         returnedQuantity:

@@ -267,6 +267,7 @@ export type EventType =
   | 'QueueTicketTransferred'
   | 'EncounterStarted'
   | 'EncounterCompleted'
+  | 'OutpatientChartSaved'
   | 'FollowUpRequested'
   | 'FollowUpBooked'
   | 'FollowUpWithdrawn'

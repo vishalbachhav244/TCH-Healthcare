@@ -42,6 +42,11 @@ export interface LabRow {
   patient: Patient;
 }
 
+export type ConsultationLabOrder = Pick<
+  LabOrder,
+  'id' | 'test' | 'status' | 'changedAt' | 'finding'
+>;
+
 export function labFixtures(encounters: Encounter[]) {
   return encounters
     .filter((encounter, i) => encounter.signedAt && i % 2 === 0)

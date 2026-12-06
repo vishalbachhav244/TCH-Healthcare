@@ -97,9 +97,16 @@ test('records a patient simulated payment, updates Finance and downloads the per
     .getByRole('article')
     .filter({ has: page.getByRole('button', { name: 'Simulate payment' }) })
     .first();
+  const invoiceDate = (await row.innerText()).match(/\d{1,2} [A-Z][a-z]{2} \d{4}/)?.[0];
+  expect(invoiceDate).toBeTruthy();
+  await page.emulateMedia({ colorScheme: 'dark' });
+  await page.setViewportSize({ width: 390, height: 844 });
   await row.getByRole('button', { name: 'View invoice' }).click();
   const invoice = page.getByRole('dialog', { name: 'Itemized invoice' });
   await expect(invoice).toContainText('Outstanding');
+  await expect(invoice).toContainText(invoiceDate!);
+  await expect(invoice).toContainText('No payments posted for this invoice.');
+  await checkMobile(page);
   const exportInvoice = page.waitForEvent('download');
   await invoice.getByRole('button', { name: 'Download invoice' }).click();
   expect(await readFile((await (await exportInvoice).path())!, 'utf8')).toContain(
@@ -138,6 +145,14 @@ test('records a patient simulated payment, updates Finance and downloads the per
     .filter({ has: page.getByRole('button', { name: 'View payment receipt' }) });
   await expect(settled).toContainText('Paid');
   await expect(settled.getByRole('button', { name: 'Simulate payment' })).toHaveCount(0);
+  await settled.getByRole('button', { name: 'View invoice' }).click();
+  await expect(invoice).toContainText('Payment history');
+  await expect(invoice).toContainText('Portal simulation');
+  await page.screenshot({
+    path: testInfo.outputPath('invoice-history-dark-390.png'),
+    animations: 'disabled',
+  });
+  await page.keyboard.press('Escape');
   await settled.getByRole('button', { name: 'View payment receipt' }).click();
   const pending = page.waitForEvent('download');
   await receipt.getByRole('button', { name: 'Download receipt' }).click();

@@ -136,7 +136,8 @@ Patients can discover care, enroll and book, view passes and visit status, manag
 
 An assigned clinician can start a visit from the queue, choose an observation, enter health-history items, place lab and imaging orders, sign a prescription and complete the encounter. Signed history, attendance notes and a dated follow-up request connect to the patient and reception views. [Consultation screen](../src/app/features/access-worklist.html)
 
-- [ ] Build a persistent visit chart with patient identity and relevant alerts, structured vitals, draft notes, review of released reports, configurable specialty forms and an explicit referral workflow. Add signed-note addenda with reason, author and original version. Preserve clear assignment and sign-off boundaries.
+- [x] Add a persistent visit chart for the assigned clinician with notes, structured observations, signature lock and published laboratory findings. [Visit chart](../src/app/features/outpatient-chart.html)
+- [ ] Add visit alerts, configurable specialty forms, referrals and signed-note addenda with the reason, author and original version.
 - [ ] Prove that a clinician can open, draft, reload, complete and amend a visit, and that the patient and other departments see only eligible releases. Reject unassigned access, signing with missing required fields, duplicate orders and editing a signed entry in place.
 
 ### D14 Inpatient Physician Workspace
@@ -199,7 +200,8 @@ The ordering clinician can request an imaging study, a technician can schedule a
 
 The dispensing queue uses signed prescriptions and valid stock lots. Direct and purchase-order receipt paths populate the lot ledger. Supplier returns and patient quarantines update stock and eligible payment review or credits.
 
-- [ ] Add medication catalogue administration, partial and multi-lot dispensing, remaining quantities and labels or instructions, expiry and recall handling, quarantine disposition and linked supplier returns. Connect ward prescriptions and show draft, partially fulfilled, complete and cancelled states.
+- [x] Support partial and multi-lot dispensing with remaining quantities and a separate charge tied to each original fill.
+- [ ] Add medication catalogue administration, labels and instructions, recall handling, quarantine disposition, linked supplier returns and ward prescriptions.
 - [ ] Prove partial dispense across lots and expiry rejection. Reconcile lot stock, medication history and only the charges for units dispensed. Verify quarantine prevents stock reuse and a return or retry cannot post the same movement or credit twice.
 
 ### D23 Blood Bank

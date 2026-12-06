@@ -8,7 +8,7 @@
   <h1 #portalHeading tabindex="-1">{{ viewLabels[active()] }}</h1>
   <p class="patient-context">
     @if (active() === 'summary') {
-      {{ today + 'T12:00Z' | date: 'EEEE, d MMMM' : 'UTC' }}
+      <time [attr.datetime]="today">{{ today + 'T12:00Z' | date: 'EEEE, d MMMM' : 'UTC' }}</time>
     } @else {
       {{ store.facility()?.name }}
     }
@@ -28,35 +28,39 @@
 @if (message()) {
   <p class="inline-notice success" role="status">{{ message() }}</p>
 }
-@if (response.state === 'loading') {
-  <p class="panel state-panel" role="status">Loading your care information…</p>
-} @else if (response.state === 'error') {
-  <div class="panel state-panel">
-    <p role="alert">{{ response.message }}</p>
-    <button class="button secondary" type="button" (click)="reload.set(reload() + 1)">Retry</button>
-  </div>
-} @else {
-  @switch (active()) {
-    @case ('summary') {
-      <div class="summary-grid">
-        <div class="summary-main">
-          <ng-container [ngTemplateOutlet]="nextCare" />
-          <section class="quick-actions" aria-label="Care actions">
-            <button type="button" (click)="open(visitDialog)">
-              <span><ng-icon name="calendar" /></span>Book a visit
-            </button>
-            @if (store.facility()?.publicKiosk) {
-              <button type="button" (click)="openCheckIn(checkInDialog)">
-                <span><ng-icon name="scan" /></span>Check in
+<div #portalView class="portal-view">
+  @if (response.state === 'loading') {
+    <p class="panel state-panel" role="status">Loading your care information…</p>
+  } @else if (response.state === 'error') {
+    <div class="panel state-panel">
+      <p role="alert">{{ response.message }}</p>
+      <button class="button secondary" type="button" (click)="reload.set(reload() + 1)">
+        Retry
+      </button>
+    </div>
+  } @else {
+    @switch (active()) {
+      @case ('summary') {
+        <div class="summary-grid">
+          <div class="summary-main">
+            <ng-container [ngTemplateOutlet]="nextCare" />
+            <section class="quick-actions" aria-label="Care actions">
+              <button type="button" (click)="open(visitDialog)">
+                <span><ng-icon name="calendar" /></span>Book a visit
               </button>
-            }
-            <button type="button" (click)="go('records')">
-              <span class="pink"><ng-icon name="flask" /></span>Reports
-            </button>
-            <button type="button" (click)="go('billing')">
-              <span class="amber"><ng-icon name="wallet" /></span>Bills
-            </button>
-          </section>
+              @if (store.facility()?.publicKiosk) {
+                <button type="button" (click)="openCheckIn(checkInDialog)">
+                  <span><ng-icon name="scan" /></span>Check in
+                </button>
+              }
+              <button type="button" (click)="go('records')">
+                <span class="pink"><ng-icon name="flask" /></span>Reports
+              </button>
+              <button type="button" (click)="go('billing')">
+                <span class="amber"><ng-icon name="wallet" /></span>Bills
+              </button>
+            </section>
+          </div>
           <section class="highlight-section" aria-labelledby="highlights-heading">
             <h2 id="highlights-heading">Highlights</h2>
             <div class="highlight-grid">
@@ -95,315 +99,327 @@
               }
             </div>
           </section>
+          <section
+            class="records-section summary-records"
+            aria-labelledby="summary-records-heading"
+          >
+            <h2 id="summary-records-heading">Your records</h2>
+            <ng-container [ngTemplateOutlet]="recordList" />
+          </section>
         </div>
-        <section class="records-section" aria-labelledby="summary-records-heading">
-          <h2 id="summary-records-heading">Your records</h2>
+      }
+      @case ('health') {
+        <section class="records-section" aria-labelledby="medical-records-heading">
+          <h2 id="medical-records-heading">Medical records</h2>
           <ng-container [ngTemplateOutlet]="recordList" />
         </section>
-      </div>
-    }
-    @case ('health') {
-      <section class="records-section" aria-labelledby="medical-records-heading">
-        <h2 id="medical-records-heading">Medical records</h2>
-        <ng-container [ngTemplateOutlet]="recordList" />
-      </section>
-    }
-
-    @case ('visits') {
-      <ng-container [ngTemplateOutlet]="nextCare" />
-      <div class="care-actions">
-        <button class="button primary" type="button" (click)="open(visitDialog)">
-          <ng-icon name="calendar" /> Book a visit
-        </button>
-        @if (store.facility()?.publicKiosk) {
-          <button class="button secondary" type="button" (click)="openCheckIn(checkInDialog)">
-            <ng-icon name="scan" /> Check in
-          </button>
-        }
-        <a class="button secondary" routerLink="/find-care"><ng-icon name="search" /> Find care</a>
-        <button class="button secondary" type="button" (click)="go('billing')">
-          <ng-icon name="wallet" /> Bills
-        </button>
-      </div>
-      @if (response.data.followUps.length) {
-        <section class="panel portal-list" aria-labelledby="portal-follow-ups">
-          <h2 id="portal-follow-ups">Follow-up requests</h2>
-          @for (request of response.data.followUps; track request.id) {
-            <article>
-              <span class="square-icon teal"><ng-icon name="calendar" /></span>
-              <div>
-                <strong>{{ request.purpose }}</strong>
-                <p>{{ request.clinician.name }} · {{ request.clinician.specialty }}</p>
-                @if (request.visit; as visit) {
-                  <p>{{ visit.day | date: 'd MMM y' }} · {{ visit.time }} IST</p>
-                } @else {
-                  <p>
-                    {{ request.startsOn | date: 'd MMM y' }} to
-                    {{ request.endsOn | date: 'd MMM y' }}
-                  </p>
-                }
-              </div>
-              @if (request.status === 'To book') {
-                <button
-                  class="text-button"
-                  type="button"
-                  (click)="openFollowUp(visitDialog, request)"
-                >
-                  Book follow-up
-                </button>
-              } @else {
-                <span [class]="request.status | statusTone">{{ request.status }}</span>
-              }
-            </article>
-          }
-        </section>
       }
-      <section class="panel portal-list">
-        <h2>Appointments</h2>
-        @for (visit of response.data.appointments; track visit.appointment.id) {
-          <article>
-            <span class="square-icon teal"><ng-icon name="calendar" /></span>
-            <div>
-              <strong>{{ visit.practitioner.specialty }}</strong>
-              <p>
-                {{ visit.appointment.day + 'T12:00:00Z' | date: 'd MMM y' : 'UTC' }} ·
-                {{ visit.appointment.time }} IST · {{ visit.practitioner.name }}
-              </p>
-            </div>
-            <span [class]="visit.appointment.status | statusTone">{{
-              visit.appointment.status
-            }}</span>
-            @if (visit.appointment.status === 'Booked' && visit.appointment.day >= today) {
-              <div class="appointment-actions">
-                @if ((currentVisit() ?? next())?.appointment?.id !== visit.appointment.id) {
+
+      @case ('visits') {
+        <ng-container [ngTemplateOutlet]="nextCare" />
+        <div class="care-actions">
+          <button class="button primary" type="button" (click)="open(visitDialog)">
+            <ng-icon name="calendar" /> Book a visit
+          </button>
+          @if (store.facility()?.publicKiosk) {
+            <button class="button secondary" type="button" (click)="openCheckIn(checkInDialog)">
+              <ng-icon name="scan" /> Check in
+            </button>
+          }
+          <a class="button secondary" routerLink="/find-care"
+            ><ng-icon name="search" /> Find care</a
+          >
+          <button class="button secondary" type="button" (click)="go('billing')">
+            <ng-icon name="wallet" /> Bills
+          </button>
+        </div>
+        @if (response.data.followUps.length) {
+          <section class="panel portal-list" aria-labelledby="portal-follow-ups">
+            <h2 id="portal-follow-ups">Follow-up requests</h2>
+            @for (request of response.data.followUps; track request.id) {
+              <article>
+                <span class="square-icon teal"><ng-icon name="calendar" /></span>
+                <div>
+                  <strong>{{ request.purpose }}</strong>
+                  <p>{{ request.clinician.name }} · {{ request.clinician.specialty }}</p>
+                  @if (request.visit; as visit) {
+                    <p>{{ visit.day | date: 'd MMM y' }} · {{ visit.time }} IST</p>
+                  } @else {
+                    <p>
+                      {{ request.startsOn | date: 'd MMM y' }} to
+                      {{ request.endsOn | date: 'd MMM y' }}
+                    </p>
+                  }
+                </div>
+                @if (request.status === 'To book') {
                   <button
                     class="text-button"
                     type="button"
-                    (click)="open(visitDialog, visit.appointment.id)"
+                    (click)="openFollowUp(visitDialog, request)"
                   >
-                    Appointment pass
+                    Book follow-up
                   </button>
-                }
-                <button class="text-button" type="button" (click)="reschedule(visitDialog, visit)">
-                  Reschedule
-                </button>
-                <button
-                  class="text-button"
-                  type="button"
-                  (click)="confirmCancellation(cancelDialog, visit.appointment)"
-                >
-                  Cancel appointment
-                </button>
-              </div>
-            }
-          </article>
-        } @empty {
-          <p class="subtle">There are no visits in your appointment history.</p>
-        }
-      </section>
-    }
-    @case ('records') {
-      <section class="panel portal-list">
-        <h2>Released imaging reports</h2>
-        @for (report of response.data.imagingReports; track report.id) {
-          <article>
-            <div>
-              <strong>{{ report.study }}</strong>
-              <p>Released {{ report.publishedAt | date: 'd MMM y' : '+0530' }}</p>
-            </div>
-            <button
-              class="text-button"
-              type="button"
-              (click)="showImagingReport(report, imagingDialog)"
-            >
-              View imaging report
-            </button>
-          </article>
-        } @empty {
-          <p class="subtle">There are no released imaging reports at this facility.</p>
-        }
-      </section>
-      <section class="panel portal-list">
-        <h2>Discharge summaries</h2>
-        @for (summary of response.data.dischargeSummaries; track summary.admissionId) {
-          <article>
-            <div>
-              <strong>{{ summary.ward }}</strong>
-              <p>Discharged {{ summary.releasedAt | date: 'd MMM y' : '+0530' }}</p>
-            </div>
-            <button
-              class="text-button"
-              type="button"
-              (click)="showSummary(summary, dischargeDialog)"
-            >
-              View discharge summary
-            </button>
-          </article>
-        } @empty {
-          <p class="subtle">There are no released discharge summaries at this facility.</p>
-        }
-      </section>
-      <section class="panel portal-list">
-        <h2>Released laboratory reports</h2>
-        @for (item of response.data.records; track item.id) {
-          <article>
-            <span class="square-icon blue"><ng-icon name="flask" /></span>
-            <div>
-              <strong>{{ item.test }}</strong>
-              <p>{{ item.changedAt | date: 'd MMM y' : '+0530' }} · {{ item.accession }}</p>
-            </div>
-            <button class="text-button" type="button" (click)="showReport(item, recordDialog)">
-              View report <ng-icon name="next" />
-            </button>
-          </article>
-        } @empty {
-          <p class="subtle">There are no published reports in your record.</p>
-        }
-      </section>
-    }
-    @case ('medications') {
-      <section class="panel portal-list" aria-labelledby="portal-medications">
-        <h2 id="portal-medications">Prescriptions and dispensing</h2>
-        @for (item of response.data.medications; track item.id) {
-          <article>
-            <span class="square-icon teal"><ng-icon name="cross" /></span>
-            <div>
-              <strong>{{ item.medication }}</strong>
-              <p>
-                @if (item.dispensedAt) {
-                  {{ item.quantity }} dispensed on
-                  {{ item.dispensedAt | date: 'd MMM y' : '+0530' }}
                 } @else {
-                  {{ item.quantity }} prescribed on
-                  {{ item.signedAt | date: 'd MMM y' : '+0530' }} · Awaiting dispensing
+                  <span [class]="request.status | statusTone">{{ request.status }}</span>
                 }
-              </p>
-              @if (item.returnedQuantity) {
-                <small>{{ item.returnedQuantity }} returned to Pharmacy</small>
-              }
-            </div>
-          </article>
-        } @empty {
-          <p class="subtle">There are no signed prescriptions at this facility.</p>
-        }
-      </section>
-    }
-    @case ('billing') {
-      <section class="panel portal-list">
-        <h2>Bills and balances</h2>
-        @for (bill of response.data.invoices; track bill.id) {
-          <article>
-            <span class="square-icon amber"><ng-icon name="wallet" /></span>
-            <div>
-              <strong>{{ bill.totalMinor | rupees }}</strong>
-              @if (bill.inpatient) {
-                <small>Inpatient stay</small>
-              }
-              @if (bill.creditedMinor) {
-                <small>{{ bill.creditedMinor | rupees }} credited</small>
-              }
-              @if (bill.reviewMinor) {
-                <small>{{ bill.reviewMinor | rupees }} needs payment review</small>
-              }
-              @if (bill.refundedMinor) {
-                <small>{{ bill.refundedMinor | rupees }} refunded locally</small>
-              }
-              @if (bill.balanceMinor > 0 && bill.paymentAttempt; as attempt) {
-                <p>Last payment attempt · {{ attempt.outcome }}</p>
-              }
-              <p>
-                {{ bill.day + 'T12:00:00Z' | date: 'd MMM y' : 'UTC' }} · Balance
-                {{ bill.balanceMinor | rupees }}
-              </p>
-            </div>
-            <span [class]="invoiceStatus(bill) | statusTone">{{ invoiceStatus(bill) }}</span>
-            <button
-              class="text-button"
-              type="button"
-              (click)="billDetail.set(bill); invoiceDialog.showModal()"
-            >
-              View invoice
-            </button>
-            @if (bill.balanceMinor > 0 && !bill.insurancePending) {
-              <button
-                #payTrigger
-                class="button secondary"
-                type="button"
-                (click)="openPayment(paymentDialog, bill, payTrigger)"
-              >
-                Simulate payment
-              </button>
+              </article>
             }
-            @if (bill.simulatedPayment; as receipt) {
-              <button
-                #receiptTrigger
-                class="button secondary"
-                type="button"
-                (click)="openPayment(paymentDialog, bill, receiptTrigger, receipt)"
-              >
-                View payment receipt
-              </button>
-            }
-          </article>
-        } @empty {
-          <p class="subtle">There are no bills for this facility.</p>
+          </section>
         }
-      </section>
+        <section class="panel portal-list">
+          <h2>Appointments</h2>
+          @for (visit of response.data.appointments; track visit.appointment.id) {
+            <article>
+              <span class="square-icon teal"><ng-icon name="calendar" /></span>
+              <div>
+                <strong>{{ visit.practitioner.specialty }}</strong>
+                <p>
+                  {{ visit.appointment.day + 'T12:00:00Z' | date: 'd MMM y' : 'UTC' }} ·
+                  {{ visit.appointment.time }} IST · {{ visit.practitioner.name }}
+                </p>
+              </div>
+              <span [class]="visit.appointment.status | statusTone">{{
+                visit.appointment.status
+              }}</span>
+              @if (visit.appointment.status === 'Booked' && visit.appointment.day >= today) {
+                <div class="appointment-actions">
+                  @if ((currentVisit() ?? next())?.appointment?.id !== visit.appointment.id) {
+                    <button
+                      class="text-button"
+                      type="button"
+                      (click)="open(visitDialog, visit.appointment.id)"
+                    >
+                      Appointment pass
+                    </button>
+                  }
+                  <button
+                    class="text-button"
+                    type="button"
+                    (click)="reschedule(visitDialog, visit)"
+                  >
+                    Reschedule
+                  </button>
+                  <button
+                    class="text-button"
+                    type="button"
+                    (click)="confirmCancellation(cancelDialog, visit.appointment)"
+                  >
+                    Cancel appointment
+                  </button>
+                </div>
+              }
+            </article>
+          } @empty {
+            <p class="subtle">There are no visits in your appointment history.</p>
+          }
+        </section>
+      }
+      @case ('records') {
+        <section class="panel portal-list">
+          <h2>Released imaging reports</h2>
+          @for (report of response.data.imagingReports; track report.id) {
+            <article>
+              <div>
+                <strong>{{ report.study }}</strong>
+                <p>Released {{ report.publishedAt | date: 'd MMM y' : '+0530' }}</p>
+              </div>
+              <button
+                class="text-button"
+                type="button"
+                (click)="showImagingReport(report, imagingDialog)"
+              >
+                View imaging report
+              </button>
+            </article>
+          } @empty {
+            <p class="subtle">There are no released imaging reports at this facility.</p>
+          }
+        </section>
+        <section class="panel portal-list">
+          <h2>Discharge summaries</h2>
+          @for (summary of response.data.dischargeSummaries; track summary.admissionId) {
+            <article>
+              <div>
+                <strong>{{ summary.ward }}</strong>
+                <p>Discharged {{ summary.releasedAt | date: 'd MMM y' : '+0530' }}</p>
+              </div>
+              <button
+                class="text-button"
+                type="button"
+                (click)="showSummary(summary, dischargeDialog)"
+              >
+                View discharge summary
+              </button>
+            </article>
+          } @empty {
+            <p class="subtle">There are no released discharge summaries at this facility.</p>
+          }
+        </section>
+        <section class="panel portal-list">
+          <h2>Released laboratory reports</h2>
+          @for (item of response.data.records; track item.id) {
+            <article>
+              <span class="square-icon blue"><ng-icon name="flask" /></span>
+              <div>
+                <strong>{{ item.test }}</strong>
+                <p>{{ item.changedAt | date: 'd MMM y' : '+0530' }} · {{ item.accession }}</p>
+              </div>
+              <button class="text-button" type="button" (click)="showReport(item, recordDialog)">
+                View report <ng-icon name="next" />
+              </button>
+            </article>
+          } @empty {
+            <p class="subtle">There are no published reports in your record.</p>
+          }
+        </section>
+      }
+      @case ('medications') {
+        <section class="panel portal-list" aria-labelledby="portal-medications">
+          <h2 id="portal-medications">Prescriptions and dispensing</h2>
+          @for (item of response.data.medications; track item.id) {
+            <article>
+              <span class="square-icon teal"><ng-icon name="cross" /></span>
+              <div>
+                <strong>{{ item.medication }}</strong>
+                <p>
+                  @if (item.dispensedAt) {
+                    {{ item.dispensedQuantity }} of {{ item.quantity }} dispensed · Last filled
+                    {{ item.dispensedAt | date: 'd MMM y' : '+0530' }}
+                  } @else {
+                    {{ item.quantity }} prescribed on
+                    {{ item.signedAt | date: 'd MMM y' : '+0530' }} · Awaiting dispensing
+                  }
+                </p>
+                @if (item.dispensedQuantity > 0 && item.dispensedQuantity < item.quantity) {
+                  <small>{{ item.quantity - item.dispensedQuantity }} awaiting dispensing</small>
+                }
+                @if (item.returnedQuantity) {
+                  <small>{{ item.returnedQuantity }} returned to Pharmacy</small>
+                }
+              </div>
+            </article>
+          } @empty {
+            <p class="subtle">There are no signed prescriptions at this facility.</p>
+          }
+        </section>
+      }
+      @case ('billing') {
+        <section class="panel portal-list">
+          <h2>Bills and balances</h2>
+          @for (bill of response.data.invoices; track bill.id) {
+            <article>
+              <span class="square-icon amber"><ng-icon name="wallet" /></span>
+              <div>
+                <strong>{{ bill.totalMinor | rupees }}</strong>
+                @if (bill.inpatient) {
+                  <small>Inpatient stay</small>
+                }
+                @if (bill.creditedMinor) {
+                  <small>{{ bill.creditedMinor | rupees }} credited</small>
+                }
+                @if (bill.reviewMinor) {
+                  <small>{{ bill.reviewMinor | rupees }} needs payment review</small>
+                }
+                @if (bill.refundedMinor) {
+                  <small>{{ bill.refundedMinor | rupees }} refunded locally</small>
+                }
+                @if (bill.balanceMinor > 0 && bill.paymentAttempt; as attempt) {
+                  <p>Last payment attempt · {{ attempt.outcome }}</p>
+                }
+                <p>
+                  {{ bill.day + 'T12:00:00Z' | date: 'd MMM y' : 'UTC' }} · Balance
+                  {{ bill.balanceMinor | rupees }}
+                </p>
+              </div>
+              <span [class]="invoiceStatus(bill) | statusTone">{{ invoiceStatus(bill) }}</span>
+              <button
+                class="text-button"
+                type="button"
+                (click)="selectedInvoiceId.set(bill.id); invoiceDialog.showModal()"
+              >
+                View invoice
+              </button>
+              @if (bill.balanceMinor > 0 && !bill.insurancePending) {
+                <button
+                  #payTrigger
+                  class="button secondary"
+                  type="button"
+                  (click)="openPayment(paymentDialog, bill, payTrigger)"
+                >
+                  Simulate payment
+                </button>
+              }
+              @if (bill.simulatedPayment; as receipt) {
+                <button
+                  #receiptTrigger
+                  class="button secondary"
+                  type="button"
+                  (click)="openPayment(paymentDialog, bill, receiptTrigger, receipt)"
+                >
+                  View payment receipt
+                </button>
+              }
+            </article>
+          } @empty {
+            <p class="subtle">There are no bills for this facility.</p>
+          }
+        </section>
+      }
     }
   }
-}
-@if (active() === 'sharing') {
-  <section class="sharing-access records-section" aria-labelledby="sharing-access-heading">
-    <h2 id="sharing-access-heading">Access and preferences</h2>
-    <div class="patient-group">
-      <button
-        class="patient-row violet"
-        type="button"
-        aria-label="Family profiles"
-        (click)="go('family')"
-      >
-        <span class="row-symbol"><ng-icon name="users" /></span>
-        <span
-          ><strong>Family profiles</strong
-          ><small>Manage linked people and their access</small></span
+  @if (active() === 'sharing') {
+    <section class="sharing-access records-section" aria-labelledby="sharing-access-heading">
+      <h2 id="sharing-access-heading">Access and preferences</h2>
+      <div class="patient-group">
+        <button
+          class="patient-row violet"
+          type="button"
+          aria-label="Family profiles"
+          (click)="go('family')"
         >
-        <ng-icon name="next" />
-      </button>
-      <button
-        class="patient-row blue"
-        type="button"
-        aria-label="Contact preferences"
-        (click)="go('preferences')"
-      >
-        <span class="row-symbol"><ng-icon name="settings" /></span>
-        <span
-          ><strong>Contact preferences</strong
-          ><small>Choose how your facility can contact you</small></span
+          <span class="row-symbol"><ng-icon name="users" /></span>
+          <span
+            ><strong>Family profiles</strong
+            ><small>Manage linked people and their access</small></span
+          >
+          <ng-icon name="next" />
+        </button>
+        <button
+          class="patient-row blue"
+          type="button"
+          aria-label="Contact preferences"
+          (click)="go('preferences')"
         >
-        <ng-icon name="next" />
-      </button>
-    </div>
-  </section>
-  <tc-patient-sharing />
-}
-@if (active() === 'documents') {
-  <tc-patient-documents />
-}
-@if (active() === 'preferences') {
-  <tc-contact-preferences />
-}
-@if (active() === 'family') {
-  <tc-family-access />
-}
-@if (active() === 'notifications') {
-  <tc-patient-notifications (viewOpened)="openNotificationView($event)" />
-}
-@if (active() === 'history') {
-  <tc-health-history />
-}
-@if (active() === 'timeline') {
-  <tc-patient-timeline />
-}
+          <span class="row-symbol"><ng-icon name="settings" /></span>
+          <span
+            ><strong>Contact preferences</strong
+            ><small>Choose how your facility can contact you</small></span
+          >
+          <ng-icon name="next" />
+        </button>
+      </div>
+    </section>
+    <tc-patient-sharing />
+  }
+  @if (active() === 'documents') {
+    <tc-patient-documents />
+  }
+  @if (active() === 'preferences') {
+    <tc-contact-preferences />
+  }
+  @if (active() === 'family') {
+    <tc-family-access />
+  }
+  @if (active() === 'notifications') {
+    <tc-patient-notifications (viewOpened)="openNotificationView($event)" />
+  }
+  @if (active() === 'history') {
+    <tc-health-history />
+  }
+  @if (active() === 'timeline') {
+    <tc-patient-timeline />
+  }
+</div>
 
 <nav class="patient-tabs" aria-label="Patient navigation">
   @for (item of tabs; track item.id) {
@@ -413,7 +429,8 @@
       [attr.aria-current]="tab() === item.id ? 'page' : null"
       (click)="navigateTab($event, item.id)"
     >
-      <span class="dock-icon"><ng-icon [name]="item.icon" /></span><span>{{ item.label }}</span>
+      <span class="dock-icon" aria-hidden="true"><ng-icon [name]="item.icon" /></span>
+      <span>{{ item.label }}</span>
     </a>
   }
 </nav>
@@ -442,16 +459,28 @@
 </ng-template>
 
 <ng-template #nextCare>
-  <section class="care-highlight" aria-labelledby="care-highlight-heading">
-    @let patientData = data();
-    @let visit = currentVisit() ?? next();
-    <span class="care-highlight-icon"
-      ><ng-icon
-        [name]="patientData.state === 'ready' && patientData.data.activeStay ? 'bed' : 'calendar'"
-    /></span>
+  @let patientData = data();
+  @let visit = currentVisit() ?? next();
+  @let stay = patientData.state === 'ready' ? patientData.data.activeStay : undefined;
+  <section
+    class="care-highlight"
+    [class.scheduled-care]="visit && !stay"
+    aria-labelledby="care-highlight-heading"
+  >
     <div class="care-highlight-copy">
-      @if (patientData.state === 'ready' && patientData.data.activeStay; as stay) {
-        <p>Inpatient care</p>
+      <p class="care-highlight-label">
+        <ng-icon [name]="stay ? 'bed' : 'calendar'" aria-hidden="true" />
+        {{
+          stay
+            ? 'Inpatient care'
+            : visit?.ticket
+              ? 'Current visit'
+              : visit
+                ? 'Next appointment'
+                : 'Appointments'
+        }}
+      </p>
+      @if (stay) {
         <h2 id="care-highlight-heading">Current hospital stay</h2>
         <p>
           {{ stay.ward || store.facility()?.name }}
@@ -461,7 +490,6 @@
         </p>
         <p>Admitted {{ stay.admittedAt | date: 'd MMM y' : '+0530' }}</p>
       } @else if (visit) {
-        <p>{{ visit.ticket ? 'Current visit' : 'Next appointment' }}</p>
         <h2 id="care-highlight-heading">{{ visit.practitioner.specialty }}</h2>
         <p>{{ visit.practitioner.name }} · {{ store.facility()?.name }}</p>
         <p>
@@ -477,6 +505,11 @@
                   ? 'First in the waiting queue'
                   : position - 1 + ' ahead in your clinician’s waiting queue'
               }}</small>
+              @if (visit.estimatedWaitMinutes; as minutes) {
+                <small>Estimated wait about {{ minutes }} min</small>
+              } @else {
+                <small>Wait estimate unavailable</small>
+              }
             }
           </div>
         } @else if (visit.appointment.status === 'Booked') {
@@ -489,11 +522,17 @@
           </button>
         }
       } @else {
-        <p>{{ store.facility()?.name }}</p>
         <h2 id="care-highlight-heading">No upcoming visits</h2>
-        <p>Book an appointment when you need care.</p>
+        <p>Book an appointment at {{ store.facility()?.name }} when you need care.</p>
       }
     </div>
+    @if (visit && !stay) {
+      <div class="care-date" aria-hidden="true">
+        <span>{{ visit.appointment.day + 'T12:00Z' | date: 'MMM' : 'UTC' }}</span>
+        <strong>{{ visit.appointment.day + 'T12:00Z' | date: 'd' : 'UTC' }}</strong>
+        <span>{{ visit.appointment.day + 'T12:00Z' | date: 'EEE' : 'UTC' }}</span>
+      </div>
+    }
   </section>
 </ng-template>
 
@@ -603,7 +642,7 @@
 <dialog
   #invoiceDialog
   aria-labelledby="patient-invoice-heading"
-  (close)="billDetail.set(undefined)"
+  (close)="selectedInvoiceId.set(undefined)"
 >
   <div class="dialog-head">
     <h2 id="patient-invoice-heading">Itemized invoice</h2>
@@ -613,7 +652,7 @@
   </div>
   @if (billDetail(); as bill) {
     <div class="dialog-body fields">
-      <p>{{ store.facility()?.name }} · {{ bill.day | date: 'd MMM y' : 'UTC' }}</p>
+      <p>{{ store.facility()?.name }} · {{ bill.day + 'T12:00:00Z' | date: 'd MMM y' : 'UTC' }}</p>
       <dl class="itemized-invoice">
         @for (line of bill.lines; track $index) {
           <div>
@@ -633,10 +672,28 @@
           <dd>{{ bill.balanceMinor | rupees }}</dd>
         </div>
       </dl>
+      <h3>Payment history</h3>
+      @if (bill.payments.length) {
+        <dl class="document-facts">
+          @for (payment of bill.payments; track payment.id) {
+            <div>
+              <dt>
+                {{ payment.source }}
+                <small>{{ payment.day + 'T12:00:00Z' | date: 'd MMM y' : 'UTC' }}</small>
+              </dt>
+              <dd>{{ payment.amountMinor | rupees }}</dd>
+            </div>
+          }
+        </dl>
+      } @else {
+        <p class="subtle">No payments posted for this invoice.</p>
+      }
       <button class="button secondary" type="button" (click)="downloadInvoice(bill)">
         <ng-icon name="download" /> Download invoice
       </button>
     </div>
+  } @else {
+    <p class="dialog-body" role="status">Invoice details are unavailable in this view.</p>
   }
 </dialog>
 <dialog

@@ -1,5 +1,5 @@
 import { dayInIndia, type Facility, type Session } from '../domain/operations';
-import type { PatientPortal, PortalPaymentAttempt, PortalPaymentReceipt } from '../domain/portal';
+import type { PatientPortal, PortalPaymentAttempt, PortalPostedPayment } from '../domain/portal';
 import { ApiError, patientSubject } from './access';
 import { db } from './database';
 import { followUpsForPatient } from './continuity';
@@ -10,6 +10,7 @@ import { invoiceBalances } from './invoice-balances';
 
 export async function portal(facility: Facility, session: Session): Promise<PatientPortal> {
   const patientId = patientSubject(session);
+  const now = Date.now();
   const [
     patient,
     appointments,
@@ -54,9 +55,11 @@ export async function portal(facility: Facility, session: Session): Promise<Pati
     db.payments
       .where('invoiceId')
       .anyOf(invoices.map((invoice) => invoice.id))
-      .filter((payment) => payment.origin === 'Portal simulation')
       .toArray(),
-    db.appointments.where('[facilityId+day]').equals([facility.id, dayInIndia()]).toArray(),
+    db.appointments
+      .where('[facilityId+day]')
+      .equals([facility.id, dayInIndia(now)])
+      .toArray(),
     facility.inpatient
       ? db.admissions
           .where('facilityId')
@@ -70,23 +73,42 @@ export async function portal(facility: Facility, session: Session): Promise<Pati
       .toArray(),
   ]);
   const bed = admission?.bedId ? await db.beds.get(admission.bedId) : undefined;
-  const waiting = await db.tickets
+  const todayTickets = await db.tickets
     .where('appointmentId')
     .anyOf(todayVisits.map(({ id }) => id))
-    .filter((ticket) => ticket.facilityId === facility.id && ticket.status === 'Waiting')
+    .filter((ticket) => ticket.facilityId === facility.id)
     .toArray();
+  const waiting = todayTickets.filter((ticket) => ticket.status === 'Waiting');
   const todayById = new Map(todayVisits.map((row) => [row.id, row]));
+  const waitSamples = new Map<string, number[]>();
+  for (const ticket of todayTickets) {
+    const visit = todayById.get(ticket.appointmentId);
+    const wait = ((ticket.calledAt ?? ticket.arrivedAt) - ticket.arrivedAt) / 60_000;
+    if (!visit || wait < 1 || wait > 180 || (ticket.calledAt ?? 0) > now) continue;
+    const samples = waitSamples.get(visit.practitionerId) ?? [];
+    samples.push(wait);
+    waitSamples.set(visit.practitionerId, samples);
+  }
+  for (const samples of waitSamples.values()) samples.sort((a, b) => a - b);
   const ticketById = new Map(
     tickets.filter((row) => row.facilityId === facility.id).map((row) => [row.appointmentId, row]),
   );
-  const simulated = new Map<string, PortalPaymentReceipt>();
+  const paymentsByInvoice = new Map<string, PortalPostedPayment[]>();
   const latestAttempt = new Map<string, PortalPaymentAttempt>();
   for (const { invoiceId, id, at, amountMinor, outcome } of attempts.sort((a, b) => a.at - b.at))
     latestAttempt.set(invoiceId, { id, at, amountMinor, outcome });
-  for (const { invoiceId, id, day, amountMinor } of payments.sort((a, b) =>
-    a.day.localeCompare(b.day),
-  ))
-    simulated.set(invoiceId, { id, day, amountMinor });
+  for (const { invoiceId, id, day, amountMinor, origin, claimId } of payments.sort(
+    (a, b) => b.day.localeCompare(a.day) || b.id.localeCompare(a.id),
+  )) {
+    const posted = paymentsByInvoice.get(invoiceId) ?? [];
+    posted.push({
+      id,
+      day,
+      amountMinor,
+      source: claimId ? 'Insurer' : (origin ?? 'Cashier'),
+    });
+    paymentsByInvoice.set(invoiceId, posted);
+  }
   return {
     patient,
     clinicians,
@@ -118,6 +140,14 @@ export async function portal(facility: Facility, session: Session): Promise<Pati
                   todayById.get(row.appointmentId)?.practitionerId === clinician?.id,
               ).length
             : undefined;
+        const samples = waitSamples.get(appointment.practitionerId);
+        let estimatedWaitMinutes: number | undefined;
+        if (ticket && queuePosition && samples && samples.length >= 3) {
+          const middle = Math.floor(samples.length / 2);
+          const median = (samples[Math.floor((samples.length - 1) / 2)] + samples[middle]) / 2;
+          const remaining = median - (now - ticket.arrivedAt) / 60_000;
+          if (remaining > 0) estimatedWaitMinutes = Math.ceil(remaining / 5) * 5;
+        }
         return clinician
           ? [
               {
@@ -125,22 +155,35 @@ export async function portal(facility: Facility, session: Session): Promise<Pati
                 practitioner: clinician,
                 ticket,
                 queuePosition,
+                estimatedWaitMinutes,
               },
             ]
           : [];
       }),
     invoices: invoices
       .sort((a, b) => b.day.localeCompare(a.day))
-      .map((invoice) => ({
-        id: invoice.id,
-        day: invoice.day,
-        lines: invoice.lines,
-        ...balances.get(invoice.id)!,
-        ...(simulated.has(invoice.id) ? { simulatedPayment: simulated.get(invoice.id)! } : {}),
-        ...(latestAttempt.has(invoice.id)
-          ? { paymentAttempt: latestAttempt.get(invoice.id)! }
-          : {}),
-        ...(invoice.admissionId ? { inpatient: true } : {}),
-      })),
+      .map((invoice) => {
+        const posted = paymentsByInvoice.get(invoice.id) ?? [];
+        const simulated = posted.find((payment) => payment.source === 'Portal simulation');
+        const attempt = latestAttempt.get(invoice.id);
+        return {
+          id: invoice.id,
+          day: invoice.day,
+          lines: invoice.lines,
+          ...balances.get(invoice.id)!,
+          payments: posted,
+          ...(simulated
+            ? {
+                simulatedPayment: {
+                  id: simulated.id,
+                  day: simulated.day,
+                  amountMinor: simulated.amountMinor,
+                },
+              }
+            : {}),
+          ...(attempt ? { paymentAttempt: attempt } : {}),
+          ...(invoice.admissionId ? { inpatient: true } : {}),
+        };
+      }),
   };
 }

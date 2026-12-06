@@ -54,6 +54,42 @@ it('releases only verified history from signed visits and protects drafting, wit
     clinician,
   )) as { id: string };
   const workspace = 'clinical/health-history';
+  const chart = 'clinical/chart';
+  const chartUrl = chart + '?encounterId=' + encounterId;
+  const notes = {
+    chiefConcern: 'Synthetic recorded concern',
+    assessment: 'Synthetic clinician assessment',
+    plan: 'Review at the next visit',
+  };
+  const draft = {
+    encounterId,
+    notes,
+    expectedVersion: 0,
+    vitals: { pulse: 76, temperature: 36.5 },
+  };
+  await expect(get(chartUrl, clinician)).resolves.toEqual({ chart: null, editable: true });
+  await expect(get(chartUrl, reception)).rejects.toMatchObject({ status: 403 });
+  await expect(
+    send('POST', chart, { ...draft, vitals: { systolic: 120 } }, clinician),
+  ).rejects.toMatchObject({ status: 422 });
+  await expect(send('POST', chart, draft, clinician)).resolves.toHaveProperty('id');
+  await expect(send('POST', chart, draft, clinician)).rejects.toMatchObject({ status: 409 });
+  await expect(get(chartUrl, clinician)).resolves.toMatchObject({
+    editable: true,
+    chart: { version: 1, notes, vitals: draft.vitals },
+  });
+  const orders = 'clinical/lab-orders';
+  const orderUrl = orders + '?encounterId=' + encounterId;
+  await expect(get(orderUrl, clinician)).resolves.toEqual([]);
+  const { id: orderId } = (await send(
+    'POST',
+    orders,
+    { encounterId, test: 'Complete blood count' },
+    clinician,
+  )) as { id: string };
+  await expect(get(orderUrl, clinician)).resolves.toMatchObject([
+    { id: orderId, status: 'Ordered' },
+  ]);
   const patientHistory = 'portal/health-history';
   const read = () => get(workspace + '?encounterId=' + encounterId, clinician);
   const add = (code: string, session = clinician) =>
@@ -70,6 +106,8 @@ it('releases only verified history from signed visits and protects drafting, wit
   await expect(add('asthma')).rejects.toMatchObject({ status: 409 });
   await db.memberships.update('clinician:mer-central', { practitionerId: 'mer-central-DR-2' });
   await expect(read()).rejects.toMatchObject({ status: 403 });
+  await expect(get(chartUrl, clinician)).rejects.toMatchObject({ status: 403 });
+  await expect(get(orderUrl, clinician)).rejects.toMatchObject({ status: 403 });
   await db.memberships.update('clinician:mer-central', { practitionerId: 'mer-central-DR-1' });
   await withdraw(remove);
   await expect(withdraw(remove)).rejects.toMatchObject({ status: 409 });
@@ -108,4 +146,43 @@ it('releases only verified history from signed visits and protects drafting, wit
   ).toBe(false);
   await expect(add('hypertension')).rejects.toMatchObject({ status: 409 });
   await expect(withdraw(keep)).rejects.toMatchObject({ status: 409 });
+  await expect(get(chartUrl, clinician)).resolves.toMatchObject({ editable: false });
+  await expect(get(chartUrl, patient)).rejects.toMatchObject({ status: 403 });
+  await expect(
+    send('POST', chart, { ...draft, expectedVersion: 1 }, clinician),
+  ).rejects.toMatchObject({
+    status: 409,
+  });
+  const [technician, reviewer] = await Promise.all([login('lab'), login('labreview')]);
+  const advance = (version: number, actor: Session) =>
+    send(
+      'POST',
+      'laboratory/advance',
+      {
+        orderId,
+        version: String(version),
+        finding: 'Result within reference range',
+      },
+      actor,
+    );
+  for (const version of [1, 2, 3]) await advance(version, technician);
+  await expect(get(orderUrl, clinician)).resolves.toMatchObject([
+    { id: orderId, status: 'Entered' },
+  ]);
+  const draftResults = (await get(orderUrl, clinician)) as Record<string, unknown>[];
+  expect(draftResults[0]).not.toHaveProperty('finding');
+  await expect(advance(4, technician)).rejects.toMatchObject({ status: 403 });
+  await advance(4, reviewer);
+  await advance(5, reviewer);
+  await expect(get(orderUrl, clinician)).resolves.toMatchObject([
+    { id: orderId, status: 'Published', finding: 'Result within reference range' },
+  ]);
+  await expect(get('portal', patient)).resolves.toMatchObject({
+    records: expect.arrayContaining([
+      expect.objectContaining({ id: orderId, status: 'Published' }),
+    ]),
+  });
+  await expect(db.invoices.get('LAB-INVOICE-' + orderId)).resolves.toMatchObject({
+    patientId: patient.patientId,
+  });
 });

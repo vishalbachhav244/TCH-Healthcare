@@ -27,6 +27,8 @@ const mime = {
   '.js': 'text/javascript',
   '.css': 'text/css',
   '.html': 'text/html',
+  '.json': 'application/json',
+  '.png': 'image/png',
   '.woff2': 'font/woff2',
   '.webmanifest': 'application/manifest+json',
 };
@@ -51,18 +53,25 @@ function serveBuild(page, origin, directory) {
   });
 }
 
-const server = createServer(async (request, response) => {
-  const { asset, contentType } = browserAsset(request.url);
-  try {
-    const content = await readFile(join(inactive, asset));
-    response.writeHead(200, { 'content-type': contentType }).end(content);
-  } catch {
-    if (!response.headersSent) response.writeHead(404);
-    response.end();
-  }
-});
+async function localServer(directory) {
+  const server = createServer(async (request, response) => {
+    const { asset, contentType } = browserAsset(request.url);
+    try {
+      const content = await readFile(join(directory, asset));
+      response.writeHead(200, { 'content-type': contentType }).end(content);
+    } catch {
+      if (!response.headersSent) response.writeHead(404);
+      response.end();
+    }
+  });
+  await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
+  return server;
+}
 
-await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
+const [server, evaluationServer] = await Promise.all([
+  localServer(inactive),
+  localServer(evaluation),
+]);
 let browser;
 try {
   browser = await chromium.launch();
@@ -85,7 +94,13 @@ try {
   await serveBuild(page, 'http://truecare.invalid', evaluation);
   await page.goto('http://truecare.invalid/');
   await page.getByRole('heading', { name: 'Workspace unavailable' }).waitFor();
-  for (const route of ['/find-care', '/kiosk/mer-central', '/register', '/recover-account', '/work/account']) {
+  for (const route of [
+    '/find-care',
+    '/kiosk/mer-central',
+    '/register',
+    '/recover-account',
+    '/work/account',
+  ]) {
     await page.goto('http://truecare.invalid' + route);
     await page.getByRole('heading', { name: 'Workspace unavailable' }).waitFor();
   }
@@ -115,7 +130,49 @@ try {
   await page.goto(`${hostedOrigin}/work/platform`);
   await page.waitForURL(`${hostedOrigin}/denied`);
   console.log('Verified inactive release, evaluation origin restrictions and hosted sign-in.');
+
+  const evaluationOrigin = 'http://127.0.0.1:' + evaluationServer.address().port;
+  const installed = await browser.newPage({ viewport: { width: 390, height: 844 } });
+  await installed.goto(`${evaluationOrigin}/sign-in`);
+  const manifest = await installed.request.get(`${evaluationOrigin}/manifest.webmanifest`);
+  assert.equal(manifest.status(), 200);
+  const { display, icons } = await manifest.json();
+  assert.equal(display, 'standalone');
+  for (const size of ['192x192', '512x512']) {
+    const icon = icons.find((item) => item.sizes === size);
+    assert(icon, 'Missing install icon at ' + size);
+    const asset = await installed.request.get(new URL(icon.src, evaluationOrigin).href);
+    assert.equal(asset.headers()['content-type'], 'image/png');
+    assert.equal(asset.status(), 200);
+  }
+  await installed.waitForFunction(() => !!navigator.serviceWorker.controller, null, {
+    timeout: 45_000,
+  });
+  await installed.reload();
+  await installed.getByLabel('Account ID').fill('patient');
+  await installed.getByLabel('Password', { exact: true }).fill('Pass@2027');
+  await installed.getByRole('button', { name: 'Sign in', exact: true }).click();
+  await installed.getByRole('heading', { name: 'Summary', level: 1, exact: true }).waitFor();
+  await installed.getByRole('link', { name: 'Records', exact: true }).click();
+  await installed.getByRole('heading', { name: 'Medical records', exact: true }).waitFor();
+  const savedUrl = installed.url();
+  await installed.context().setOffline(true);
+  await installed.reload();
+  await installed.getByRole('heading', { name: 'Medical records', exact: true }).waitFor();
+  assert.equal(installed.url(), savedUrl);
+  await installed.getByText(/You’re offline/).waitFor();
+  const cachedUrls = await installed.evaluate(async () => {
+    const cachesByName = await Promise.all((await caches.keys()).map((name) => caches.open(name)));
+    const requests = (await Promise.all(cachesByName.map((cache) => cache.keys()))).flat();
+    return requests.map(({ url }) => new URL(url).pathname);
+  });
+  assert(cachedUrls.includes('/index.html'));
+  assert(!cachedUrls.some((path) => path.startsWith('/api/')));
+  await installed.context().setOffline(false);
+  await installed.getByText(/You’re offline/).waitFor({ state: 'hidden' });
+  console.log('Verified install assets, offline reload, restored navigation and network recovery.');
 } finally {
   await browser?.close();
   server.close();
+  evaluationServer.close();
 }

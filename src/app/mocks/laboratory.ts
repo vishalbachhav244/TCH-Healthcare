@@ -3,11 +3,13 @@ import {
   labCatalogue,
   labFindings,
   labStages,
+  type ConsultationLabOrder,
   type LabOrder,
   type LabRow,
   type LabTest,
 } from '../domain/diagnostics';
 import { ApiError } from './access';
+import { assignedEncounter } from './continuity';
 import { db } from './database';
 
 const testPrices: Record<LabTest, number> = {
@@ -16,6 +18,28 @@ const testPrices: Record<LabTest, number> = {
   Urinalysis: 30000,
   'Lipid panel': 65000,
 };
+
+export async function consultationLaboratory(
+  facility: Facility,
+  session: Session,
+  id: string,
+): Promise<ConsultationLabOrder[]> {
+  const { encounter } = await assignedEncounter(facility, session, id);
+  const orders = await db.labOrders
+    .where('encounterId')
+    .equals(encounter.id)
+    .filter((row) => row.facilityId === facility.id && row.patientId === encounter.patientId)
+    .toArray();
+  return orders
+    .sort((a, b) => b.changedAt - a.changedAt)
+    .map(({ id, test, status, changedAt, finding }) => ({
+      id,
+      test,
+      status,
+      changedAt,
+      ...(status === 'Published' ? { finding } : {}),
+    }));
+}
 
 export async function listLaboratory(facility: Facility, params: URLSearchParams) {
   const all = await db.labOrders.where('facilityId').equals(facility.id).toArray();

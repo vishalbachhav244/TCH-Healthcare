@@ -1,21 +1,22 @@
 :host {
   display: block;
-  padding-block-end: calc(6.2rem + env(safe-area-inset-bottom));
+  padding-block-end: calc(7rem + env(safe-area-inset-bottom));
 }
 .patient-heading {
-  margin-block: 0 1.5rem;
+  margin-block: 0 1.65rem;
 }
 .patient-heading h1 {
   color: var(--ink);
-  font-size: clamp(2.4rem, 5vw, 3.4rem);
-  font-weight: 740;
-  letter-spacing: -0.045em;
-  line-height: 1.04;
+  font-size: clamp(2.9rem, 5vw, 4.4rem);
+  font-weight: 765;
+  letter-spacing: -0.062em;
+  line-height: 1;
 }
 .patient-context {
-  margin-top: 0.4rem;
+  margin-top: 0.55rem;
   color: var(--muted);
-  font-size: 1.04rem;
+  font-size: 1.1rem;
+  font-weight: 525;
 }
 .back-to-tab {
   padding-inline: 0;
@@ -23,9 +24,12 @@
 }
 .summary-grid {
   display: grid;
-  grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr);
-  gap: clamp(1.5rem, 3.5vw, 2.9rem);
+  grid-template-columns: minmax(0, 1.62fr) minmax(0, 1fr);
+  gap: clamp(1.5rem, 4vw, 2.3rem);
   align-items: start;
+}
+.summary-records {
+  grid-column: 1 / -1;
 }
 .summary-main,
 .records-section {
@@ -33,88 +37,115 @@
 }
 .records-section > h2,
 .highlight-section > h2 {
-  font-size: 1.45rem;
-  font-weight: 720;
-  margin-block: 0 0.6rem;
+  font-size: 1.61rem;
+  font-weight: 750;
+  margin-block: 0 0.78rem;
 }
-.care-highlight,
-.quick-actions,
 .highlight-card,
-.patient-group {
+.patient-row,
+.quick-actions > button {
   background: var(--surface);
-  border: 1px solid var(--line);
+  border: 1px solid var(--patient-edge);
   border-radius: 1.45rem;
+  box-shadow: var(--patient-elevation);
 }
 .care-highlight {
-  display: flex;
-  align-items: flex-start;
-  gap: 0.85rem;
-  padding: clamp(1rem, 3vw, 1.5rem);
-}
-.care-highlight-icon {
-  flex: none;
   display: grid;
-  place-items: center;
-  width: 3rem;
-  height: 3rem;
-  border-radius: 1rem;
-  color: var(--teal);
-  background: var(--patient-accent-subtle);
-  font-size: 1.45rem;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: center;
+  gap: clamp(0.9rem, 3vw, 1.8rem);
+  min-height: clamp(175px, 26vw, 238px);
+  padding: clamp(1.25rem, 4vw, 2.25rem);
+  border-radius: 1.9rem;
+  background: var(--patient-feature);
+  color: var(--patient-feature-ink);
+  box-shadow: var(--patient-elevation);
+}
+.scheduled-care {
+  grid-template-columns: minmax(0, 1fr) minmax(4.65rem, 23%);
+}
+.care-date {
+  display: grid;
+  justify-items: center;
+  gap: 0.1rem;
+  border-radius: 1.3rem;
+  padding: 0.9rem 0.25rem;
+  background: var(--patient-feature-tile);
+  color: var(--patient-feature-ink);
+  line-height: 1.1;
+  font-size: 0.82rem;
+  font-weight: 630;
+}
+.care-date strong {
+  font-size: clamp(2.2rem, 5vw, 3.8rem);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.07em;
 }
 .care-highlight-copy {
   min-width: 0;
 }
 .care-highlight h2 {
-  font-size: clamp(1.4rem, 3vw, 1.9rem);
-  line-height: 1.12;
-  margin-block: 3px 7px;
+  font-size: clamp(1.72rem, 3vw, 2.6rem);
+  line-height: 1.03;
+  letter-spacing: -0.045em;
+  font-weight: 740;
+  margin-block: 0.55rem 0.62rem;
 }
-.care-highlight p {
-  color: var(--muted);
+.care-highlight p,
+.care-highlight small {
+  color: var(--patient-feature-muted);
 }
-.care-highlight p:first-child {
-  color: var(--teal);
-  font-weight: 690;
+.care-highlight .care-highlight-label {
+  display: flex;
+  align-items: center;
+  gap: 0.48rem;
+  color: var(--patient-feature-ink);
+  font-size: 0.99rem;
+  font-weight: 660;
 }
 .highlight-button {
   min-block-size: 44px;
-  background: var(--patient-accent-subtle);
-  color: var(--teal);
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  background: var(--patient-feature-ink);
+  color: var(--patient-feature);
   border: 0;
   border-radius: 1.5rem;
   font-weight: 680;
   margin-block-start: 0.75rem;
   padding: 7px 14px;
+  text-align: start;
+}
+.care-highlight :focus-visible {
+  outline-color: var(--patient-feature-ink);
 }
 .queue-info {
   display: grid;
   gap: 2px;
-  border-block-start: 1px solid var(--line);
+  border-block-start: 1px solid var(--patient-feature-muted);
   margin-block-start: 0.75rem;
   padding-block-start: 0.65rem;
 }
 .quick-actions {
-  display: flex;
-  gap: 2px;
-  padding: 0.3rem;
-  margin-block: 0.7rem 1.55rem;
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  gap: clamp(0.38rem, 1.4vw, 0.7rem);
+  margin-block-start: 0.75rem;
 }
 .quick-actions > button {
   display: grid;
   justify-items: center;
   align-content: start;
-  gap: 4px;
-  flex: 1 1 0;
+  gap: 0.46rem;
   min-width: 0;
   text-align: center;
   color: var(--ink);
-  background: transparent;
-  border: 0;
-  border-radius: 1rem;
-  padding: 0.35rem 0;
-  min-block-size: 61px;
-  font-size: clamp(0.83rem, 3vw, 0.98rem);
+  padding: 0.78rem 0.12rem 0.72rem;
+  min-block-size: 76px;
+  font-size: clamp(0.84rem, 3vw, 1.02rem);
   line-height: 1.15;
   font-weight: 650;
 }
@@ -125,9 +156,9 @@
   color: var(--category-ink, var(--teal));
   background: var(--category-tint, var(--patient-accent-subtle));
   border-radius: 0.8rem;
-  width: 2.45rem;
-  height: 2.45rem;
-  font-size: 1.2rem;
+  width: 2.6rem;
+  height: 2.6rem;
+  font-size: 1.32rem;
 }
 .pink {
   --category-ink: var(--patient-pink);
@@ -151,22 +182,22 @@
 }
 .highlight-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 11rem), 1fr));
-  gap: 0.65rem;
+  gap: 0.75rem;
 }
 .highlight-card {
   display: grid;
   align-content: start;
-  gap: 0.2rem;
+  gap: 0.3rem;
   text-align: start;
   color: var(--ink);
-  padding: 0.9rem 1rem;
+  background: var(--category-tint);
+  padding: clamp(0.95rem, 3vw, 1.35rem);
 }
 .highlight-label {
   display: flex;
   align-items: center;
   gap: 5px;
-  font-size: 0.91rem;
+  font-size: 0.99rem;
   font-weight: 670;
   color: var(--category-ink);
 }
@@ -175,7 +206,7 @@
 }
 .highlight-card strong {
   margin-block-start: 0.35rem;
-  font-size: 1.25rem;
+  font-size: clamp(1.58rem, 3vw, 2.18rem);
   line-height: 1.18;
   letter-spacing: -0.025em;
 }
@@ -183,7 +214,9 @@
   line-height: 1.35;
 }
 .patient-group {
-  padding-inline: 0.9rem;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.7rem;
 }
 .patient-row {
   display: grid;
@@ -191,15 +224,10 @@
   grid-template-columns: auto minmax(0, 1fr) auto;
   align-items: center;
   gap: 0.72rem;
-  min-block-size: 61px;
+  min-block-size: 72px;
   text-align: start;
-  padding: 0.62rem 0;
-  background: none;
+  padding: 0.73rem 0.9rem;
   color: var(--ink);
-  border: 0;
-}
-.patient-row + .patient-row {
-  border-block-start: 1px solid var(--line);
 }
 .patient-row small {
   display: block;
@@ -242,31 +270,31 @@
   position: fixed;
   z-index: 5;
   inset-inline: 0;
-  bottom: max(0.65rem, env(safe-area-inset-bottom));
+  bottom: calc(0.6rem + env(safe-area-inset-bottom));
   display: grid;
   grid-template-columns: repeat(5, minmax(0, 1fr));
   width: min(
     calc(100% - max(1rem, env(safe-area-inset-left)) - max(1rem, env(safe-area-inset-right))),
-    30rem
+    33rem
   );
   margin-inline: auto;
-  padding: 0.24rem;
+  padding: 0.32rem;
   background: var(--patient-dock);
-  border: 1px solid var(--line);
-  border-radius: 1.85rem;
-  box-shadow: 0 6px 28px var(--patient-shadow);
+  border: 1px solid var(--patient-edge);
+  border-radius: 2rem;
+  box-shadow: 0 8px 35px var(--patient-shadow);
 }
 .patient-tabs a {
-  min-block-size: 52px;
+  min-block-size: 54px;
   color: var(--muted);
   display: grid;
-  gap: 2px;
+  gap: 3px;
   align-content: center;
   justify-items: center;
   font-size: clamp(0.78rem, 2.8vw, 0.9rem);
-  font-weight: 580;
+  font-weight: 610;
   line-height: 1.15;
-  border-radius: 1.55rem;
+  border-radius: 1.65rem;
 }
 .dock-icon {
   display: grid;
@@ -274,52 +302,66 @@
   width: min(100%, 2.75rem);
   height: 1.75rem;
   border-radius: 1rem;
-  font-size: 1.32rem;
+  font-size: 1.45rem;
 }
 .patient-tabs [aria-current] {
   color: var(--teal);
   font-weight: 730;
-}
-.patient-tabs [aria-current] .dock-icon {
   background: var(--patient-accent-subtle);
 }
 .patient-tabs a:focus-visible {
   outline-offset: -2px;
 }
-.highlight-button:active,
+.highlight-button:hover {
+  background: var(--patient-feature-muted);
+}
 .patient-row:active,
-.quick-actions > button:hover,
-.highlight-card:hover {
+.patient-row:hover,
+.quick-actions > button:hover {
   background: var(--patient-control);
+}
+.highlight-card:hover {
+  border-color: var(--category-ink);
 }
 
 @media (max-width: 720px) {
-  .summary-grid {
+  .summary-grid,
+  .patient-group {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .highlight-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .highlight-card:only-child {
+    grid-column: 1 / -1;
+  }
+  .care-highlight {
+    min-height: 0;
+  }
+}
+@media (max-width: 360px) {
+  .highlight-grid {
     grid-template-columns: minmax(0, 1fr);
   }
 }
 @media (prefers-reduced-motion: no-preference) {
-  .summary-grid,
-  .records-section,
-  :host > .portal-list {
-    animation: patient-appear 180ms ease-out;
-  }
-  .dock-icon,
+  .patient-tabs a,
+  .patient-row,
   .highlight-button,
   .highlight-card,
   .quick-actions > button {
     transition:
-      background-color 150ms ease-out,
-      color 150ms ease-out;
+      background-color 180ms var(--motion-ease),
+      border-color 180ms var(--motion-ease),
+      transform 180ms var(--motion-ease);
   }
-  @keyframes patient-appear {
-    from {
-      opacity: 0.35;
-      transform: translateY(3px);
-    }
-    to {
-      opacity: 1;
-      transform: translateY(0);
-    }
+  :is(
+    .patient-tabs a,
+    .patient-row,
+    .highlight-button,
+    .highlight-card,
+    .quick-actions > button
+  ):active {
+    transform: scale(0.978);
   }
 }

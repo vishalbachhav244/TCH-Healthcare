@@ -34,13 +34,18 @@ export class Trend {
       const node = this.element()?.nativeElement;
       const days = this.days();
       if (!node) return;
+      const palette = getComputedStyle(node);
+      const accent = palette.getPropertyValue('--teal').trim();
+      const tint = palette.getPropertyValue('--accent-soft').trim();
+      const labels = palette.getPropertyValue('--muted').trim();
+      const gridLine = palette.getPropertyValue('--line').trim();
       const chart = init(node, undefined, { renderer: 'svg' });
       const observer = new ResizeObserver(() => chart.resize());
       observer.observe(node);
       chart.setOption({
         animation: !matchMedia('(prefers-reduced-motion: reduce)').matches,
         animationDuration: 320,
-        textStyle: { fontFamily: 'Inter Variable, sans-serif', color: '#586660' },
+        textStyle: { fontFamily: 'Inter Variable, sans-serif', color: labels },
         grid: { top: 16, right: 16, bottom: 25, left: 37 },
         xAxis: {
           type: 'category',
@@ -48,15 +53,15 @@ export class Trend {
           data: days.map((item) => dateLabel.format(new Date(item.day))),
           axisTick: { show: false },
           axisLine: { show: false },
-          axisLabel: { color: '#59665f', margin: 14, fontSize: 11, hideOverlap: true },
+          axisLabel: { color: labels, margin: 14, fontSize: 11, hideOverlap: true },
         },
         yAxis: {
           type: 'value',
           min: 0,
           minInterval: 1,
           splitNumber: 4,
-          axisLabel: { color: '#59665f', fontSize: 11 },
-          splitLine: { lineStyle: { color: '#e5ece8', type: 'dashed' } },
+          axisLabel: { color: labels, fontSize: 11 },
+          splitLine: { lineStyle: { color: gridLine, type: 'dashed' } },
         },
         tooltip: { trigger: 'axis', confine: true },
         series: [
@@ -67,22 +72,9 @@ export class Trend {
             data: days.map((item) => item.scheduled),
             symbol: 'circle',
             showSymbol: false,
-            lineStyle: { width: 3, color: '#176b65' },
-            itemStyle: { color: '#176b65' },
-            areaStyle: {
-              opacity: 1,
-              color: {
-                type: 'linear',
-                x: 0,
-                y: 0,
-                x2: 0,
-                y2: 1,
-                colorStops: [
-                  { offset: 0, color: '#cce8e1' },
-                  { offset: 1, color: '#f4faf8' },
-                ],
-              },
-            },
+            lineStyle: { width: 3, color: accent },
+            itemStyle: { color: accent },
+            areaStyle: { color: tint, opacity: 0.7 },
           },
           {
             name: 'Walk-ins',

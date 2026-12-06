@@ -18,6 +18,10 @@ export interface PortalPaymentReceipt {
   amountMinor: number;
 }
 
+export interface PortalPostedPayment extends PortalPaymentReceipt {
+  source: 'Cashier' | 'Insurer' | 'Portal simulation';
+}
+
 export interface PortalPaymentAttempt {
   id: string;
   at: number;
@@ -30,6 +34,7 @@ export interface PortalInvoice extends InvoiceAmounts {
   day: string;
   inpatient?: boolean;
   lines: Invoice['lines'];
+  payments: PortalPostedPayment[];
   simulatedPayment?: PortalPaymentReceipt;
   paymentAttempt?: PortalPaymentAttempt;
 }
@@ -39,6 +44,7 @@ export interface PortalAppointment {
   practitioner: Practitioner;
   ticket?: Ticket;
   queuePosition?: number;
+  estimatedWaitMinutes?: number;
 }
 
 export interface PortalStay {

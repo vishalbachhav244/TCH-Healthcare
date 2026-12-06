@@ -1,6 +1,7 @@
 import { HttpClient, HttpErrorResponse, HttpHeaders } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { firstValueFrom, map } from 'rxjs';
+import type { OutpatientChartView, SaveOutpatientChart } from '../domain/outpatient-chart';
 import type {
   AccessOptions,
   Appointment,
@@ -12,7 +13,7 @@ import type {
   QueueDisplayData,
   Session,
 } from '../domain/operations';
-import type { LabRow, LabStage } from '../domain/diagnostics';
+import type { ConsultationLabOrder, LabRow, LabStage } from '../domain/diagnostics';
 import type { ImagingAction, ImagingOrder, ImagingRow, ImagingStudy } from '../domain/radiology';
 import type {
   BloodAction,
@@ -130,6 +131,7 @@ import type { NetworkFacilityMetrics } from '../domain/operations';
 import type {
   MedicationReturn,
   PharmacyData,
+  DispenseMedication,
   Prescription,
   StockReceipt,
   SupplierReturn,
@@ -422,8 +424,8 @@ export class Api {
     );
   }
 
-  dispenseMedication(token: string, facility: string, prescriptionId: string, lotId: string) {
-    return this.execute('pharmacy/dispense', token, facility, { prescriptionId, lotId });
+  dispenseMedication(token: string, facility: string, fields: DispenseMedication) {
+    return this.mutate<CommandResult>('pharmacy/dispense', token, facility, fields, 'POST', ['id']);
   }
 
   receivePharmacyStock(token: string, facility: string, fields: StockReceipt) {
@@ -564,6 +566,24 @@ export class Api {
     return this.get('clinical/patient-context', token, facility, { encounterId }).pipe(
       map((value) => objectShape<ClinicalContinuity>(value, ['history', 'followUp'])),
     );
+  }
+
+  outpatientChart(token: string, facility: string, encounterId: string) {
+    return this.get('clinical/chart', token, facility, { encounterId }).pipe(
+      map((value) => objectShape<OutpatientChartView>(value, ['chart', 'editable'])),
+    );
+  }
+
+  consultationLabOrders(token: string, facility: string, encounterId: string) {
+    return this.get('clinical/lab-orders', token, facility, { encounterId }).pipe(
+      map((value) =>
+        collection<ConsultationLabOrder>(value, ['id', 'test', 'status', 'changedAt']),
+      ),
+    );
+  }
+
+  saveOutpatientChart(token: string, facility: string, fields: SaveOutpatientChart) {
+    return this.mutate<CommandResult>('clinical/chart', token, facility, fields, 'POST', ['id']);
   }
 
   requestFollowUp(
@@ -2006,7 +2026,7 @@ export class Api {
     path: string,
     token: string,
     facility: string,
-    body: Record<string, string | number | boolean>,
+    body: object,
     method: 'POST' | 'PATCH',
     required: readonly (keyof T)[],
   ) {

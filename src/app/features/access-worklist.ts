@@ -17,6 +17,7 @@ import { ClinicalPrescriptions } from './clinical-prescriptions';
 import { ClinicalVisitDocuments } from './clinical-visit-documents';
 import { ConsultationImaging } from './consultation-imaging';
 import { ConsultationContinuity } from './consultation-continuity';
+import { OutpatientChartPanel } from './outpatient-chart';
 import { PatientTimeline } from './patient-timeline';
 import { LivePassCamera } from './live-pass-camera';
 import { HealthHistory } from './health-history';
@@ -44,6 +45,7 @@ const states = {
     HealthHistory,
     ConsultationImaging,
     ConsultationContinuity,
+    OutpatientChartPanel,
     PatientTimeline,
     DatePipe,
     LivePassCamera,
@@ -98,6 +100,7 @@ export class AccessWorklist {
   protected readonly checkInCode = this.fb.control('', Validators.required);
   protected readonly checkInOpen = signal(false);
   protected readonly active = signal<AppointmentRow | undefined>(undefined);
+  protected readonly editingChart = signal(false);
   protected readonly observation = this.fb.control('', Validators.required);
   protected readonly observations = observations;
   protected readonly labCatalogue = labCatalogue;
@@ -114,6 +117,18 @@ export class AccessWorklist {
     token: this.store.session()?.token ?? '',
     facility: this.store.facility()?.id ?? '',
   }));
+  private readonly labScope = computed(() => {
+    const encounterId = this.active()?.encounter?.id ?? '';
+    const scope = this.scope();
+    return { ...scope, facility: encounterId ? scope.facility : '', encounterId };
+  });
+  protected readonly labOrders = facilityQuery(
+    this.labScope,
+    ({ token, facility, encounterId }) =>
+      this.api.consultationLabOrders(token, facility, encounterId),
+    undefined,
+    true,
+  );
   private readonly params = computed(() => ({
     ...this.scope(),
     day: this.day(),
@@ -395,6 +410,7 @@ export class AccessWorklist {
   }
 
   protected async complete(dialog: HTMLDialogElement) {
+    if (this.editingChart()) return;
     const active = this.active();
     if (!active || this.observation.invalid) {
       this.dialogFailure.set('Select an observation before signing.');

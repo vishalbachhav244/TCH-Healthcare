@@ -4,6 +4,7 @@ import { HttpHeaders, HttpRequest } from '@angular/common/http';
 import { beforeAll, expect, it, vi } from 'vitest';
 import { dayInIndia, invoiceStatus, shiftDay, type Session } from '../domain/operations';
 import type { PatientPortal } from '../domain/portal';
+import type { PharmacyData } from '../domain/pharmacy';
 import type { TimelineEvent } from '../domain/timeline';
 import { demoAccountPassword } from './credentials';
 import { db, initialize } from './database';
@@ -93,6 +94,37 @@ it('enforces appointment ownership, date, duplicate check-in and versioned chang
     }),
   );
   expect(await db.tickets.where('appointmentId').equals(today.id).count()).toBe(1);
+  const viewToday = async () =>
+    ((await send('GET', 'portal', undefined, patient)) as PatientPortal).appointments.find(
+      (visit) => visit.appointment.id === today.id,
+    )!;
+  expect((await viewToday()).estimatedWaitMinutes).toBeUndefined();
+  const now = Date.now();
+  const visited = dayInIndia(now);
+  for (const [index, minutes] of [15, 18, 24].entries()) {
+    const id = 'core-care-prior-call-' + index;
+    const arrival = now - 60 * 60_000;
+    await db.appointments.add({
+      id,
+      facilityId: facility,
+      patientId: family.patientId!,
+      practitionerId,
+      day: visited,
+      time: '08:0' + index,
+      status: 'Completed',
+      channel: 'Walk-in',
+    });
+    await db.tickets.add({
+      id: 'ticket-' + id,
+      facilityId: facility,
+      appointmentId: id,
+      number: 100 + index,
+      arrivedAt: arrival,
+      calledAt: arrival + minutes * 60_000,
+      status: 'Completed',
+    });
+  }
+  expect(await viewToday()).toMatchObject({ estimatedWaitMinutes: 20 });
 
   const movedDay = shiftDay(dayInIndia(), 2);
   const time = (
@@ -206,7 +238,117 @@ it('publishes a laboratory result with exactly one charge and settles it in part
   const updated = (await send('GET', 'portal', undefined, patient)) as PatientPortal;
   const remaining = updated.invoices.find((row) => row.id === charge.id)!;
   expect(remaining.balanceMinor).toBe(25000);
+  expect(remaining.payments).toMatchObject([
+    { day: dayInIndia(), amountMinor: 20000, source: 'Cashier' },
+  ]);
   expect(invoiceStatus(remaining)).toBe('Partially paid');
   await expect(settle('45000')).rejects.toMatchObject({ status: 409 });
   await expect(settle('25000')).resolves.toHaveProperty('id');
-}, 30_000);
+  const family = await login('family');
+  const otherPortal = (await send('GET', 'portal', undefined, family)) as PatientPortal;
+  expect(otherPortal.invoices.some((row) => row.id === charge.id)).toBe(false);
+}, 60_000);
+
+it('dispenses across lots with versioned quantities and credits the original fill on return', async () => {
+  const [patient, pharmacist] = await Promise.all([login('patient'), login('pharmacy')]);
+  const encounter = (await db.encounters
+    .where('[facilityId+patientId]')
+    .equals([facility, patient.patientId!])
+    .filter((row) => row.signedAt !== undefined)
+    .first())!;
+  const prescriptionId = 'core-care-split-fill';
+  await db.prescriptions.add({
+    id: prescriptionId,
+    facilityId: facility,
+    patientId: encounter.patientId,
+    encounterId: encounter.id,
+    practitionerId: encounter.practitionerId,
+    productId: 'saline',
+    quantity: 3,
+    status: 'Signed',
+    createdAt: encounter.startedAt,
+    signedAt: encounter.signedAt,
+  });
+  const dispense = (
+    lotId: string,
+    quantity: number,
+    expectedDispensedQuantity: number,
+    actor = pharmacist,
+  ) =>
+    send(
+      'POST',
+      'pharmacy/dispense',
+      { prescriptionId, lotId, quantity, expectedDispensedQuantity },
+      actor,
+    );
+  const firstLot = facility + '-saline-1';
+  const secondLot = facility + '-saline-2';
+  const balancesBefore = await db.stockLots.bulkGet([firstLot, secondLot]);
+  await expect(dispense(firstLot, 1, 0, patient)).rejects.toMatchObject({ status: 403 });
+  const attempts = await Promise.allSettled([dispense(firstLot, 1, 0), dispense(firstLot, 1, 0)]);
+  expect(attempts.filter((attempt) => attempt.status === 'fulfilled')).toHaveLength(1);
+  expect(attempts).toContainEqual(
+    expect.objectContaining({
+      status: 'rejected',
+      reason: expect.objectContaining({ status: 409 }),
+    }),
+  );
+  const patientPortal = async () =>
+    (await send('GET', 'portal', undefined, patient)) as PatientPortal;
+  expect(
+    (await patientPortal()).medications.find((row) => row.id === prescriptionId),
+  ).toMatchObject({
+    quantity: 3,
+    dispensedQuantity: 1,
+  });
+  await expect(dispense(secondLot, 3, 1)).rejects.toMatchObject({ status: 422 });
+  await expect(dispense('sunrise-saline-1', 1, 1)).rejects.toMatchObject({ status: 404 });
+  await expect(dispense(secondLot, 2, 1)).resolves.toHaveProperty('id');
+  expect(await db.prescriptions.get(prescriptionId)).toMatchObject({
+    status: 'Dispensed',
+    dispensedQuantity: 3,
+  });
+  const worklist = (await send('GET', 'pharmacy', undefined, pharmacist)) as PharmacyData;
+  const fills = worklist.prescriptions.find((row) => row.prescription.id === prescriptionId)!.fills;
+  const first = fills.find((fill) => fill.quantity === 1)!;
+  expect(fills.map((fill) => fill.quantity).sort()).toEqual([1, 2]);
+  const issued = await db.stockMovements.get(first.id);
+  const returnFill = (quantity: number, reference: string, dispensingId?: string) =>
+    send(
+      'POST',
+      'pharmacy/medication-returns',
+      {
+        prescriptionId,
+        dispensingId,
+        quantity: String(quantity),
+        reference,
+        reason: 'Unused medication returned',
+      },
+      pharmacist,
+    );
+  await expect(returnFill(1, 'SPLIT-001')).rejects.toMatchObject({ status: 422 });
+  await expect(returnFill(2, 'SPLIT-001', first.id)).rejects.toMatchObject({ status: 409 });
+  await expect(returnFill(1, 'SPLIT-001', first.id)).resolves.toHaveProperty('id');
+  await expect(returnFill(1, 'SPLIT-002', first.id)).rejects.toMatchObject({ status: 409 });
+  const portal = await patientPortal();
+  expect(portal.medications.find((row) => row.id === prescriptionId)).toMatchObject({
+    dispensedQuantity: 3,
+    returnedQuantity: 1,
+  });
+  expect(portal.invoices.find((invoice) => invoice.id === issued?.invoiceId)).toMatchObject({
+    totalMinor: 9400,
+    creditedMinor: 9400,
+    balanceMinor: 0,
+  });
+  const second = await db.stockMovements.get(fills.find((fill) => fill.quantity === 2)!.id);
+  expect(portal.invoices.find((invoice) => invoice.id === second?.invoiceId)).toMatchObject({
+    totalMinor: 18800,
+    creditedMinor: 0,
+    balanceMinor: 18800,
+  });
+  const balancesAfter = await db.stockLots.bulkGet([firstLot, secondLot]);
+  expect(balancesAfter.map((lot) => lot?.onHand)).toEqual([
+    balancesBefore[0]!.onHand - 1,
+    balancesBefore[1]!.onHand - 2,
+  ]);
+}, 60_000);

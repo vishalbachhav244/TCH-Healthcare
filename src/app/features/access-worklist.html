@@ -546,7 +546,11 @@
   </form>
 </dialog>
 
-<dialog #consultationDialog aria-labelledby="consultation-heading" (close)="active.set(undefined)">
+<dialog
+  #consultationDialog
+  aria-labelledby="consultation-heading"
+  (close)="active.set(undefined); editingChart.set(false)"
+>
   <div class="dialog-head">
     <h2 id="consultation-heading">Consultation</h2>
     <button
@@ -568,6 +572,7 @@
         </div>
       </div>
       @if (row.encounter; as encounter) {
+        <tc-outpatient-chart [encounterId]="encounter.id" [(editing)]="editingChart" />
         <tc-consultation-continuity [encounter]="encounter" />
         <details class="clinical-orders">
           <summary>Longitudinal patient record</summary>
@@ -576,6 +581,30 @@
         <tc-health-history [encounterId]="encounter.id" />
         <div class="clinical-orders"><tc-clinical-prescriptions [encounter]="encounter" /></div>
         <div class="clinical-orders"><tc-consultation-imaging [encounter]="encounter" /></div>
+        <section class="clinical-orders" aria-labelledby="consultation-lab-heading">
+          <h3 id="consultation-lab-heading">Laboratory orders</h3>
+          @let labs = labOrders();
+          @if (labs.state === 'loading') {
+            <p role="status">Loading laboratory orders…</p>
+          } @else if (labs.state === 'error') {
+            <p role="alert">{{ labs.message }}</p>
+          } @else {
+            @for (order of labs.data; track order.id) {
+              <article class="document-identity">
+                <strong>{{ order.test }}</strong>
+                <p>
+                  <span [class]="order.status | statusTone">{{ order.status }}</span>
+                  <small> · {{ order.changedAt | date: 'd MMM y, HH:mm' : '+0530' }} IST</small>
+                </p>
+                @if (order.finding) {
+                  <p>{{ order.finding }}</p>
+                }
+              </article>
+            } @empty {
+              <p class="subtle">No laboratory orders for this consultation.</p>
+            }
+          }
+        </section>
       }
       @if (row.encounter?.signedAt; as signed) {
         <p>{{ row.encounter?.observation }}</p>
@@ -610,7 +639,10 @@
           @if (dialogFailure()) {
             <p class="field-error" role="alert">{{ dialogFailure() }}</p>
           }
-          <button class="button primary" type="submit" [disabled]="busy()">
+          @if (editingChart()) {
+            <p class="subtle">Save or cancel the chart edits before signing.</p>
+          }
+          <button class="button primary" type="submit" [disabled]="busy() || editingChart()">
             Sign and complete
           </button>
         </form>

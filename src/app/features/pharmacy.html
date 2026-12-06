@@ -127,6 +127,7 @@
           <option value="">{{ tab() === 'activity' ? 'All movements' : 'All statuses' }}</option>
           @if (tab() === 'orders') {
             <option>Signed</option>
+            <option>Partially dispensed</option>
             <option>Dispensed</option>
             <option>Returned</option>
           } @else if (tab() === 'stock') {
@@ -159,13 +160,19 @@
             </thead>
             <tbody>
               @for (row of visible().slice(0, pageSize()); track row.prescription.id) {
+                @let filled = dispensedQuantity(row.prescription);
                 <tr>
                   <td>
                     <strong>{{ row.patient.name }}</strong
                     ><small>{{ row.patient.id }}</small>
                   </td>
                   <td>{{ product(row.prescription.productId)?.name }}</td>
-                  <td>{{ row.prescription.quantity }}</td>
+                  <td>
+                    {{ row.prescription.quantity }} prescribed
+                    @if (filled) {
+                      <small>{{ filled }} dispensed</small>
+                    }
+                  </td>
                   <td>
                     <span [class]="prescriptionStatus(row) | statusTone">{{
                       prescriptionStatus(row)
@@ -175,22 +182,24 @@
                     }
                   </td>
                   <td>
-                    @if (row.prescription.status === 'Signed' && store.writeAllowed('pharmacy')) {
-                      <button class="text-button" type="button" (click)="open(row, editor)">
-                        Dispense
-                      </button>
-                    } @else if (
-                      row.prescription.status === 'Dispensed' &&
-                      row.returnedQuantity < row.prescription.quantity &&
-                      store.writeAllowed('pharmacy')
+                    @if (
+                      store.writeAllowed('pharmacy') &&
+                      (filled < row.prescription.quantity || row.returnedQuantity < filled)
                     ) {
-                      <button
-                        class="text-button"
-                        type="button"
-                        (click)="openStock(stockDialog, { kind: 'patient return', row })"
-                      >
-                        Record patient return
-                      </button>
+                      @if (filled < row.prescription.quantity) {
+                        <button class="text-button" type="button" (click)="open(row, editor)">
+                          Dispense
+                        </button>
+                      }
+                      @if (row.returnedQuantity < filled) {
+                        <button
+                          class="text-button"
+                          type="button"
+                          (click)="openStock(stockDialog, { kind: 'patient return', row })"
+                        >
+                          Record patient return
+                        </button>
+                      }
                     } @else {
                       <span aria-label="No action available">—</span>
                     }
@@ -342,13 +351,13 @@
     </button>
   </div>
   @if (selected(); as row) {
-    <form class="dialog-body fields" (submit)="$event.preventDefault(); dispense(editor)">
+    <form class="dialog-body fields" [formGroup]="dispensing" (ngSubmit)="dispense(editor)">
       <p>
-        <strong>{{ row.patient.name }}</strong> · {{ product(row.prescription.productId)?.name }} ×
-        {{ row.prescription.quantity }}
+        <strong>{{ row.patient.name }}</strong> · {{ product(row.prescription.productId)?.name }} ·
+        {{ row.prescription.quantity - dispensedQuantity(row.prescription) }} still to dispense
       </p>
       <label for="dispensing-lot">Eligible stock lot</label>
-      <select id="dispensing-lot" [formControl]="lot" required>
+      <select id="dispensing-lot" formControlName="lotId" required>
         <option value="">Select a lot</option>
         @for (item of eligibleLots(); track item.id) {
           <option [value]="item.id">
@@ -357,19 +366,39 @@
         }
       </select>
       @if (!eligibleLots().length) {
-        <p class="subtle">No unexpired lot has the quantity required for this prescription.</p>
+        <p class="subtle">No unexpired stock is available for this medication.</p>
+      } @else {
+        <label for="dispensing-quantity">Quantity to dispense</label>
+        <input
+          id="dispensing-quantity"
+          type="number"
+          formControlName="quantity"
+          min="1"
+          step="1"
+          [attr.max]="maxDispense() || null"
+          aria-describedby="dispensing-limit"
+          required
+        />
+        <p class="subtle" id="dispensing-limit">
+          @if (maxDispense()) {
+            Up to {{ maxDispense() }} units from this lot. Any remaining units stay on the worklist.
+          } @else {
+            Select a lot to see how many units can be dispensed.
+          }
+        </p>
       }
       <p>
         Charge
         {{
-          (product(row.prescription.productId)?.unitMinor ?? 0) * row.prescription.quantity | rupees
+          (product(row.prescription.productId)?.unitMinor ?? 0) * (dispensingQuantity() || 0)
+            | rupees
         }}
         to the patient account.
       </p>
       @if (failure()) {
         <p class="field-error" role="alert">{{ failure() }}</p>
       }
-      <button class="button primary" type="submit" [disabled]="lot.invalid || saving()">
+      <button class="button primary" type="submit" [disabled]="!validDispense() || saving()">
         Confirm dispensing
       </button>
     </form>
@@ -422,6 +451,16 @@
           <strong>{{ editor.row.patient.name }}</strong> ·
           {{ product(editor.row.prescription.productId)?.name }}
         </p>
+        <label for="patient-return-fill">Original dispensing</label>
+        <select id="patient-return-fill" formControlName="dispensingId" required>
+          <option value="">Choose a dispensing</option>
+          @for (fill of returnFills(); track fill.id) {
+            <option [value]="fill.id">
+              {{ fill.batch }} · {{ fill.at | date: 'd MMM y, HH:mm' : '+0530' }} IST ·
+              {{ fill.quantity - fill.returnedQuantity }} returnable
+            </option>
+          }
+        </select>
         <label for="patient-return-reason">Return reason</label>
         <select id="patient-return-reason" formControlName="returnReason" required>
           <option value="">Choose a reason</option>

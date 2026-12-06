@@ -1,8 +1,10 @@
 import { dayInIndia, type DomainEvent, type Facility, type Session } from '../domain/operations';
 import {
   products,
+  quantityDispensed,
   stockBalance,
   type PatientMedication,
+  type DispensingMovement,
   type PharmacyData,
   type Prescription,
   type StockMovement,
@@ -10,13 +12,16 @@ import {
 import { ApiError } from './access';
 import { accountNames } from './accounts';
 import { db } from './database';
-import { movementsForLot, stockLedger } from './pharmacy-stock';
+import { dispensingInvoiceId, movementsForLot, stockLedger } from './pharmacy-stock';
 
-function returnedQuantities(movements: readonly StockMovement[]) {
+function returnedQuantities(
+  movements: readonly StockMovement[],
+  groupBy: 'prescriptionId' | 'invoiceId',
+) {
   const quantities = new Map<string, number>();
   for (const move of movements) {
     if (move.kind !== 'Patient return') continue;
-    const key = move.prescriptionId + ':' + move.lotId;
+    const key = move[groupBy];
     quantities.set(key, (quantities.get(key) ?? 0) + move.quantity);
   }
   return quantities;
@@ -32,7 +37,15 @@ export async function pharmacyData(facility: Facility): Promise<PharmacyData> {
     stockLedger(facility.id),
   ]);
   const patients = await db.patients.bulkGet(visible.map((row) => row.patientId));
-  const returned = returnedQuantities(movements);
+  const returned = returnedQuantities(movements, 'prescriptionId');
+  const returnedByInvoice = returnedQuantities(movements, 'invoiceId');
+  const dispensed = new Map<string, DispensingMovement[]>();
+  for (const movement of movements) {
+    if (movement.kind !== 'Dispensed') continue;
+    const fills = dispensed.get(movement.prescriptionId) ?? [];
+    fills.push(movement);
+    dispensed.set(movement.prescriptionId, fills);
+  }
   const lotsById = new Map(lots.map((lot) => [lot.id, lot]));
   return {
     prescriptions: visible
@@ -43,7 +56,22 @@ export async function pharmacyData(facility: Facility): Promise<PharmacyData> {
               {
                 prescription,
                 patient: { id: patient.id, name: patient.name },
-                returnedQuantity: returned.get(prescription.id + ':' + prescription.lotId) ?? 0,
+                returnedQuantity: returned.get(prescription.id) ?? 0,
+                fills: (dispensed.get(prescription.id) ?? []).flatMap((fill) => {
+                  const batch = lotsById.get(fill.lotId)?.batch;
+                  const invoiceId = dispensingInvoiceId(prescription, fill);
+                  return batch && invoiceId
+                    ? [
+                        {
+                          id: fill.id,
+                          batch,
+                          at: fill.at,
+                          quantity: -fill.quantity,
+                          returnedQuantity: returnedByInvoice.get(invoiceId) ?? 0,
+                        },
+                      ]
+                    : [];
+                }),
               },
             ]
           : [];
@@ -89,7 +117,7 @@ export async function patientMedications(
       .filter((move) => move.facilityId === facility.id)
       .toArray(),
   ]);
-  const returned = returnedQuantities(moves);
+  const returned = returnedQuantities(moves, 'prescriptionId');
   return records
     .flatMap((record, index) => {
       const encounter = encounters[index];
@@ -108,8 +136,9 @@ export async function patientMedications(
           medication: product.name,
           signedAt: record.signedAt,
           dispensedAt: record.dispensedAt,
+          dispensedQuantity: quantityDispensed(record),
           quantity: record.quantity,
-          returnedQuantity: returned.get(record.id + ':' + record.lotId) ?? 0,
+          returnedQuantity: returned.get(record.id) ?? 0,
         },
       ];
     })
@@ -198,27 +227,52 @@ export async function pharmacyCommand(
     });
     return event('PrescriptionSigned', prescription.id);
   }
-  if (prescription.status !== 'Signed')
-    throw new ApiError(409, 'Only a signed, undispensed prescription can be filled.');
+  if (prescription.status !== 'Signed' && prescription.status !== 'Partially dispensed')
+    throw new ApiError(409, 'Only a signed prescription with units remaining can be filled.');
+  const filled = quantityDispensed(prescription);
+  const remaining = prescription.quantity - filled;
+  const explicitQuantity = body['quantity'];
+  const quantity = explicitQuantity === undefined ? remaining : explicitQuantity;
+  const expected = body['expectedDispensedQuantity'];
+  if ((explicitQuantity !== undefined || filled > 0) && expected !== filled)
+    throw new ApiError(409, 'The dispensed quantity changed. Reopen the prescription.');
+  if (
+    typeof quantity !== 'number' ||
+    !Number.isInteger(quantity) ||
+    quantity < 1 ||
+    quantity > remaining
+  )
+    throw new ApiError(422, 'Enter a dispensing quantity within the prescription balance.');
+  const [patient, encounter] = await Promise.all([
+    db.patients.get(prescription.patientId),
+    db.encounters.get(prescription.encounterId),
+  ]);
+  if (
+    patient?.tenantId !== facility.tenantId ||
+    encounter?.facilityId !== facility.id ||
+    encounter.patientId !== patient.id ||
+    encounter.practitionerId !== prescription.practitionerId
+  )
+    throw new ApiError(409, 'The signed prescription cannot be linked to this patient and visit.');
   const lot = typeof body['lotId'] === 'string' ? await db.stockLots.get(body['lotId']) : undefined;
   if (lot?.facilityId !== facility.id || lot.productId !== prescription.productId)
     throw new ApiError(404, 'Stock lot is unavailable for this medication.');
   const day = dayInIndia(now);
   if (lot.expiresOn < day) throw new ApiError(409, 'This stock lot has expired.');
   const { onHand } = stockBalance(await movementsForLot(lot));
-  if (onHand < prescription.quantity)
-    throw new ApiError(409, 'This stock lot has insufficient quantity.');
+  if (onHand < quantity) throw new ApiError(409, 'This stock lot has insufficient quantity.');
   const product = products.find((item) => item.id === prescription.productId);
   if (!product) throw new ApiError(422, 'Medication catalogue entry is unavailable.');
   const invoiceId = crypto.randomUUID();
-  await db.stockLots.update(lot.id, { onHand: onHand - prescription.quantity });
+  await db.stockLots.update(lot.id, { onHand: onHand - quantity });
   await db.stockMovements.add({
     id: crypto.randomUUID(),
     lotId: lot.id,
     facilityId: facility.id,
     prescriptionId: prescription.id,
     kind: 'Dispensed',
-    quantity: -prescription.quantity,
+    quantity: -quantity,
+    invoiceId,
     at: now,
     actor: session.account,
   });
@@ -229,15 +283,14 @@ export async function pharmacyCommand(
     encounterId: prescription.encounterId,
     day,
     prescriptionId: prescription.id,
-    lines: [
-      { description: product.name, unitMinor: product.unitMinor, quantity: prescription.quantity },
-    ],
+    lines: [{ description: product.name, unitMinor: product.unitMinor, quantity }],
   });
   const fulfilled: Partial<Prescription> = {
-    status: 'Dispensed',
-    lotId: lot.id,
-    invoiceId,
+    status: quantity === remaining ? 'Dispensed' : 'Partially dispensed',
+    lotId: prescription.lotId ?? lot.id,
+    invoiceId: prescription.invoiceId ?? invoiceId,
     dispensedAt: now,
+    dispensedQuantity: filled + quantity,
   };
   await db.prescriptions.update(prescription.id, fulfilled);
   return event('PrescriptionDispensed', prescription.id);

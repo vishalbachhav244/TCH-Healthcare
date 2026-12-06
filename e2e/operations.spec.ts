@@ -2654,13 +2654,36 @@ test('registers, books, checks in and settles consultation charges through insur
   await page.getByRole('button', { name: 'Start consultation' }).click();
   await page.getByRole('button', { name: 'Review consultation' }).click();
   const visit = page.getByRole('dialog', { name: 'Consultation' });
+  await visit.getByText('Visit chart', { exact: true }).click();
+  await visit.getByRole('button', { name: 'Edit chart' }).click();
+  await visit.getByLabel('Chief concern').fill('Synthetic follow-up concern');
+  await visit.getByLabel('Assessment', { exact: true }).fill('Reviewed in evaluation visit');
+  await visit.getByLabel('Temperature (°C)', { exact: true }).fill('36.7');
+  await expect(visit.getByRole('button', { name: 'Sign and complete' })).toBeDisabled();
+  const chartButton = visit.getByRole('button', { name: 'Save chart draft' });
+  await chartButton.click();
+  await expect(visit.getByText('Visit chart saved.')).toBeVisible();
+  await visit.getByRole('button', { name: 'Close', exact: true }).click();
+  await page.reload();
+  await page.getByRole('searchbox', { name: 'Search appointments' }).fill(id);
+  await page.getByRole('button', { name: 'Review consultation' }).click();
+  await visit.getByText('Visit chart', { exact: true }).click();
+  await expect(visit.getByText('Synthetic follow-up concern', { exact: true })).toBeVisible();
+  await expect(visit.getByText('36.7 °C')).toBeVisible();
   await visit.getByLabel('Medication', { exact: true }).selectOption('saline');
   await visit.getByRole('button', { name: 'Save prescription draft' }).click();
   await visit.getByRole('button', { name: 'Sign prescription' }).click();
   await expect(visit.getByText('Prescription signed and sent to pharmacy.')).toBeVisible();
-  await visit.getByLabel('Laboratory order').selectOption('Complete blood count');
+  await visit.getByLabel('Laboratory order', { exact: true }).selectOption('Complete blood count');
   await visit.getByRole('button', { name: 'Order test' }).click();
   await expect(visit.getByText('Laboratory order created.')).toBeVisible();
+  const orders = visit.getByRole('region', { name: 'Laboratory orders' });
+  await expect(orders).toContainText('Complete blood count');
+  await expect(orders).toContainText('Ordered');
+  await page.screenshot({
+    path: testInfo.outputPath('consultation-visit-chart.png'),
+    animations: 'disabled',
+  });
   await visit.getByLabel('Consultation observation').selectOption({ index: 1 });
   await visit.getByRole('button', { name: 'Sign and complete' }).click();
   await expect(page.getByRole('row', { name: new RegExp(id) })).toContainText('Completed');
@@ -2769,6 +2792,54 @@ test('dispenses from a current stock lot and posts the medication to billing', a
   await expect(page.getByRole('row', { name: /Oral hydration sachets/ })).toContainText(
     'Outstanding',
   );
+});
+
+test('fills a prescription from two lots and returns units to the original charge', async ({
+  page,
+}, testInfo) => {
+  test.setTimeout(100_000);
+  await signIn(page, 'pharmacy');
+  const row = page.getByRole('row', { name: /Saline nasal spray/ });
+  const editor = page.getByRole('dialog', { name: 'Dispense medication' });
+  const quantity = editor.getByLabel('Quantity to dispense');
+  const confirm = editor.getByRole('button', { name: 'Confirm dispensing' });
+  await row.getByRole('button', { name: 'Dispense', exact: true }).click();
+  await editor.getByLabel('Eligible stock lot').selectOption('mer-central-saline-2');
+  await quantity.fill('4');
+  await expect(confirm).toBeDisabled();
+  await quantity.fill('1');
+  await confirm.click();
+  await expect(row).toContainText('Partially dispensed');
+  await expect(row).toContainText('1 dispensed');
+  await page.reload();
+  await expect(row).toContainText('Partially dispensed');
+  await page.screenshot({
+    path: testInfo.outputPath('pharmacy-partial-1440.png'),
+    animations: 'disabled',
+  });
+  await row.getByRole('button', { name: 'Dispense', exact: true }).click();
+  await expect(quantity).toHaveValue('2');
+  await editor.getByLabel('Eligible stock lot').selectOption('mer-central-saline-1');
+  await confirm.click();
+  await expect(row).toContainText('3 dispensed');
+  await expect(row.getByRole('button', { name: 'Dispense', exact: true })).toHaveCount(0);
+
+  await row.getByRole('button', { name: 'Record patient return' }).click();
+  const returns = page.getByRole('dialog', { name: 'Record patient return' });
+  const fill = returns.getByLabel('Original dispensing');
+  const option = fill.getByRole('option', { name: /HC-1825.*1 returnable/ });
+  await expect(option).toBeAttached();
+  await fill.selectOption((await option.getAttribute('value'))!);
+  await returns.getByLabel('Return reason').selectOption('Unused medication returned');
+  await returns.getByLabel('Stock reference').fill('PARTIAL-RET-1');
+  await returns.getByRole('button', { name: 'Confirm return' }).click();
+  await expect(row).toContainText('1 returned');
+  const cashier = await page.context().newPage();
+  await signIn(cashier, 'cashier');
+  const charges = cashier.getByRole('row', { name: /Saline nasal spray/ });
+  await expect(charges).toHaveCount(2);
+  await expect(charges.filter({ hasText: '₹188.00' })).toContainText('Outstanding');
+  await expect(charges.filter({ hasText: '₹94.00' })).toContainText('Credited');
 });
 
 test('tracks pharmacy receipts, supplier returns and a credited patient return', async ({

@@ -47,9 +47,17 @@ export interface SupplierReturn {
 
 export interface MedicationReturn {
   prescriptionId: string;
+  dispensingId?: string;
   quantity: number;
   reference: string;
   reason: (typeof medicationReturnReasons)[number];
+}
+
+export interface DispenseMedication {
+  prescriptionId: string;
+  lotId: string;
+  quantity: number;
+  expectedDispensedQuantity: number;
 }
 
 export interface StockLot {
@@ -69,11 +77,12 @@ export interface Prescription {
   practitionerId: string;
   productId: string;
   quantity: number;
-  status: 'Draft' | 'Signed' | 'Dispensed';
+  status: 'Draft' | 'Signed' | 'Partially dispensed' | 'Dispensed';
   createdAt: number;
   signedAt?: number;
   signedBy?: string;
   dispensedAt?: number;
+  dispensedQuantity?: number;
   lotId?: string;
   invoiceId?: string;
 }
@@ -98,7 +107,7 @@ export type StockMovement = StockMovementBase &
         prescriptionId?: never;
         invoiceId?: never;
       }
-    | { kind: 'Dispensed'; prescriptionId: string; reference?: never; invoiceId?: never }
+    | { kind: 'Dispensed'; prescriptionId: string; reference?: never; invoiceId?: string }
     | {
         kind: 'Supplier return';
         reference: string;
@@ -125,6 +134,7 @@ export type StockMovement = StockMovementBase &
       }
   );
 
+export type DispensingMovement = Extract<StockMovement, { kind: 'Dispensed' }>;
 export type ReturnMovement = Extract<StockMovement, { kind: 'Patient return' }>;
 export type StockLotView = StockLot & { quarantined: number };
 
@@ -140,6 +150,13 @@ export interface PharmacyData {
     prescription: Prescription;
     patient: Pick<Patient, 'id' | 'name'>;
     returnedQuantity: number;
+    fills: {
+      id: string;
+      batch: string;
+      quantity: number;
+      returnedQuantity: number;
+      at: number;
+    }[];
   }[];
   lots: StockLotView[];
   activity: PharmacyStockEntry[];
@@ -151,7 +168,15 @@ export interface PatientMedication {
   quantity: number;
   signedAt: number;
   dispensedAt?: number;
+  dispensedQuantity: number;
   returnedQuantity: number;
+}
+
+export function quantityDispensed(prescription: Prescription) {
+  return (
+    prescription.dispensedQuantity ??
+    (prescription.status === 'Dispensed' ? prescription.quantity : 0)
+  );
 }
 
 export function stockBalance(movements: readonly StockMovement[]) {

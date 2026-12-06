@@ -1,5 +1,22 @@
 # Test report
 
+## Product audit and dashboard redesign, 7 December 2026
+
+| Check | Result |
+| --- | --- |
+| Full Chromium regression | 46 passed with `--fully-parallel --workers=3`, including outpatient chart persistence, partial dispensing and return, inpatient and consent handoffs, and the patient booking, notifications, files and payment flows. |
+| Static checks | ESLint, Prettier and application and test TypeScript checks passed. |
+| Dashboard entry points | Opened all 36 role dashboards using their assigned accounts and checked reflow at 390, 768, 1024 and 1440 px. |
+| Responsive and accessibility audit | 60 route and view checks, including the 36 dashboards, 13 patient views and 11 access and utility screens. Across 73 appearance checks there were 438 viewport checks at 375, 390, 430, 768, 1024 and 1440 px. No horizontal page overflow or violations in the selected WCAG 2.0, 2.1 and 2.2 axe rules were observed. |
+| Unit and contract tests | All 73 cases passed across the full regression and a focused rerun of `core-care.spec.ts`. The rerun covered the corrected fixture payload and longer test timeout. |
+| OpenAPI | 217 operations with unique IDs. The contract suite verified internal references. |
+| Browser profile upgrade | Chromium opened a profile created by the public version 37 app, upgraded it to version 38 and returned medication against the original legacy dispensing. |
+| Release builds | Inactive production, loopback evaluation and hosted evaluation all built successfully. The 6.58 kB portal component stylesheet exceeds its 4 kB warning budget. QR dependencies still emit CommonJS warnings. |
+| PWA installation and offline recovery | Chromium verified the standalone manifest, install icons, service worker control, offline reload of a visited Records view, and the return online. The worker cache contains shell assets and no API responses. |
+| WebKit | The Windows Playwright WebKit environment timed out during a native IndexedDB write probe and stayed on evaluation sign-in. Physical iPhone installation and Safari acceptance remain unverified. |
+
+The [delivery register](CORE_CARE_DELIVERY.md) maps the eight acceptance journeys to their evidence, links [current screenshots](CORE_CARE_DELIVERY.md#browser-screenshots) and lists the open frontend features. The [screen inventory](SCREEN_INVENTORY.md) identifies the implemented routes and in-route surfaces. The separately referenced canonical catalogues were unavailable for row-by-row reconciliation.
+
 ## Patient portal redesign, 7 December 2026
 
 | Check | Result |

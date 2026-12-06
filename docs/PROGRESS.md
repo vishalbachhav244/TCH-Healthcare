@@ -1,5 +1,13 @@
 # Progress ledger
 
+## Product audit and dashboard redesign, 7 December 2026
+
+- Reworked the patient Summary around a date-led care card, direct actions, report and bill highlights, and a floating navigation dock. Aligned mobile sheets, focus states, light and dark palettes and reduced-motion transitions across patient screens. The staff sidebar, dashboards, charts, controls and sign-in share the updated typography and colors. [Design and routes](CORE_CARE_DELIVERY.md)
+- Added clinician draft charts and a signature lock, assigned laboratory progress and published findings, a patient wait estimate based on same-day queue calls, and posted payment history with consistent invoice dates. [Mock contracts](openapi.yaml)
+- Added partial dispensing across in-date lots and returns credited to the original charge. Dexie version 38 adds visit charts and permits multiple pharmacy invoices while retaining earlier medication records. Verified a version 37 browser profile could return a unit against its original dispensing after upgrade. [Pharmacy tests](../src/app/mocks/core-care.spec.ts)
+- Updated release verification to open the installed app bundle, reload the visited Records view offline, check the static cache and recover on reconnect. [Release check](../scripts/verify-release.mjs)
+- Passed 46 Chromium journeys and 73 unit and contract cases across the full and focused runs. Completed the 60-entry-point layout and accessibility audit, all three builds and release verification. Windows WebKit stalled during local database testing. [Test report](TEST_REPORT.md#product-audit-and-dashboard-redesign-7-december-2026) · [Screenshots](CORE_CARE_DELIVERY.md#browser-screenshots)
+
 ## Patient portal redesign, 7 December 2026
 
 - Rebuilt the patient navigation around Summary, Care, Records, Updates and Sharing. Summary shows an upcoming appointment or current stay, released reports, follow-ups and bills. Removed the wellness tracker UI and API while preserving existing synthetic database records. [Delivery register](CORE_CARE_DELIVERY.md)

@@ -3,6 +3,7 @@ import {
   ChangeDetectionStrategy,
   Component,
   computed,
+  effect,
   ElementRef,
   inject,
   signal,
@@ -143,6 +144,7 @@ export class Portal {
   private readonly router = inject(Router);
   private readonly route = inject(ActivatedRoute);
   private readonly heading = viewChild<ElementRef<HTMLElement>>('portalHeading');
+  private readonly content = viewChild<ElementRef<HTMLDivElement>>('portalView');
   protected readonly store = inject(SessionStore);
   protected readonly today = dayInIndia();
   protected readonly latest = shiftDay(this.today, 90);
@@ -192,7 +194,7 @@ export class Portal {
   protected readonly booking = signal(false);
   protected readonly editing = signal<Appointment | undefined>(undefined);
   protected readonly cancelling = signal<Appointment | undefined>(undefined);
-  protected readonly billDetail = signal<PortalInvoice | undefined>(undefined);
+  protected readonly selectedInvoiceId = signal<string | undefined>(undefined);
   protected readonly checkingIn = signal(false);
   protected readonly checkInError = signal('');
   protected readonly checkInBusy = signal(false);
@@ -240,6 +242,14 @@ export class Portal {
     undefined,
     true,
   );
+  private readonly contentReady = computed(() => this.data().state === 'ready');
+  protected readonly billDetail = computed(() => {
+    const data = this.data();
+    const invoiceId = this.selectedInvoiceId();
+    return data.state === 'ready' && invoiceId
+      ? data.data.invoices.find((invoice) => invoice.id === invoiceId)
+      : undefined;
+  });
   private readonly slotParams = computed(() => ({
     ...this.scope(),
     facility:
@@ -305,6 +315,27 @@ export class Portal {
       ? state.data.followUps.find((item) => item.status === 'To book')
       : undefined;
   });
+
+  constructor() {
+    effect((cleanup) => {
+      this.active();
+      const element = this.content()?.nativeElement;
+      if (
+        !element?.animate ||
+        !this.contentReady() ||
+        matchMedia('(prefers-reduced-motion: reduce)').matches
+      )
+        return;
+      const animation = element.animate(
+        [
+          { opacity: 0.65, transform: 'translateY(6px)' },
+          { opacity: 1, transform: 'none' },
+        ],
+        { duration: 240, easing: 'cubic-bezier(0.16, 1, 0.3, 1)' },
+      );
+      cleanup(() => animation.cancel());
+    });
+  }
 
   protected openNotificationView(target: PatientNotificationTarget) {
     void this.go(target);
@@ -515,6 +546,9 @@ export class Portal {
       ),
       'Total ' + amount(bill.totalMinor),
       'Balance ' + amount(bill.balanceMinor),
+      ...bill.payments.map(
+        (payment) => `${payment.day} · ${payment.source} · ${amount(payment.amountMinor)}`,
+      ),
     ].join('\n');
     downloadBlob('truecare-invoice-' + bill.id + '.txt', new Blob([text], { type: 'text/plain' }));
   }

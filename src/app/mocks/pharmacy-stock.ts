@@ -6,6 +6,8 @@ import {
   stockBatchPattern,
   stockReferencePattern,
   supplierReturnReasons,
+  type DispensingMovement,
+  type Prescription,
   type StockLot,
   type StockMovement,
 } from '../domain/pharmacy';
@@ -20,6 +22,13 @@ export async function movementsForLot(lot: StockLot) {
     .equals(lot.id)
     .filter((move) => move.facilityId === lot.facilityId)
     .toArray();
+}
+
+export function dispensingInvoiceId(prescription: Prescription, movement: DispensingMovement) {
+  return (
+    movement.invoiceId ??
+    (movement.lotId === prescription.lotId ? prescription.invoiceId : undefined)
+  );
 }
 
 export async function stockLedger(facilityId: string) {
@@ -181,20 +190,28 @@ export async function stockCommand(
       typeof prescriptionId === 'string' ? await db.prescriptions.get(prescriptionId) : undefined;
     if (prescription?.facilityId !== facility.id)
       throw new ApiError(404, 'Prescription not found.');
-    if (prescription.status !== 'Dispensed' || !prescription.lotId || !prescription.invoiceId)
+    if (prescription.status !== 'Dispensed' && prescription.status !== 'Partially dispensed')
       throw new ApiError(409, 'Only dispensed medication can be returned here.');
     const reason = medicationReturnReasons.find((item) => item === body['reason']);
     if (!reason) throw new ApiError(422, 'Choose a patient return reason.');
-    const [lot, invoice, patient, encounter, previous] = await Promise.all([
-      db.stockLots.get(prescription.lotId),
-      db.invoices.get(prescription.invoiceId),
+    const previous = await db.stockMovements
+      .where('prescriptionId')
+      .equals(prescription.id)
+      .filter((move) => move.facilityId === facility.id)
+      .toArray();
+    const fills = previous.filter((move) => move.kind === 'Dispensed');
+    const selected = body['dispensingId'];
+    const fill =
+      selected === undefined && fills.length === 1
+        ? fills[0]
+        : fills.find((move) => move.id === selected);
+    if (!fill) throw new ApiError(422, 'Choose the original dispensing for this return.');
+    const invoiceId = dispensingInvoiceId(prescription, fill);
+    const [lot, invoice, patient, encounter] = await Promise.all([
+      db.stockLots.get(fill.lotId),
+      invoiceId ? db.invoices.get(invoiceId) : undefined,
       db.patients.get(prescription.patientId),
       db.encounters.get(prescription.encounterId),
-      db.stockMovements
-        .where('prescriptionId')
-        .equals(prescription.id)
-        .filter((move) => move.facilityId === facility.id && move.lotId === prescription.lotId)
-        .toArray(),
     ]);
     const line = invoice?.lines[0];
     if (
@@ -210,19 +227,23 @@ export async function stockCommand(
       encounter.patientId !== patient.id ||
       invoice.lines.length !== 1 ||
       !line ||
-      line.quantity !== prescription.quantity ||
+      line.quantity !== -fill.quantity ||
       !Number.isSafeInteger(line.unitMinor * line.quantity) ||
-      line.unitMinor < 0 ||
-      !previous.some(
-        (move) => move.kind === 'Dispensed' && move.quantity === -prescription.quantity,
-      )
+      line.unitMinor < 0
     )
       throw new ApiError(
         409,
         'The dispensing record, original stock lot and invoice could not be verified.',
       );
-    const alreadyReturned = stockBalance(previous).quarantined;
-    if (quantity > prescription.quantity - alreadyReturned)
+    const alreadyReturned = previous
+      .filter(
+        (move) =>
+          move.kind === 'Patient return' &&
+          move.invoiceId === invoice.id &&
+          move.lotId === fill.lotId,
+      )
+      .reduce((total, move) => total + move.quantity, 0);
+    if (quantity > line.quantity - alreadyReturned)
       throw new ApiError(409, 'The return quantity exceeds the remaining dispensed quantity.');
     const charge = line.unitMinor * quantity;
     const { balanceMinor } = (await invoiceBalances([invoice])).get(invoice.id)!;
