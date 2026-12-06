@@ -726,6 +726,210 @@ paths:
         '409': { '$ref': '#/components/responses/Error409' }
         '422': { '$ref': '#/components/responses/Error422' }
         '503': { '$ref': '#/components/responses/Error503' }
+  /portal/wellness:
+    get:
+      operationId: getPatientWellness
+      summary: Read the signed-in patient’s facility-scoped measurements and preferences.
+      parameters:
+        - { $ref: '#/components/parameters/Facility' }
+      responses:
+        '200':
+          description: Current measurements and preference revision.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Wellness' }
+        '401': { $ref: '#/components/responses/Error401' }
+        '403': { $ref: '#/components/responses/Error403' }
+    patch:
+      operationId: updatePatientWellness
+      summary: Replace the day’s manual measurement for a metric, set goals, or reorder pins at the current revision.
+      parameters:
+        - { $ref: '#/components/parameters/Facility' }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              oneOf:
+                - type: object
+                  required: [kind, version, entry]
+                  properties:
+                    kind: { const: entry }
+                    version: { type: integer, minimum: 0 }
+                    entry:
+                      type: object
+                      required: [metric, day, value]
+                      properties:
+                        metric: { $ref: '#/components/schemas/WellnessMetric' }
+                        day: { type: string, format: date }
+                        value: { type: number }
+                        secondary: { type: number, description: Diastolic pressure when the metric is pressure. }
+                - type: object
+                  required: [kind, version, goals]
+                  properties:
+                    kind: { const: goals }
+                    version: { type: integer, minimum: 0 }
+                    goals: { $ref: '#/components/schemas/WellnessGoals' }
+                - type: object
+                  required: [kind, version, pins]
+                  properties:
+                    kind: { const: pins }
+                    version: { type: integer, minimum: 0 }
+                    pins: { type: array, maxItems: 6, uniqueItems: true, items: { $ref: '#/components/schemas/WellnessMetric' } }
+      responses:
+        '200':
+          description: Wellness workspace updated.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Command' }
+        '401': { $ref: '#/components/responses/Error401' }
+        '403': { $ref: '#/components/responses/Error403' }
+        '409': { $ref: '#/components/responses/Error409' }
+        '422': { $ref: '#/components/responses/Error422' }
+  /portal/timeline:
+    get:
+      operationId: getPatientTimeline
+      summary: Project the signed-in patient’s authorized events at the selected facility.
+      parameters:
+        - { $ref: '#/components/parameters/Facility' }
+      responses:
+        '200':
+          description: Facility-scoped events with publication provenance. Signed encounter observations are omitted.
+          content:
+            application/json:
+              schema: { type: array, items: { $ref: '#/components/schemas/TimelineEvent' } }
+        '401': { $ref: '#/components/responses/Error401' }
+        '403': { $ref: '#/components/responses/Error403' }
+  /clinical/timeline:
+    get:
+      operationId: getClinicalTimeline
+      summary: Read the facility timeline in an assigned encounter.
+      parameters:
+        - { $ref: '#/components/parameters/Facility' }
+        - { name: encounterId, in: query, required: true, schema: { type: string } }
+      responses:
+        '200':
+          description: Published care events and signed encounter observations.
+          content:
+            application/json:
+              schema: { type: array, items: { $ref: '#/components/schemas/TimelineEvent' } }
+        '401': { $ref: '#/components/responses/Error401' }
+        '403': { $ref: '#/components/responses/Error403' }
+        '404': { $ref: '#/components/responses/Error404' }
+        '409': { $ref: '#/components/responses/Error409' }
+        '422': { $ref: '#/components/responses/Error422' }
+  /portal/check-in:
+    post:
+      operationId: checkInMyAppointment
+      summary: Join today’s queue for a scheduled appointment owned by the signed-in patient.
+      parameters:
+        - { $ref: '#/components/parameters/Facility' }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [pass]
+              properties:
+                pass: { type: string, description: Appointment pass or a TrueCare facility check-in code. }
+                appointmentId: { type: string, description: Required when using a facility code. }
+      responses:
+        '201':
+          description: Queue ticket issued for the linked appointment.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Command' }
+        '401': { $ref: '#/components/responses/Error401' }
+        '403': { $ref: '#/components/responses/Error403' }
+        '404': { $ref: '#/components/responses/Error404' }
+        '409': { $ref: '#/components/responses/Error409' }
+        '422': { $ref: '#/components/responses/Error422' }
+  /portal/appointments/cancel:
+    post:
+      operationId: cancelMyAppointment
+      summary: Cancel an owned, upcoming booking at its current version and invalidate its pass.
+      parameters:
+        - { $ref: '#/components/parameters/Facility' }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [appointmentId, version]
+              properties:
+                appointmentId: { type: string }
+                version: { type: string, pattern: '^[0-9]+$' }
+      responses:
+        '201':
+          description: Appointment cancelled.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Command' }
+        '401': { $ref: '#/components/responses/Error401' }
+        '403': { $ref: '#/components/responses/Error403' }
+        '404': { $ref: '#/components/responses/Error404' }
+        '409': { $ref: '#/components/responses/Error409' }
+        '422': { $ref: '#/components/responses/Error422' }
+  /portal/appointments/reschedule:
+    post:
+      operationId: rescheduleMyAppointment
+      summary: Move an owned, upcoming booking to an available slot at its current version and rotate its pass.
+      parameters:
+        - { $ref: '#/components/parameters/Facility' }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [appointmentId, version, practitionerId, day, time]
+              properties:
+                appointmentId: { type: string }
+                version: { type: string, pattern: '^[0-9]+$' }
+                practitionerId: { type: string }
+                day: { type: string, format: date }
+                time: { type: string }
+      responses:
+        '201':
+          description: Appointment moved and pass reissued.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Command' }
+        '401': { $ref: '#/components/responses/Error401' }
+        '403': { $ref: '#/components/responses/Error403' }
+        '404': { $ref: '#/components/responses/Error404' }
+        '409': { $ref: '#/components/responses/Error409' }
+        '422': { $ref: '#/components/responses/Error422' }
+  /portal/payment-attempts:
+    post:
+      operationId: simulateUnpostedPatientPayment
+      summary: Record a pending or failed simulation attempt for an owned invoice without posting a payment.
+      parameters:
+        - { $ref: '#/components/parameters/Facility' }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [invoiceId, expectedBalanceMinor, outcome]
+              properties:
+                invoiceId: { type: string }
+                expectedBalanceMinor: { type: integer, minimum: 1 }
+                outcome: { type: string, enum: [Pending, Failed] }
+      responses:
+        '201':
+          description: Simulation attempt recorded.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/PortalPaymentAttempt' }
+        '401': { $ref: '#/components/responses/Error401' }
+        '403': { $ref: '#/components/responses/Error403' }
+        '404': { $ref: '#/components/responses/Error404' }
+        '409': { $ref: '#/components/responses/Error409' }
+        '422': { $ref: '#/components/responses/Error422' }
   '/portal':
     get:
       operationId: 'getPatientPortal'
@@ -1171,7 +1375,7 @@ paths:
   '/billing/payments':
     post:
       operationId: 'recordSettlement'
-      summary: 'Record local settlement for an outstanding invoice.'
+      summary: 'Record a local full or partial settlement for an outstanding invoice.'
       parameters:
         - { '$ref': '#/components/parameters/Facility' }
       requestBody:
@@ -1184,6 +1388,10 @@ paths:
               properties:
                 invoiceId:
                   type: 'string'
+                amountMinor:
+                  type: string
+                  pattern: '^[0-9]+$'
+                  description: Positive integer minor units. Omission settles the current balance.
       responses:
         '201':
           description: 'Success.'
@@ -8214,9 +8422,9 @@ components:
       required: ['id', 'facilityId', 'patientId', 'day', 'lines']
       oneOf:
         - required: [encounterId]
-          not: { required: [admissionId] }
+          not: { anyOf: [{ required: [admissionId] }, { required: [prescriptionId, laboratoryOrderId] }] }
         - required: [admissionId]
-          not: { anyOf: [{ required: [encounterId] }, { required: [prescriptionId] }] }
+          not: { anyOf: [{ required: [encounterId] }, { required: [prescriptionId] }, { required: [laboratoryOrderId] }] }
       properties:
         id:
           type: 'string'
@@ -8244,6 +8452,8 @@ components:
               quantity:
                 type: 'integer'
         prescriptionId:
+          type: string
+        laboratoryOrderId:
           type: string
     InvoiceRow:
       type: 'object'
@@ -8285,6 +8495,55 @@ components:
                 type: 'string'
               patientId:
                 type: 'string'
+    WellnessMetric:
+      type: string
+      enum: [steps, distance, movement, sleep, pulse, pressure, glucose, oxygen, temperature, weight, bmi]
+    WellnessGoals:
+      type: object
+      required: [steps, movement, distance]
+      properties:
+        steps: { type: integer, minimum: 1, maximum: 100000 }
+        movement: { type: integer, minimum: 1, maximum: 1440 }
+        distance: { type: number, exclusiveMinimum: 0, maximum: 200 }
+    Wellness:
+      type: object
+      required: [entries, goals, pins, version]
+      properties:
+        entries:
+          type: array
+          items:
+            type: object
+            required: [metric, day, value, source]
+            properties:
+              metric: { $ref: '#/components/schemas/WellnessMetric' }
+              day: { type: string, format: date }
+              value: { type: number }
+              secondary: { type: number }
+              source: { type: string, enum: [Synthetic example, Entered by you] }
+        goals: { $ref: '#/components/schemas/WellnessGoals' }
+        pins: { type: array, maxItems: 6, uniqueItems: true, items: { $ref: '#/components/schemas/WellnessMetric' } }
+        version: { type: integer, minimum: 0 }
+    TimelineEvent:
+      type: object
+      required: [id, at, category, title, facility, source]
+      properties:
+        id: { type: string }
+        at: { type: integer }
+        category: { type: string, enum: [Consultations, Conditions, Laboratory, Imaging, Medications, Discharges, Documents, Follow-ups] }
+        title: { type: string }
+        detail: { type: string }
+        facility: { type: string }
+        clinician: { type: string }
+        specialty: { type: string }
+        source: { type: string, enum: [Signed clinical record, Released by facility, Patient upload, Facility care record] }
+    PortalPaymentAttempt:
+      type: object
+      required: [id, at, amountMinor, outcome]
+      properties:
+        id: { type: string, format: uuid }
+        at: { type: integer }
+        amountMinor: { type: integer, minimum: 1 }
+        outcome: { type: string, enum: [Pending, Failed] }
     Portal:
       type: 'object'
       required: ['patient', 'clinicians', 'appointments', 'records', 'invoices', 'followUps', 'dischargeSummaries', 'imagingReports', 'medications']
@@ -8302,6 +8561,14 @@ components:
               appointment: { '$ref': '#/components/schemas/Appointment' }
               practitioner: { '$ref': '#/components/schemas/Practitioner' }
               ticket: { '$ref': '#/components/schemas/Ticket' }
+              queuePosition: { type: integer, minimum: 1 }
+        activeStay:
+          type: object
+          required: [admittedAt]
+          properties:
+            admittedAt: { type: integer }
+            ward: { type: string }
+            bed: { type: string }
         records:
           type: 'array'
           items: { '$ref': '#/components/schemas/LabOrder' }
@@ -8321,7 +8588,7 @@ components:
           type: 'array'
           items:
             type: 'object'
-            required: ['id', 'day', 'totalMinor', 'balanceMinor', 'creditedMinor', 'reviewMinor']
+            required: ['id', 'day', 'totalMinor', 'balanceMinor', 'creditedMinor', 'reviewMinor', 'lines']
             properties:
               id:
                 type: 'string'
@@ -8332,6 +8599,15 @@ components:
                 type: 'integer'
               balanceMinor:
                 type: 'integer'
+              lines:
+                type: array
+                items:
+                  type: object
+                  required: [description, unitMinor, quantity]
+                  properties:
+                    description: { type: string }
+                    unitMinor: { type: integer }
+                    quantity: { type: integer, minimum: 1 }
               creditedMinor: { type: integer, minimum: 0 }
               reviewMinor: { type: integer, minimum: 0 }
               refundedMinor: { type: integer, minimum: 0 }
@@ -8340,6 +8616,8 @@ components:
                 type: boolean
               simulatedPayment:
                 $ref: "#/components/schemas/PortalPaymentReceipt"
+              paymentAttempt:
+                $ref: '#/components/schemas/PortalPaymentAttempt'
     PortalPaymentReceipt:
       type: object
       required: [id, day, amountMinor]
@@ -10402,7 +10680,7 @@ components:
         - id
         - medication
         - quantity
-        - dispensedAt
+        - signedAt
         - returnedQuantity
       properties:
         id:
@@ -10410,6 +10688,9 @@ components:
         medication:
           type: string
         quantity:
+          type: integer
+          minimum: 0
+        signedAt:
           type: integer
           minimum: 0
         dispensedAt:

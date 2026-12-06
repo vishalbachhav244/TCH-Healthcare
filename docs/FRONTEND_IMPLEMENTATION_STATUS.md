@@ -4,6 +4,8 @@ The frontend is an independent project built from the supplied brief. All 36 das
 
 The [dashboard completion audit](DASHBOARD_REGISTRY.md#dashboard-completion-audit) lists the current behavior, required implementation and pending acceptance checks for each dashboard. The [connected workflow audit](WORKFLOW_SPECIFICATIONS.md#connected-workflow-completion-audit) traces each of the 15 brief journeys and their cross-team handoffs.
 
+The [core care and patient PWA delivery](CORE_CARE_DELIVERY.md) records the December 6 changes for D10 through D13, D20, D22 and D24 and the remaining acceptance gaps.
+
 Chromium opened the primary route for all 36 dashboards under their assigned evaluation accounts and checked page reflow at 390, 768, 1024 and 1440 px. The workflow checks below record the actions and relationships covered so far. [Browser evidence](TEST_REPORT.md)
 
 The 137 canonical screen rows and 171 canonical requirement rows are referenced by count in the attachment. Their IDs and individual definitions were not supplied. The register uses local screen IDs and the brief's section numbers while they are unavailable. [Screen inventory](SCREEN_INVENTORY.md)

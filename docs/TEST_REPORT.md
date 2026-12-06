@@ -1,5 +1,23 @@
 # Test report
 
+## Core care and patient PWA, 6 December 2026
+
+| Check | Result |
+| --- | --- |
+| ESLint, Prettier and spec TypeScript | Passed. |
+| Domain and contract tests | 72 passed across 10 files with Node 24.22.3. The successful serial run used `--maxWorkers=1 --testTimeout=60000` after shorter concurrent runs timed out. |
+| OpenAPI | 216 operations with unique IDs and resolved internal references. |
+| Production, evaluation and hosted evaluation builds | Passed. Initial assets were about 398–401 kB raw and 102–103 kB estimated transfer. The existing QR libraries emit CommonJS warnings. The portal component stylesheet is 667 bytes over the 4 kB warning budget. |
+| Release boundary | Passed for inactive production, loopback-only evaluation and authorized hosted sign-in. |
+| Evaluation PWA cache | Chromium verified standalone manifest icons, worker control, offline reload after an online visit under worker control, and recovery. The cache contained the application shell and had no API entries. A route first loaded before worker control still needs an online visit to populate its lazy chunks. |
+| Full Chromium regression | 43 passed in a clean run with `--fully-parallel --workers=2`, including all 36 role dashboards. |
+| Focused Chromium journeys | Patient wellness and navigation, patient-to-reception QR check-in, inpatient discharge and billing, and patient invoice and simulation outcomes passed. |
+| Responsive and axe checks | Patient reflow at 375, 390, 430, 768, 1024 and 1440 px. Summary and Activity passed the selected axe tags in Chromium, with separate dark appearance coverage for Activity. |
+
+The [delivery register](CORE_CARE_DELIVERY.md) links patient and staff screenshots and maps the requested scenarios to their evidence and open variants.
+
+## November baseline
+
 Verification ran locally on 28 November 2026 with Node 24.22.3 and Chromium. The browser suite used separate contexts and the full fixture profile.
 
 | Check | Result |

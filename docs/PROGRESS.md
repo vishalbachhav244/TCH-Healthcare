@@ -1,5 +1,11 @@
 # Progress ledger
 
+## Core care and patient PWA, 6 December 2026
+
+- Extended the enterprise application’s shared appointments, queue, laboratory, prescriptions, admissions and billing records. The five patient tabs, longitudinal timeline, check-in, measurements, goals and bill actions are on the existing routes. The [delivery register](CORE_CARE_DELIVERY.md) records changed routes, retained workflows, contracts, release boundaries and outstanding acceptance.
+- Added patient ownership, stale edit, duplicate check-in, failed payment and diagnostic charge contract cases in [core-care.spec.ts](../src/app/mocks/core-care.spec.ts). Added browser journeys for mobile wellness, dark appearance, connectivity feedback and cross-workspace QR check-in in [patient-care.spec.ts](../e2e/patient-care.spec.ts).
+- Verified 72 domain and contract checks, 43 Chromium tests, the three builds, release isolation, and static PWA caching after an online visit under service worker control. [Test report](TEST_REPORT.md#core-care-and-patient-pwa-6-december-2026) · [Patient and staff screenshots](CORE_CARE_DELIVERY.md#browser-screenshots)
+
 ## Dashboard and workflow completion audit, 28 November 2026
 
 - Audited routed screens, local commands and existing assertions across [all 36 dashboards](DASHBOARD_REGISTRY.md#dashboard-completion-audit) and [all 15 numbered product workflows](WORKFLOW_SPECIFICATIONS.md#connected-workflow-completion-audit). Added per-dashboard and per-workflow implementation and acceptance checklists, plus cross-dashboard handoff journeys.
