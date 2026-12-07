@@ -1,5 +1,6 @@
 import Dexie, { type EntityTable } from 'dexie';
 import type { HealthHistoryRecord } from '../domain/health-history';
+import type { HealthMeasurementRecord } from '../domain/health-measurements';
 import type { OutpatientChart } from '../domain/outpatient-chart';
 import type { PortalPaymentAttempt } from '../domain/portal';
 import type {
@@ -80,6 +81,7 @@ import { patientInvitations } from './enrollment-fixtures';
 import { initialBedPreparations, initialTransportUnits } from './support-seed';
 import { initialEquipment } from './biomedical-seed';
 import { diagnosticMemberships, initialBloodUnits, initialImagingOrders } from './diagnostics-seed';
+import { initialHealthMeasurements } from './health-measurement-seed';
 
 export const db = new Dexie('truecare-evaluation-v1') as Dexie & {
   patients: EntityTable<Patient, 'id'>;
@@ -155,6 +157,7 @@ export const db = new Dexie('truecare-evaluation-v1') as Dexie & {
   metadata: EntityTable<{ key: string; value: string }, 'key'>;
   events: EntityTable<DomainEvent & { id: string }, 'id'>;
   healthHistory: EntityTable<HealthHistoryRecord, 'id'>;
+  healthMeasurements: EntityTable<HealthMeasurementRecord, 'id'>;
   outpatientCharts: EntityTable<OutpatientChart, 'encounterId'>;
   portalPaymentAttempts: EntityTable<PortalPaymentAttempt & { invoiceId: string }, 'id'>;
   patientNotificationReceipts: Dexie.Table<PatientNotificationReceipt, [string, string, string]>;
@@ -734,6 +737,21 @@ db.version(39)
     }
   });
 
+db.version(40)
+  .stores({ healthMeasurements: 'id, [tenantId+facilityId+patientId]' })
+  .upgrade(async (transaction) => {
+    const [reference, patient, facility] = await Promise.all([
+      transaction.table<{ key: string; value: string }>('metadata').get('referenceDay'),
+      transaction.table<Patient, string>('patients').get(examplePatientId),
+      transaction.table<Facility, string>('facilities').get(patientFacility),
+    ]);
+    if (reference && patient && patient.tenantId === facility?.tenantId) {
+      await transaction
+        .table<HealthMeasurementRecord, string>('healthMeasurements')
+        .bulkAdd(initialHealthMeasurements(reference.value, patient.tenantId));
+    }
+  });
+
 export function initialize() {
   return (initialization ??= db
     .transaction(
@@ -752,6 +770,7 @@ export function initialize() {
         db.tickets,
         db.encounters,
         db.healthHistory,
+        db.healthMeasurements,
         db.beds,
         db.admissions,
         db.bedStays,
@@ -784,6 +803,8 @@ export function initialize() {
         const data = seed(referenceDay);
         const pharmacy = pharmacyFixtures(initialFacilities, data.encounters, referenceDay);
         const labOrders = labFixtures(data.encounters);
+        const exampleFacility = initialFacilities.find(({ id }) => id === patientFacility);
+        const examplePatient = data.patients.find(({ id }) => id === examplePatientId);
         labOrders.forEach(enrichSeededLabOrder);
         await Promise.all([
           db.patients.bulkAdd(data.patients),
@@ -794,6 +815,11 @@ export function initialize() {
           db.tickets.bulkAdd(data.tickets),
           db.encounters.bulkAdd(data.encounters),
           db.healthHistory.bulkAdd(initialHealthHistory(data.encounters)),
+          examplePatient && examplePatient.tenantId === exampleFacility?.tenantId
+            ? db.healthMeasurements.bulkAdd(
+                initialHealthMeasurements(referenceDay, examplePatient.tenantId),
+              )
+            : undefined,
           db.beds.bulkAdd(data.beds),
           db.admissions.bulkAdd(data.admissions),
           db.bedStays.bulkAdd(initialBedStays(data.admissions, data.beds, Date.now())),

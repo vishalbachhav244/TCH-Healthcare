@@ -2,6 +2,7 @@ import { HttpClient, HttpErrorResponse, HttpHeaders } from '@angular/common/http
 import { Injectable, inject } from '@angular/core';
 import { firstValueFrom, map } from 'rxjs';
 import type { OutpatientChartView, SaveOutpatientChart } from '../domain/outpatient-chart';
+import type { HealthMeasurements } from '../domain/health-measurements';
 import type {
   AccessOptions,
   Appointment,
@@ -1006,6 +1007,12 @@ export class Api {
           'invoices',
         ]),
       ),
+    );
+  }
+
+  portalMeasurements(token: string, facility: string) {
+    return this.get('portal/measurements', token, facility).pipe(
+      map((value) => objectShape<HealthMeasurements>(value, ['asOf', 'readings'])),
     );
   }
 

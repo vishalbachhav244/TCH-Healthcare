@@ -1,5 +1,16 @@
 # Test report
 
+## Patient health trends, 7 December 2026
+
+| Check | Evidence |
+| --- | --- |
+| Chromium patient regression | Nine journeys passed for the trends flow, scope, reflow, accessibility and existing patient care, records, document and payment workflows. The trends flow verified 390, 768, 1024 and 1440 px, range and metric selection after reload, keyboard focus and the selected WCAG axe rules in both themes. |
+| IndexedDB migration test | The Dexie 39-to-40 migration populated 87 dated readings for the fictional patient. Reopening the test database preserved the seeded history and the existing patient profile. |
+| Evaluation contract | Tests exercise the date window, paired blood pressure, patient and tenant isolation, staff denial and a deactivated facility. |
+| PWA release check | The hosted evaluation build and release verification passed. The install assets and offline recovery checks passed. The existing portal stylesheet and QR dependency warnings remain. |
+
+[Mobile Summary](screenshots/health-trends-summary-390.png) · [Glucose in light mode](screenshots/glucose-trends-390.png) · [Blood pressure in dark mode](screenshots/blood-pressure-trends-dark-390.png)
+
 ## Benchmarked patient portal implementation, 7 December 2026
 
 | Check | Result |

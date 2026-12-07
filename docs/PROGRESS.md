@@ -1,5 +1,11 @@
 # Progress ledger
 
+## Patient health trends, 7 December 2026
+
+- Added color-coded glucose, heart rate and blood pressure cards to Summary. Health trends opens from Summary and Records with blood glucose, HbA1c, heart rate, blood pressure, blood oxygen, temperature and weight. The detail view has 7-, 30- and 90-day filters, a glucose average and a readings table. [Portal screen](../src/app/features/patient-trends.html) · [Design system](DESIGN_SYSTEM.md)
+- Added a scoped read-only measurement API and Dexie version 40. The seed and migration retain historical dates from the workspace reference day. [Typed measurements](../src/app/domain/health-measurements.ts) · [API contract](API_CONTRACTS.md) · [Storage](MOCK_DATA_ARCHITECTURE.md)
+- Verified browser reload, keyboard selection, ownership, disabled facility access, light and dark appearance, and a version 39 profile migration. Physical iPhone Safari and VoiceOver remain unverified. [Verification](TEST_REPORT.md#patient-health-trends-7-december-2026) · [Summary](screenshots/health-trends-summary-390.png) · [Blood glucose](screenshots/glucose-trends-390.png) · [Blood pressure in dark mode](screenshots/blood-pressure-trends-dark-390.png)
+
 ## Benchmarked patient portal implementation, 7 December 2026
 
 - Applied the selected Summary, Care and Live queue board to the existing Angular portal. Summary now opens the latest available laboratory report directly. Care groups appointment states and keeps patient booking, passes, rescheduling, cancellation and earlier visits accessible. [Delivered screens](CORE_CARE_DELIVERY.md#routes-and-shared-records)

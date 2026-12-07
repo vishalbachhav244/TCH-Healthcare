@@ -2,6 +2,8 @@
 
 The local adapter seeds the first open with a facility-local reference date. The generator can also take a fixed date and a small profile for tests. Facility and tenant records anchor the relationships. Appointments create associated queue tickets, encounters, laboratory records and invoice/payment rows where appropriate. The 2,500 fictional registry patients have age-aligned dates of birth, locality, language and alternate contacts. All contact emails use the reserved `.example` domain. Registration creates profiles from constrained evaluation codes. Clinical observations and laboratory findings use controlled synthetic values.
 
+Schema version 40 stores historical measurement samples for the Meridian example patient. Fresh and upgraded profiles use the stored workspace reference day for record dates. The new table preserves other stores and indexes readings by tenant, facility and patient. The evaluation exposes these read-only samples through the patient portal. **DEMO ONLY — backend will enforce.**
+
 Dexie version migrations preserve writes and populate new data tables. The database persists for the current browser origin. Date changes and account changes do not reseed it. For a clean evaluation, use a fresh browser profile. To explicitly reset this project's data after preserving anything needed, close all TrueCare tabs and remove only the `truecare-evaluation-v1` IndexedDB database and this origin's sessionStorage entries using browser developer tools. Reopen the app to seed a new reference date.
 
 The upload evaluator checks the exact bytes of its supplied PDF and TXT samples. It stores the immutable fixture reference and document provenance. The QR reader decodes a bounded image locally and retains only a valid opaque pass code.

@@ -46,6 +46,7 @@ import { LivePassCamera } from './live-pass-camera';
 import { readAppointmentPass } from '../core/qr-pass';
 import { LaboratoryPanel } from './lab-panel';
 import { PatientProfileCard } from './patient-profile-card';
+import { PatientTrends } from './patient-trends';
 
 const tabs = [
   { id: 'summary', label: 'Summary', icon: 'home' },
@@ -66,6 +67,7 @@ const views = [
   'timeline',
   'profile',
   'queue',
+  'trends',
 ] as const;
 type View = (typeof views)[number];
 const viewLabels: Record<View, string> = {
@@ -84,6 +86,7 @@ const viewLabels: Record<View, string> = {
   timeline: 'Timeline',
   profile: 'Patient profile',
   queue: 'Live queue',
+  trends: 'Health trends',
 };
 
 const upcomingStatuses: readonly Appointment['status'][] = [
@@ -100,6 +103,13 @@ const queueLabels = {
 } as const;
 
 const recordLinks = [
+  {
+    id: 'trends',
+    label: 'Health trends',
+    description: 'Blood glucose, HbA1c and vital signs',
+    icon: 'activity',
+    tone: 'violet',
+  },
   {
     id: 'timeline',
     label: 'Care timeline',
@@ -160,6 +170,7 @@ const recordLinks = [
     LivePassCamera,
     LaboratoryPanel,
     PatientProfileCard,
+    PatientTrends,
     ReactiveFormsModule,
     Rupees,
     RouterLink,
@@ -194,12 +205,23 @@ export class Portal {
   );
   protected readonly tab = computed(() => {
     const view = this.active();
-    if (['records', 'documents', 'medications', 'history', 'timeline', 'profile'].includes(view))
+    if (
+      ['records', 'documents', 'medications', 'history', 'timeline', 'profile', 'trends'].includes(
+        view,
+      )
+    )
       return 'health';
     if (view === 'billing' || view === 'queue') return 'visits';
     if (view === 'family' || view === 'preferences') return 'sharing';
     return view;
   });
+  private readonly fromSummary = toSignal(
+    this.route.queryParamMap.pipe(map((params) => params.get('from') === 'summary')),
+    { initialValue: false },
+  );
+  protected readonly backView = computed(() =>
+    this.active() === 'trends' && this.fromSummary() ? 'summary' : this.tab(),
+  );
   private readonly queueAppointmentId = toSignal(
     this.route.queryParamMap.pipe(map((params) => params.get('appointment'))),
     { initialValue: null },

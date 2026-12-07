@@ -2,7 +2,8 @@ import '@angular/compiler';
 import 'fake-indexeddb/auto';
 import { HttpHeaders, HttpRequest } from '@angular/common/http';
 import { beforeAll, expect, it, vi } from 'vitest';
-import { dayInIndia, type Session } from '../domain/operations';
+import { dayInIndia, shiftDay, type Session } from '../domain/operations';
+import { healthMetrics, type HealthMeasurements } from '../domain/health-measurements';
 import type { PatientDocuments } from '../domain/patient-documents';
 import type { PatientPortal, PortalPaymentReceipt } from '../domain/portal';
 import type { PatientProfileView } from '../domain/patient-profile';
@@ -39,6 +40,56 @@ function post(path: string, body: unknown, session?: Session, facilityId = facil
 
 const login = (account: string) =>
   post('session', { account, password: demoAccountPassword }) as Promise<Session>;
+
+it('projects persisted measurements for the signed-in patient and denies disabled facility access', async () => {
+  const [owner, family, staff] = await Promise.all([
+    login('patient'),
+    login('family'),
+    login('reception'),
+  ]);
+  const path = 'portal/measurements';
+  const stored = await db.healthMeasurements.toArray();
+  expect(stored).toHaveLength(87);
+  const sample = stored.find((item) => item.metric === 'pressure')!;
+  expect(sample).toMatchObject({
+    patientId: owner.patientId,
+    facilityId: facility,
+    diastolic: expect.any(Number),
+  });
+  await db.healthMeasurements.bulkAdd([
+    { ...sample, id: 'other-tenant', tenantId: 'other-tenant' },
+    { ...sample, id: 'other-facility', facilityId: 'other-facility' },
+    { ...sample, id: 'future-day', day: shiftDay(dayInIndia(), 1) },
+  ]);
+  try {
+    const response = (await get(
+      path + '?patientId=' + family.patientId,
+      owner,
+    )) as HealthMeasurements;
+    expect(response.asOf).toBe(dayInIndia());
+    expect(response.readings).toHaveLength(stored.length);
+    expect(new Set(response.readings.map(({ metric }) => metric))).toEqual(
+      new Set(healthMetrics.map(({ id }) => id)),
+    );
+    expect(response.readings.find(({ id }) => id === sample.id)).toEqual({
+      id: sample.id,
+      day: sample.day,
+      metric: sample.metric,
+      value: sample.value,
+      diastolic: sample.diastolic,
+    });
+    await expect(get(path + '?patientId=' + owner.patientId, family)).resolves.toMatchObject({
+      readings: [],
+    });
+    await expect(get(path, staff)).rejects.toMatchObject({ status: 403 });
+    await expect(get(path, owner, 'other-facility')).rejects.toMatchObject({ status: 403 });
+    await db.facilities.update(facility, { active: false });
+    await expect(get(path, owner)).rejects.toMatchObject({ status: 403 });
+  } finally {
+    await db.facilities.update(facility, { active: true });
+    await db.healthMeasurements.bulkDelete(['other-tenant', 'other-facility', 'future-day']);
+  }
+});
 
 it('links complete synthetic profiles and released reports to the matching visit, facility and bill', async () => {
   const [owner, other, staff] = await Promise.all([

@@ -25,6 +25,88 @@ async function checkMobile(page: Page) {
   ).toEqual([]);
 }
 
+test('explores scoped glucose and vitals trends with a keyboard and restores the selected range', async ({
+  page,
+}, testInfo) => {
+  test.setTimeout(100_000);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await signIn(page, 'patient', '/work/portal');
+  const summary = page.getByRole('region', { name: 'Health trends' });
+  const glucose = summary.getByRole('link', { name: /Blood glucose/ });
+  await expect(glucose).toContainText('111 mg/dL');
+  await summary.scrollIntoViewIfNeeded();
+  await page.mouse.move(1, 1);
+  await page.screenshot({
+    path: testInfo.outputPath('health-trends-summary-390.png'),
+    animations: 'disabled',
+  });
+  await glucose.press('Enter');
+  await expect(page.getByRole('heading', { name: 'Health trends', level: 1 })).toBeFocused();
+  await expect(page.getByRole('heading', { name: 'Blood glucose' })).toBeVisible();
+  await expect(page.getByText('Period average')).toBeVisible();
+  const period = page.getByRole('group', { name: 'Date range' });
+  await expect(period.getByRole('radio', { name: '30 days' })).toBeChecked();
+  await period.getByRole('radio', { name: '30 days' }).press('ArrowLeft');
+  await expect(period.getByRole('radio', { name: '7 days' })).toBeChecked();
+  await expect(page.getByText('119.5', { exact: true })).toBeVisible();
+  await page.getByText('Recorded readings', { exact: false }).press('Enter');
+  const readings = page.getByRole('table', { name: 'Blood glucose readings' });
+  await expect(readings.getByRole('row')).toHaveCount(7);
+  await expect(readings.getByRole('cell', { name: '111', exact: true })).toBeVisible();
+  await checkMobile(page);
+  await page.screenshot({
+    path: testInfo.outputPath('glucose-trends-390.png'),
+    animations: 'disabled',
+  });
+
+  const measurement = page.getByRole('group', { name: 'Measurement' });
+  await measurement.getByText('HbA1c', { exact: true }).click();
+  await expect(page.getByRole('heading', { name: 'HbA1c' })).toBeVisible();
+  await period.getByText('90 days', { exact: true }).click();
+  const a1c = page.getByRole('table', { name: 'HbA1c readings' });
+  await expect(a1c.getByRole('row')).toHaveCount(4);
+  await measurement.getByText('Blood pressure', { exact: true }).click();
+  await expect(page.getByText('118/76', { exact: true }).first()).toBeVisible();
+  await expect(page.getByText('Diastolic', { exact: true })).toBeVisible();
+  await page.reload();
+  await expect(measurement.getByRole('radio', { name: 'Blood pressure' })).toBeChecked();
+  await expect(period.getByRole('radio', { name: '90 days' })).toBeChecked();
+  await expect(page.getByRole('heading', { name: 'Blood pressure' })).toBeVisible();
+  await page.emulateMedia({ colorScheme: 'dark', reducedMotion: 'reduce' });
+  await checkMobile(page);
+  await page.screenshot({
+    path: testInfo.outputPath('blood-pressure-trends-dark-390.png'),
+    animations: 'disabled',
+  });
+  await page.getByRole('button', { name: 'Summary', exact: true }).click();
+  await expect(summary).toBeVisible();
+  await page.getByRole('link', { name: 'Records', exact: true }).click();
+  await page.getByRole('button', { name: 'Health trends', exact: true }).click();
+  await expect(page.getByRole('heading', { name: 'Health trends', level: 1 })).toBeFocused();
+});
+
+test('shows an empty trends view for a related account and guards the route from staff', async ({
+  page,
+}) => {
+  await signIn(page, 'family', '/work/portal');
+  await expect(page.getByText('No readings are available at this facility.')).toBeVisible();
+  await page.getByRole('link', { name: 'View trends' }).click();
+  await expect(
+    page.getByRole('status').filter({ hasText: 'No readings are available for this measurement.' }),
+  ).toBeVisible();
+  await expect(page.getByText('Recorded readings', { exact: false })).toHaveCount(0);
+
+  const staff = await page.context().newPage();
+  try {
+    await signIn(staff, 'reception', '/work/appointments');
+    await staff.goto('/work/portal?view=trends');
+    await expect(staff).not.toHaveURL(/\/work\/portal/);
+    await expect(staff.getByRole('heading', { name: 'Health trends' })).toHaveCount(0);
+  } finally {
+    await staff.close();
+  }
+});
+
 test('opens the same demo profile in the PWA and registry and downloads scoped clinical reports', async ({
   page,
 }, testInfo) => {

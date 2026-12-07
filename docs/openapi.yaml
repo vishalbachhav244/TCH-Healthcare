@@ -79,6 +79,29 @@ paths:
         "404": { $ref: "#/components/responses/Error404" }
         "422": { $ref: "#/components/responses/Error422" }
         "503": { $ref: "#/components/responses/Error503" }
+  /portal/measurements:
+    get:
+      operationId: getPatientHealthMeasurements
+      summary: Read the signed-in patient's synthetic measurement history at the selected facility.
+      parameters:
+        - { $ref: "#/components/parameters/Facility" }
+      responses:
+        "200":
+          description: Patient-scoped readings through the current facility day.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [asOf, readings]
+                properties:
+                  asOf: { type: string, format: date }
+                  readings:
+                    type: array
+                    items: { $ref: "#/components/schemas/HealthMeasurement" }
+        "401": { $ref: "#/components/responses/Error401" }
+        "403": { $ref: "#/components/responses/Error403" }
+        "404": { $ref: "#/components/responses/Error404" }
+        "503": { $ref: "#/components/responses/Error503" }
   /portal/health-history:
     get:
       operationId: getPatientHealthHistory
@@ -7990,6 +8013,25 @@ components:
       minLength: 10
       maxLength: 128
       writeOnly: true
+    HealthMeasurement:
+      type: object
+      required: [id, day, metric, value]
+      properties:
+        id: { type: string }
+        day: { type: string, format: date }
+        metric: { type: string, enum: [glucose, a1c, pulse, pressure, oxygen, temperature, weight] }
+        value:
+          type: number
+          description: Glucose in mg/dL, HbA1c and oxygen in percent, pulse in bpm, systolic pressure in mmHg, temperature in Celsius, and weight in kg.
+        diastolic: { type: number, description: Diastolic pressure in mmHg. }
+      oneOf:
+        - required: [diastolic]
+          properties:
+            metric: { const: pressure }
+        - properties:
+            metric: { enum: [glucose, a1c, pulse, oxygen, temperature, weight] }
+          not:
+            required: [diastolic]
     HealthHistoryEntry:
       type: object
       required: [id, label, category, state, recordedAt]

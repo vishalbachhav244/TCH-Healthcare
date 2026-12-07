@@ -1,0 +1,259 @@
+:host {
+  display: block;
+  min-width: 0;
+}
+.section-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.5rem;
+  padding-inline: 0.25rem;
+  margin-block-end: 0.9rem;
+}
+h2 {
+  margin: 0;
+  font-size: 1.65rem;
+  line-height: 1.2;
+  letter-spacing: -0.025em;
+}
+.section-heading p,
+.source-label {
+  margin-block: 0.25rem 0;
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+.section-heading a {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  white-space: nowrap;
+}
+.highlights {
+  display: grid;
+  gap: 0.65rem;
+}
+.highlight,
+.trend-card {
+  background: var(--surface);
+  border-radius: 1.15rem;
+  color: var(--ink);
+}
+.highlight {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) clamp(3rem, 18%, 6rem) auto;
+  gap: 0.65rem;
+  align-items: center;
+  padding: 0.85rem 0.9rem;
+  min-height: 5.3rem;
+  text-decoration: none;
+}
+.highlight:hover {
+  background: var(--patient-control);
+}
+.highlight-copy {
+  display: grid;
+  line-height: 1.35;
+}
+.highlight-copy strong {
+  font-size: 0.9rem;
+}
+.highlight small,
+time,
+.unit,
+.card-chevron,
+.stat-label {
+  color: var(--muted);
+}
+.highlight time,
+.stat-label {
+  font-size: 0.82rem;
+}
+.reading,
+.stat-line strong {
+  color: var(--trend-color);
+  font-variant-numeric: tabular-nums;
+  font-weight: 740;
+}
+.reading {
+  font-size: 1.28rem;
+}
+.reading small {
+  font-size: 0.82rem;
+  font-weight: 520;
+}
+.card-chevron {
+  grid-column: 4;
+}
+.metric-icon {
+  display: grid;
+  place-items: center;
+  width: 2.45rem;
+  height: 2.45rem;
+  border-radius: 0.78rem;
+  color: var(--trend-color);
+  background: var(--trend-tint);
+  font-size: 1.3rem;
+}
+.trends-detail {
+  max-inline-size: 53rem;
+  display: grid;
+  gap: 1.15rem;
+}
+.trends-detail .source-label {
+  margin: -0.8rem 0 0;
+}
+.trend-card {
+  padding: clamp(0.95rem, 3vw, 1.55rem);
+}
+.chart-header {
+  display: flex;
+  gap: 0.7rem;
+  align-items: center;
+  margin-block-end: 1rem;
+}
+.metric-options,
+.range-options {
+  display: flex;
+  gap: 0.4rem;
+  flex-wrap: wrap;
+  min-inline-size: 0;
+  padding: 0;
+  margin: 0;
+  border: 0;
+}
+.metric-options legend {
+  margin-block-end: 0.45rem;
+  font-weight: 650;
+}
+.metric-options label,
+.range-options label {
+  position: relative;
+  cursor: pointer;
+}
+:is(.metric-options, .range-options) label span {
+  display: grid;
+  place-items: center;
+  min-height: 44px;
+  padding-inline: 0.75rem;
+  border-radius: 0.7rem;
+  background: var(--surface);
+  color: var(--muted);
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+.metric-options :checked + span {
+  background: var(--trend-tint);
+  color: var(--trend-color);
+  box-shadow: inset 0 0 0 1px currentColor;
+}
+:is(.metric-options, .range-options) :focus-visible + span {
+  outline: 2px solid var(--teal);
+  outline-offset: 2px;
+}
+.range-options {
+  margin-block-end: 1rem;
+  padding: 0.22rem;
+  background: var(--patient-control);
+  border-radius: 0.85rem;
+}
+.range-options label {
+  flex: 1;
+}
+.range-options label span {
+  background: transparent;
+}
+.range-options :checked + span {
+  color: var(--ink);
+  background: var(--surface);
+  box-shadow: var(--patient-elevation);
+}
+.stat-line {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem 1.8rem;
+  align-items: start;
+  margin-block-end: 0.85rem;
+}
+.stat-line strong {
+  font-size: clamp(1.75rem, 5vw, 2.35rem);
+  line-height: 1.15;
+}
+.unit {
+  margin-inline-start: 0.2rem;
+}
+.stat-line time,
+.stat-label {
+  display: block;
+}
+.legend {
+  display: flex;
+  gap: 0.5rem 1rem;
+  color: var(--muted);
+  font-size: 0.875rem;
+}
+.legend span {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+.legend i {
+  width: 1.25rem;
+  border-bottom: 2px solid var(--trend-color);
+}
+.legend span:last-child i {
+  border-bottom: 2px dashed var(--trend-secondary);
+}
+.readings-list {
+  border-top: 1px solid var(--line);
+  margin-block-start: 1rem;
+}
+.readings-list summary {
+  padding-block: 0.7rem;
+  min-height: 44px;
+  color: var(--teal);
+  font-weight: 650;
+  cursor: pointer;
+}
+.readings-list summary span {
+  margin-inline-start: 0.25rem;
+  color: var(--muted);
+}
+.readings-list table {
+  width: 100%;
+  border-collapse: collapse;
+}
+.readings-list :is(th, td) {
+  padding: 0.5rem;
+  border-bottom: 1px solid var(--line);
+  text-align: start;
+}
+.readings-list :is(th, td):last-child {
+  text-align: end;
+}
+.state {
+  margin: 0;
+  color: var(--muted);
+}
+@media (min-width: 721px) {
+  .highlights {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .highlight {
+    grid-template-columns: auto minmax(0, 1fr) auto;
+  }
+  .highlight tc-health-trend-chart {
+    grid-area: 2 / 1 / 3 / -1;
+  }
+  .card-chevron {
+    grid-column: 3;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .highlight,
+  .metric-options label span,
+  .range-options label span {
+    transition:
+      background-color 160ms var(--motion-ease),
+      color 160ms var(--motion-ease);
+  }
+}

@@ -45,6 +45,7 @@ import { consultationLaboratory, listLaboratory } from './laboratory';
 import { consultationImaging, imagingWorklist } from './radiology';
 import { bloodBankView } from './blood-bank';
 import { portal } from './portal';
+import { patientMeasurements } from './health-measurements';
 import { patientAt } from './admission-records';
 import type { PatientProfileView } from '../domain/patient-profile';
 import { timeline } from './timeline';
@@ -624,6 +625,8 @@ export async function handle(request: HttpRequest<unknown>): Promise<unknown> {
     }
     case 'portal':
       return portal(scope(session, facilityRecord, 'D12'), session);
+    case 'portal/measurements':
+      return patientMeasurements(scope(session, facilityRecord, 'D12'), session);
     case 'billing': {
       const facility = scope(session, facilityRecord, 'D24');
       const day = checkedDay(params.get('day'));

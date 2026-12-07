@@ -86,6 +86,7 @@ const patientScreens = [
   ['visits', 'Care', 'Upcoming'],
   ['queue', 'Live queue', 'No active queue ticket'],
   ['health', 'Records', 'Medical records'],
+  ['trends', 'Health trends', 'Blood glucose'],
   ['notifications', 'Updates', 'Notifications'],
   ['sharing', 'Sharing', 'Create a matching code'],
   ['billing', 'Bills', 'Bills and balances'],

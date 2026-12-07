@@ -30,6 +30,12 @@
   --patient-overlay: #14192774;
   --patient-pink: #8c154c;
   --patient-pink-tint: #fcebf2;
+  --patient-orange: #a24412;
+  --patient-orange-tint: #ffeddf;
+  --patient-heart: #b81c4d;
+  --patient-blue: #1753a5;
+  --patient-blue-tint: #e8f0ff;
+  --patient-oxygen-tint: #dff6f0;
   --patient-violet: #6342a0;
   --patient-violet-tint: #f1ebff;
   --patient-amber: #794411;
@@ -43,6 +49,27 @@
 }
 .portal-shell .sidebar {
   display: none;
+}
+.portal-shell :is([data-metric='glucose'], [data-metric='temperature']) {
+  --trend-color: var(--patient-orange);
+  --trend-tint: var(--patient-orange-tint);
+}
+.portal-shell :is([data-metric='a1c'], [data-metric='weight']) {
+  --trend-color: var(--patient-violet);
+  --trend-tint: var(--patient-violet-tint);
+}
+.portal-shell [data-metric='pulse'] {
+  --trend-color: var(--patient-heart);
+  --trend-tint: var(--patient-pink-tint);
+}
+.portal-shell [data-metric='pressure'] {
+  --trend-color: var(--patient-blue);
+  --trend-tint: var(--patient-blue-tint);
+  --trend-secondary: var(--patient-violet);
+}
+.portal-shell [data-metric='oxygen'] {
+  --trend-color: var(--patient-status);
+  --trend-tint: var(--patient-oxygen-tint);
 }
 .portal-shell .page {
   max-width: 1120px;
@@ -274,6 +301,12 @@
     --patient-overlay: #020408b3;
     --patient-pink: #ffc1d5;
     --patient-pink-tint: #352331;
+    --patient-orange: #ffa66f;
+    --patient-orange-tint: #3e291d;
+    --patient-heart: #ff8cad;
+    --patient-blue: #8ebaff;
+    --patient-blue-tint: #212e48;
+    --patient-oxygen-tint: #173735;
     --patient-violet: #dcc7ff;
     --patient-violet-tint: #332742;
     --patient-amber: #ffd8a6;

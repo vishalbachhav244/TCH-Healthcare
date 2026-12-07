@@ -1,0 +1,184 @@
+@let state = result();
+@if (preview()) {
+  <section class="trends-summary" aria-labelledby="summary-trends">
+    <div class="section-heading">
+      <div>
+        <h2 id="summary-trends">Health trends</h2>
+        <p>Synthetic demo readings</p>
+      </div>
+      <a
+        class="text-button"
+        routerLink="/work/portal"
+        [queryParams]="{ view: 'trends', from: 'summary' }"
+        info="focus-patient-heading"
+        >View trends <ng-icon name="next" aria-hidden="true"
+      /></a>
+    </div>
+    @if (state.state === 'ready' && state.data.readings.length) {
+      <div class="highlights">
+        @for (item of highlights(); track item.id) {
+          <a
+            class="highlight"
+            [attr.data-metric]="item.id"
+            routerLink="/work/portal"
+            [queryParams]="{ view: 'trends', metric: item.id, from: 'summary' }"
+            info="focus-patient-heading"
+          >
+            <span class="metric-icon"><ng-icon [name]="item.icon" aria-hidden="true" /></span>
+            <span class="highlight-copy">
+              <strong>{{ item.label }}</strong>
+              @if (item.latest; as latest) {
+                <span class="reading"
+                  >{{ readingValue(latest) }} <small>{{ item.unit }}</small></span
+                >
+                <time [attr.datetime]="latest.day">{{
+                  latest.day + 'T00:00Z' | date: 'd MMM' : 'UTC'
+                }}</time>
+              } @else {
+                <small>No readings</small>
+              }
+            </span>
+            @if (item.readings.length) {
+              <tc-health-trend-chart
+                [readings]="item.readings"
+                [start]="item.start"
+                [end]="item.end"
+                [compact]="true"
+              />
+            }
+            <ng-icon class="card-chevron" name="next" aria-hidden="true" />
+          </a>
+        }
+      </div>
+    } @else {
+      <ng-container [ngTemplateOutlet]="status" />
+    }
+  </section>
+} @else {
+  <div class="trends-detail" [attr.data-metric]="metric().id">
+    <p class="source-label">Synthetic demo readings</p>
+    <fieldset class="metric-options">
+      <legend>Measurement</legend>
+      @for (item of metrics; track item.id) {
+        <label [attr.data-metric]="item.id">
+          <input
+            class="sr-only"
+            type="radio"
+            name="health-metric"
+            [value]="item.id"
+            [checked]="item.id === metric().id"
+            (change)="selectMetric(item.id)"
+          />
+          <span>{{ item.label }}</span>
+        </label>
+      }
+    </fieldset>
+    @if (detail(); as selected) {
+      <section class="trend-card" aria-labelledby="selected-metric-heading">
+        <header class="chart-header">
+          <span class="metric-icon"><ng-icon [name]="metric().icon" aria-hidden="true" /></span>
+          <h2 id="selected-metric-heading">{{ metric().label }}</h2>
+        </header>
+        <fieldset class="range-options">
+          <legend class="sr-only">Date range</legend>
+          @for (days of periods; track days) {
+            <label>
+              <input
+                class="sr-only"
+                type="radio"
+                name="health-period"
+                [value]="days"
+                [checked]="days === period()"
+                (change)="selectPeriod(days)"
+              />
+              <span>{{ days }} days</span>
+            </label>
+          }
+        </fieldset>
+        @if (selected.latest; as latest) {
+          <div class="stat-line" aria-live="polite">
+            <div>
+              <span class="stat-label">Latest reading</span>
+              <strong>{{ readingValue(latest) }}</strong>
+              <span class="unit">{{ metric().unit }}</span>
+              <time [attr.datetime]="latest.day">{{
+                latest.day + 'T00:00Z' | date: 'd MMM y' : 'UTC'
+              }}</time>
+            </div>
+            @if (metric().id === 'glucose' && selected.readings.length > 1) {
+              <div>
+                <span class="stat-label">Period average</span>
+                <strong>{{ selected.average | number: '1.0-1' }}</strong>
+                <span class="unit">{{ metric().unit }}</span>
+              </div>
+            }
+          </div>
+          <tc-health-trend-chart
+            [readings]="selected.readings"
+            [start]="selected.start"
+            [end]="selected.end"
+          />
+          @if (metric().id === 'pressure') {
+            <div class="legend">
+              <span><i></i>Systolic</span><span><i></i>Diastolic</span>
+            </div>
+          }
+          <details class="readings-list">
+            <summary>
+              Recorded readings <span>{{ selected.readings.length }}</span>
+            </summary>
+            <table [attr.aria-label]="metric().label + ' readings'">
+              <thead>
+                <tr>
+                  <th scope="col">Date</th>
+                  <th scope="col">Reading ({{ metric().unit }})</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (item of selected.history; track item.id) {
+                  <tr>
+                    <td>
+                      <time [attr.datetime]="item.day">{{
+                        item.day + 'T00:00Z' | date: 'd MMM y' : 'UTC'
+                      }}</time>
+                    </td>
+                    <td>{{ readingValue(item) }}</td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </details>
+        } @else {
+          <p class="state" role="status">
+            {{
+              selected.hasHistory
+                ? 'No readings in this period.'
+                : 'No readings are available for this measurement.'
+            }}
+          </p>
+        }
+      </section>
+    } @else {
+      <ng-container [ngTemplateOutlet]="status" />
+    }
+  </div>
+}
+
+<ng-template #status>
+  <div class="trend-card">
+    @switch (state.state) {
+      @case ('loading') {
+        <p class="state" role="status">Loading health trends…</p>
+      }
+      @case ('error') {
+        <p class="state" role="alert">{{ state.message }}</p>
+        <button class="text-button" type="button" (click)="reload.set(reload() + 1)">
+          Try again
+        </button>
+      }
+      @case ('ready') {
+        <p class="state">No readings are available at this facility.</p>
+      }
+    }
+  </div>
+</ng-template>

@@ -7,6 +7,7 @@ The enterprise application in this repository is the implementation target. The 
 | Route | Changes |
 | --- | --- |
 | `/work/portal` | Summary shows today’s care or the next appointment, the latest published laboratory report, and the sum of outstanding balances. The five-tab bottom bar uses query state. The account menu contains the patient profile, settings and installation guidance. |
+| `/work/portal?view=trends` | Summary highlights glucose, heart rate and blood pressure. The full view is available from Summary or Records. It charts seven measurements in 7-, 30- and 90-day ranges and provides each reading in a table. The URL preserves the measurement and period across reloads. |
 | `/work/portal?view=visits` | Care separates upcoming and past appointments and groups booking and discovery actions. Expand an appointment for its pass and change actions. Earlier visits remain in a disclosure. |
 | `/work/portal?view=queue&appointment=…` | Same-day check-in opens the ticket detail. An explicit appointment ID resolves only within the current patient’s scoped portal data. The location card shows the clinician and specialty. The wait estimate uses the clinician’s same-day call history and shows an unavailable state when the sample is insufficient or outdated. |
 | `/work/portal?view=health` | Records opens the published timeline, reports, health history, signed prescriptions, documents and patient profile. Existing Records deep links still open the library. |

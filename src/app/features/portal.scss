@@ -439,14 +439,14 @@
   .summary-recent {
     grid-area: 1 / 2 / span 2;
   }
+  .summary-trends {
+    grid-area: 3 / 1 / 4 / -1;
+  }
   .patient-tabs {
     border-radius: 1.15rem 1.15rem 0 0;
   }
 }
 @media (max-width: 720px) {
-  .summary-grid {
-    min-block-size: calc(100dvh - 10.25rem - env(safe-area-inset-top));
-  }
   .patient-group {
     grid-template-columns: minmax(0, 1fr);
   }
