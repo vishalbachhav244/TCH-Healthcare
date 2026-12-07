@@ -1,5 +1,10 @@
 # Progress ledger
 
+## Patient PWA visual references, 7 December 2026
+
+- Created six light appearance boards covering 12 patient screens and a three-frame dark appearance storyboard for opening an appointment pass. The set uses iOS system typography and grouped navigation patterns with original TrueCare workflows and graphics. [Screen boards and route mapping](design-references/patient-pwa/README.md)
+- Reviewed the generated visuals, checked the PNG files and local links, and checked the proposed foreground color pairs. The route map records the current dialogs, and the storyboard provides motion and reduced-motion targets for future implementation. [Generation prompts](design-references/patient-pwa/image-prompts.md)
+
 ## Synthetic profiles and report exports, 7 December 2026
 
 - Populated 2,500 tenant-scoped registry profiles with names, dates of birth, city, language and fictional contacts. The PWA and Patient Registry share the profile card and typed contract. [Profile card](../src/app/features/patient-profile-card.ts) · [Mock data architecture](MOCK_DATA_ARCHITECTURE.md)
