@@ -7,12 +7,14 @@ import { patientDischargeSummaries } from './discharge';
 import { releasedImaging } from './radiology';
 import { patientMedications } from './pharmacy';
 import { invoiceBalances } from './invoice-balances';
+import { accountNames } from './accounts';
 
 export async function portal(facility: Facility, session: Session): Promise<PatientPortal> {
   const patientId = patientSubject(session);
   const now = Date.now();
   const [
     patient,
+    profile,
     appointments,
     clinicians,
     records,
@@ -23,6 +25,7 @@ export async function portal(facility: Facility, session: Session): Promise<Pati
     medications,
   ] = await Promise.all([
     db.patients.get(patientId),
+    db.patientProfiles.get(patientId),
     db.appointments
       .where('facilityId')
       .equals(facility.id)
@@ -46,32 +49,42 @@ export async function portal(facility: Facility, session: Session): Promise<Pati
   ]);
   if (patient?.tenantId !== facility.tenantId)
     throw new ApiError(404, 'Patient profile unavailable.');
-  const [tickets, balances, payments, todayVisits, admission, attempts] = await Promise.all([
-    db.tickets
-      .where('appointmentId')
-      .anyOf(appointments.map((row) => row.id))
-      .toArray(),
-    invoiceBalances(invoices),
-    db.payments
-      .where('invoiceId')
-      .anyOf(invoices.map((invoice) => invoice.id))
-      .toArray(),
-    db.appointments
-      .where('[facilityId+day]')
-      .equals([facility.id, dayInIndia(now)])
-      .toArray(),
-    facility.inpatient
-      ? db.admissions
-          .where('facilityId')
-          .equals(facility.id)
-          .filter((row) => row.patientId === patientId && row.status === 'Admitted')
-          .first()
-      : undefined,
-    db.portalPaymentAttempts
-      .where('invoiceId')
-      .anyOf(invoices.map((row) => row.id))
-      .toArray(),
-  ]);
+  const [tickets, balances, payments, todayVisits, admission, attempts, reportVisits] =
+    await Promise.all([
+      db.tickets
+        .where('appointmentId')
+        .anyOf(appointments.map((row) => row.id))
+        .toArray(),
+      invoiceBalances(invoices),
+      db.payments
+        .where('invoiceId')
+        .anyOf(invoices.map((invoice) => invoice.id))
+        .toArray(),
+      db.appointments
+        .where('[facilityId+day]')
+        .equals([facility.id, dayInIndia(now)])
+        .toArray(),
+      facility.inpatient
+        ? db.admissions
+            .where('facilityId')
+            .equals(facility.id)
+            .filter((row) => row.patientId === patientId && row.status === 'Admitted')
+            .first()
+        : undefined,
+      db.portalPaymentAttempts
+        .where('invoiceId')
+        .anyOf(invoices.map((row) => row.id))
+        .toArray(),
+      db.encounters.bulkGet([...new Set(records.map((row) => row.encounterId))]),
+    ]);
+  const reportVisitById = new Map(
+    reportVisits.flatMap((visit) =>
+      visit?.facilityId === facility.id && visit.patientId === patientId
+        ? [[visit.id, visit] as const]
+        : [],
+    ),
+  );
+  const clinicianNames = new Map(clinicians.map(({ id, name }) => [id, name]));
   const bed = admission?.bedId ? await db.beds.get(admission.bedId) : undefined;
   const todayTickets = await db.tickets
     .where('appointmentId')
@@ -111,8 +124,23 @@ export async function portal(facility: Facility, session: Session): Promise<Pati
   }
   return {
     patient,
+    profile: profile?.tenantId === facility.tenantId ? profile : null,
     clinicians,
-    records: records.sort((a, b) => b.changedAt - a.changedAt),
+    records: records
+      .flatMap((record) => {
+        const visit = reportVisitById.get(record.encounterId);
+        return visit
+          ? [
+              {
+                ...record,
+                reviewerName: accountNames[record.authorisedBy ?? ''] ?? 'Laboratory team',
+                orderingClinician:
+                  clinicianNames.get(visit.practitionerId) ?? 'Ordering clinician unavailable',
+              },
+            ]
+          : [];
+      })
+      .sort((a, b) => b.changedAt - a.changedAt),
     followUps,
     dischargeSummaries,
     imagingReports,

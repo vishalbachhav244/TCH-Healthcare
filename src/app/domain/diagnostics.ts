@@ -22,6 +22,19 @@ export const labFindings = [
 ] as const;
 export type LabFinding = (typeof labFindings)[number];
 
+export interface LabMeasurement {
+  name: string;
+  result: string;
+  reference: string;
+  interpretation: 'Within range' | 'High' | 'Low' | 'Review';
+}
+
+export interface LabPanel {
+  specimen: string;
+  collectedAt: number;
+  measurements: LabMeasurement[];
+}
+
 export interface LabOrder {
   id: string;
   encounterId: string;
@@ -33,8 +46,10 @@ export interface LabOrder {
   changedAt: number;
   version: number;
   accession?: string;
+  collectedAt?: number;
   finding?: LabFinding;
   authorisedBy?: string;
+  panel?: LabPanel;
 }
 
 export interface LabRow {

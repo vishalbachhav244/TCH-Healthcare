@@ -1,4 +1,5 @@
 import type { LabOrder } from './diagnostics';
+import type { PatientProfile } from './patient-profile';
 import type { FollowUpDetails } from './continuity';
 import type { DischargeDocument } from './discharge';
 import type { ReleasedImagingReport } from './radiology';
@@ -55,13 +56,19 @@ export interface PortalStay {
 
 export interface PatientPortal {
   patient: Patient;
+  profile: PatientProfile | null;
   clinicians: Practitioner[];
   appointments: PortalAppointment[];
   activeStay?: PortalStay;
-  records: LabOrder[];
+  records: PortalLabReport[];
   followUps: FollowUpDetails[];
   dischargeSummaries: DischargeDocument[];
   imagingReports: ReleasedImagingReport[];
   medications: PatientMedication[];
   invoices: PortalInvoice[];
+}
+
+export interface PortalLabReport extends LabOrder {
+  reviewerName: string;
+  orderingClinician: string;
 }

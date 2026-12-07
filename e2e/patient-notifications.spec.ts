@@ -32,7 +32,8 @@ test('shows live care updates to their patient and persists read status across v
   const inboxTab = page.getByRole('link', { name: 'Updates', exact: true });
   await inboxTab.press('Enter');
   const inbox = page.getByRole('region', { name: 'Notifications', exact: true });
-  await expect(inbox).toContainText('No notifications to show.');
+  await expect(inbox.getByRole('article', { name: 'Laboratory report available' })).toBeVisible();
+  await expect(inbox.getByRole('button', { name: 'Unread (0)' })).toBeVisible();
 
   const booking = await page.context().newPage();
   await signIn(booking, 'patient');
@@ -82,7 +83,7 @@ test('shows live care updates to their patient and persists read status across v
 
   await page.reload();
   await inboxTab.click();
-  await expect(inbox.getByRole('article')).toHaveCount(2);
+  await expect(inbox.getByRole('article')).toHaveCount(3);
   await expect(inbox.getByRole('button', { name: 'Unread (0)' })).toBeVisible();
   await expect(inbox.getByRole('button', { name: 'Mark all as read' })).toBeDisabled();
   await inbox.getByRole('button', { name: 'View appointments' }).first().press('Enter');
@@ -142,7 +143,8 @@ test('saves facility notification preferences, resolves a stale tab and restores
   });
   await dialog.getByRole('button', { name: 'Save preferences' }).click();
   await expect(trigger).toBeFocused();
-  await expect(inbox).toContainText('No notifications to show.');
+  await expect(inbox.getByRole('article', { name: 'Appointment booked' })).toHaveCount(0);
+  await expect(inbox.getByRole('article', { name: 'Laboratory report available' })).toBeVisible();
 
   await otherReports.uncheck();
   await otherDialog.getByRole('button', { name: 'Save preferences' }).click();
@@ -153,7 +155,10 @@ test('saves facility notification preferences, resolves a stale tab and restores
   ).not.toBeChecked();
   await expect(otherReports).toBeChecked();
   await otherDialog.getByRole('button', { name: 'Cancel' }).click();
-  await expect(otherInbox).toContainText('No notifications to show.');
+  await expect(otherInbox.getByRole('article', { name: 'Appointment booked' })).toHaveCount(0);
+  await expect(
+    otherInbox.getByRole('article', { name: 'Laboratory report available' }),
+  ).toBeVisible();
 
   await page.reload();
   await inboxTab.click();

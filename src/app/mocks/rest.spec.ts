@@ -835,7 +835,8 @@ describe('radiology', () => {
     await change('4', 'report', reviewer, { note: 'Image series documented' });
     const patientReports = async () =>
       ((await get('portal', patient, facility)) as PatientPortal).imagingReports;
-    expect(await patientReports()).toEqual([]);
+    const earlierReports = await patientReports();
+    expect(earlierReports.map((row) => row.id)).not.toContain(orderId);
     const orderFor = async (user: Session) =>
       ((await get('radiology', user, facility)) as ImagingRow[]).find(
         (row) => row.order.id === orderId,
@@ -854,9 +855,13 @@ describe('radiology', () => {
     expect((await providerOrders()).find((row) => row.id === orderId)).not.toHaveProperty('note');
     await change('5', 'publish', reviewer);
     expect(await orderFor(technician)).not.toHaveProperty('note');
-    expect(await patientReports()).toMatchObject([
-      { id: orderId, study: 'Chest radiograph', note: 'Image series documented' },
-    ]);
+    const releasedReports = await patientReports();
+    expect(releasedReports.find((row) => row.id === orderId)).toMatchObject({
+      id: orderId,
+      study: 'Chest radiograph',
+      note: 'Image series documented',
+    });
+    expect(releasedReports.filter((row) => row.id !== orderId)).toEqual(earlierReports);
     expect(await providerOrders()).toContainEqual(
       expect.objectContaining({ id: orderId, status: 'Published', version: 6 }),
     );
@@ -869,7 +874,7 @@ describe('radiology', () => {
       reviewer,
       facility,
     );
-    expect((await patientReports()).map((row) => row.id)).toEqual([orderId]);
+    expect(await patientReports()).toEqual(releasedReports);
     await expect(
       change('6', 'report', reviewer, { note: 'Ordering team review requested' }),
     ).rejects.toMatchObject({ status: 409 });

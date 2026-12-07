@@ -1,0 +1,55 @@
+.patient-report {
+  width: min(650px, calc(100% - 2rem));
+}
+.report-body {
+  display: grid;
+  gap: 1.1rem;
+}
+.report-identity {
+  display: flex;
+  align-items: center;
+  gap: 0.8rem;
+  padding: 0.85rem;
+  background: var(--patient-control);
+  border-radius: 1rem;
+}
+.report-initials {
+  display: grid;
+  place-items: center;
+  flex: none;
+  inline-size: 2.8rem;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: var(--patient-accent-subtle);
+  color: var(--teal);
+  font-weight: 710;
+}
+.report-identity p,
+.report-details dt {
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+.report-details {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.7rem 1rem;
+  margin: 0;
+}
+.report-details dd {
+  margin: 0.15rem 0 0;
+  font-weight: 610;
+  overflow-wrap: anywhere;
+}
+.report-section h3 {
+  margin: 0 0 0.2rem;
+  font-size: 1.08rem;
+}
+.report-body .button {
+  justify-self: start;
+  min-height: 44px;
+}
+@media (max-width: 600px) {
+  .patient-report {
+    width: 100%;
+  }
+}

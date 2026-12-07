@@ -22,7 +22,7 @@ import { checkedDay } from './queries';
 import { unavailableImagingRooms } from './biomedical';
 
 function orderWithoutReport(order: ImagingOrder): ImagingOrder {
-  const { note: _note, reviewer: _reviewer, ...visible } = order;
+  const { note: _note, reviewer: _reviewer, detail: _detail, ...visible } = order;
   return visible;
 }
 
@@ -112,7 +112,15 @@ function imagingRelease(
     !Object.hasOwn(accountNames, reviewer)
   )
     return undefined;
-  return { id, version, study, note, publishedAt, reviewer: accountNames[reviewer] };
+  return {
+    id,
+    version,
+    study,
+    note,
+    publishedAt,
+    reviewer: accountNames[reviewer],
+    ...(order.detail ? { detail: order.detail } : {}),
+  };
 }
 
 export async function findReleasedImaging(facility: Facility, patientId: string, id: string) {

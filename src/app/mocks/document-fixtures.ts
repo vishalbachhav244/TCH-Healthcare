@@ -115,6 +115,13 @@ export const documentFixtures: Record<DocumentFixture, DocumentFixtureData> = {
       'This file does not provide insurance coverage.',
     ],
   ),
+  'synthetic-prior-visit-v1': pdfSample('Prior visit letter', 'truecare-prior-visit', [
+    'Facility: Meridian Medical Centre, Bengaluru.',
+    'Service: Outpatient consultation.',
+    'Purpose: Keep the previous visit summary with the patient record.',
+    'The clinician discussed the care plan and a routine review visit.',
+    'Fictional evaluation document. For demonstration use only.',
+  ]),
 };
 
 function pdfSample(title: string, filename: string, body: readonly string[]): DocumentFixtureData {

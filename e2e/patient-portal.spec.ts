@@ -25,6 +25,108 @@ async function checkMobile(page: Page) {
   ).toEqual([]);
 }
 
+test('opens the same demo profile in the PWA and registry and downloads scoped clinical reports', async ({
+  page,
+}, testInfo) => {
+  test.setTimeout(100_000);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await signIn(page, 'patient', '/work/portal');
+  await page.getByLabel('Account menu').press('Enter');
+  await page.getByRole('link', { name: 'Patient profile' }).press('Enter');
+  await expect(page.getByRole('heading', { name: 'Patient profile' })).toBeFocused();
+  const profile = page.locator('tc-patient-profile');
+  await expect(profile).toContainText('Ananya Sharma');
+  await expect(profile).toContainText('ananya.sharma.1@meridian.example');
+  await expect(profile.getByRole('region', { name: 'Alternate contact' })).toContainText(
+    'Kavita Sharma',
+  );
+  await page.screenshot({
+    path: testInfo.outputPath('patient-profile-390.png'),
+    animations: 'disabled',
+  });
+
+  const registry = await page.context().newPage();
+  await signIn(registry, 'reception', '/work/appointments');
+  await registry.goto('/work/patients');
+  await registry.getByRole('searchbox', { name: 'Search patients' }).fill('TC-MERIDIAN-01001');
+  await expect(registry.getByRole('row')).toHaveCount(2);
+  const registryButton = registry.getByRole('button', { name: 'Ananya Sharma' });
+  await registryButton.press('Enter');
+  const registryProfile = registry.getByRole('dialog', { name: 'Patient profile' });
+  await expect(registryProfile).toContainText('ananya.sharma.1@meridian.example');
+  await registry.keyboard.press('Escape');
+  await expect(registryButton).toBeFocused();
+
+  await page.getByRole('link', { name: 'Records', exact: true }).click();
+  await page.getByRole('button', { name: 'Reports', exact: true }).click();
+  const labButton = page
+    .getByRole('article')
+    .filter({ hasText: 'LAB-MER-02547' })
+    .getByRole('button', { name: 'View report' });
+  await labButton.press('Enter');
+  const laboratory = page.getByRole('dialog', { name: 'Lipid panel' });
+  await expect(laboratory.getByRole('table', { name: 'Laboratory measurements' })).toContainText(
+    'LDL cholesterol',
+  );
+  await expect(laboratory).toContainText('94 mg/dL');
+  await expect(laboratory).toContainText('Serum');
+  await checkMobile(page);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.screenshot({
+    path: testInfo.outputPath('laboratory-report-390.png'),
+    animations: 'disabled',
+  });
+  await page.emulateMedia({ colorScheme: 'dark' });
+  expect(
+    (await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21aa']).analyze())
+      .violations,
+  ).toEqual([]);
+
+  const download = async (
+    dialog: ReturnType<Page['getByRole']>,
+    filename: string,
+    fields: string[],
+  ) => {
+    const pending = page.waitForEvent('download');
+    await dialog.getByRole('button', { name: 'Download report PDF' }).click();
+    const file = await pending;
+    expect(file.suggestedFilename()).toBe(filename);
+    const path = testInfo.outputPath(filename);
+    await file.saveAs(path);
+    const bytes = await readFile(path, 'ascii');
+    expect(bytes.startsWith('%PDF-1.4')).toBe(true);
+    for (const field of fields) expect(bytes).toContain(field);
+  };
+  await download(laboratory, 'LAB-MER-02547.pdf', [
+    'TC-MERIDIAN-01001',
+    'LDL cholesterol',
+    '94 mg/dL',
+  ]);
+  await page.keyboard.press('Escape');
+  await expect(labButton).toBeFocused();
+  await page
+    .getByRole('article')
+    .filter({ hasText: 'Abdominal ultrasound' })
+    .getByRole('button', { name: 'View imaging report' })
+    .click();
+  const imaging = page.getByRole('dialog', { name: 'Abdominal ultrasound' });
+  await expect(imaging.getByRole('heading', { name: 'Impression' })).toBeVisible();
+  await download(imaging, 'IMG-MER-00831.pdf', ['Abdominal ultrasound', 'Findings', 'Impression']);
+  await page.keyboard.press('Escape');
+  await page.reload();
+  await expect(labButton).toBeVisible();
+
+  const other = await page.context().newPage();
+  await signIn(other, 'family', '/work/portal');
+  await other.goto('/work/portal?view=profile');
+  await expect(other.locator('tc-patient-profile')).not.toContainText('Ananya Sharma');
+  await expect(other.locator('tc-patient-profile')).toContainText('TC-MERIDIAN-01002');
+  await other.goto('/work/portal?view=records');
+  await expect(other.getByRole('heading', { name: 'Released laboratory reports' })).toBeVisible();
+  await expect(other.getByText('LAB-MER-02547', { exact: false })).toHaveCount(0);
+  await expect(other.getByText('Abdominal ultrasound', { exact: true })).toHaveCount(0);
+});
+
 test('reviews and attaches a verified PDF and TXT together after removing an invalid selection', async ({
   page,
 }, testInfo) => {

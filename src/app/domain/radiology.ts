@@ -18,6 +18,13 @@ export const imagingStatuses = [
 export type ImagingStatus = (typeof imagingStatuses)[number];
 export const imagingNotes = ['Image series documented', 'Ordering team review requested'] as const;
 export type ImagingNote = (typeof imagingNotes)[number];
+export interface ImagingReportDetail {
+  accession: string;
+  performedAt: number;
+  technique: string;
+  findings: string;
+  impression: string;
+}
 export const imagingTimes = Array.from(
   { length: 16 },
   (_, index) => String(9 + Math.floor(index / 2)).padStart(2, '0') + (index % 2 ? ':30' : ':00'),
@@ -43,6 +50,7 @@ export interface ImagingOrder {
   note?: ImagingNote;
   reviewer?: string;
   publishedAt?: number;
+  detail?: ImagingReportDetail;
 }
 
 export interface ImagingRow {
@@ -58,4 +66,5 @@ export interface ReleasedImagingReport {
   note: ImagingNote;
   publishedAt: number;
   reviewer: string;
+  detail?: ImagingReportDetail;
 }

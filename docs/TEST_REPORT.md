@@ -1,5 +1,19 @@
 # Test report
 
+## Synthetic profiles and report exports, 7 December 2026
+
+| Check | Result |
+| --- | --- |
+| Unit and contract tests | 74 cases passed across the full and focused runs. The queue test now runs with a fixed clock, and the radiology contract checks publication against the earlier reports in the patient's record. |
+| Chromium regression | 47 journeys passed across the full run and five serial reruns. Covered keyboard focus after registry and report dialogs, dashboard scope, medication and invoice changes, booking, documents, and report exports. |
+| Dashboard and PWA reflow | All 36 role dashboards opened under their assigned accounts at 390, 768, 1024 and 1440 px. All 14 patient views passed reflow and selected axe rules in light and dark appearance. |
+| Synthetic profile and care data | Verified 2,500 seeded profiles, unique reserved-domain emails, linked encounters, structured results, prescription directions, posted invoice and receipt, and a booked review. A different patient and staff outside the requested tenant could not read the records. |
+| Browser profile upgrade | Started with a new browser profile on the public version 38 build, made a sample booking and loaded the version 39 candidate on the same origin. The existing session and booking remained usable, and the new profile and report appeared. |
+| Report exports | Chromium downloaded the released lipid panel and abdominal ultrasound. Both files opened in Poppler. Visual inspection verified patient and report identifiers, facility, dates and reviewer, plus the laboratory table and imaging sections. |
+| Standalone and offline PWA | Release verification checked the app manifest, install icons and cache, offline reload of a visited Records view, and resume after reconnect. |
+
+Physical iPhone installation and Safari acceptance remain unverified.
+
 ## Product audit and dashboard redesign, 7 December 2026
 
 | Check | Result |

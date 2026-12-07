@@ -1237,7 +1237,10 @@ test('schedules imaging and releases the reviewed report to the patient', async 
   await draft.getByLabel('Demo report summary').selectOption('Image series documented');
   await draft.getByRole('button', { name: 'Save imaging report' }).click();
   await expect(pending).toContainText('Report ready');
-  const openReport = patient.getByRole('button', { name: 'View imaging report' });
+  const openReport = patient
+    .getByRole('article')
+    .filter({ hasText: 'Chest radiograph' })
+    .getByRole('button', { name: 'View imaging report' });
   await expect(openReport).toHaveCount(0);
   await expect(imaging.getByText('Image series documented')).toHaveCount(0);
   await pending.getByRole('button', { name: 'Review release' }).click();
@@ -2881,7 +2884,10 @@ test('tracks pharmacy receipts, supplier returns and a credited patient return',
   await patient.getByRole('link', { name: 'Records', exact: true }).click();
   await patient.getByRole('button', { name: 'Medications', exact: true }).click();
   const history = patient.getByRole('region', { name: 'Prescriptions and dispensing' });
-  await expect(history).toContainText('There are no signed prescriptions');
+  const patientPrescription = history
+    .getByRole('article')
+    .filter({ hasText: 'Oral hydration sachets' });
+  await expect(patientPrescription).toHaveCount(0);
 
   const desk = await page.context().newPage();
   await signIn(desk, 'reception');
@@ -2910,7 +2916,7 @@ test('tracks pharmacy receipts, supplier returns and a credited patient return',
   await visit.getByLabel('Dispensing quantity').fill('3');
   await visit.getByRole('button', { name: 'Save prescription draft' }).click();
   await visit.getByRole('button', { name: 'Sign prescription' }).click();
-  await expect(history).toContainText('Awaiting dispensing');
+  await expect(patientPrescription).toContainText('Awaiting dispensing');
 
   await page.getByRole('button', { name: 'Prescriptions', exact: true }).click();
   await page.getByRole('searchbox', { name: 'Search prescriptions' }).fill(patientId);
@@ -2921,7 +2927,7 @@ test('tracks pharmacy receipts, supplier returns and a credited patient return',
   const receivedLot = await lot.locator('option', { hasText: 'PH-NEW-601' }).getAttribute('value');
   await lot.selectOption(receivedLot!);
   await dispense.getByRole('button', { name: 'Confirm dispensing' }).click();
-  await expect(history).toContainText('3 dispensed');
+  await expect(patientPrescription).toContainText('3 dispensed');
 
   const cashier = await page.context().newPage();
   await signIn(cashier, 'cashier');
@@ -2941,7 +2947,7 @@ test('tracks pharmacy receipts, supplier returns and a credited patient return',
   await expect(order).toContainText('1 returned');
   await expect(bill).toContainText('₹32.00 credited');
   await expect(bill.getByRole('cell', { name: '₹64.00', exact: true })).toBeVisible();
-  await expect(history).toContainText('1 returned to Pharmacy');
+  await expect(patientPrescription).toContainText('1 returned to Pharmacy');
 
   await page.getByRole('button', { name: 'Stock lots', exact: true }).click();
   await page.getByRole('searchbox', { name: 'Search stock lots' }).fill('PH-NEW-601');

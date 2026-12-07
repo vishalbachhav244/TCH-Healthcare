@@ -7,7 +7,8 @@ export type DocumentFixture =
   | 'synthetic-visit-preparation-v1'
   | 'synthetic-external-report-v1'
   | 'synthetic-vaccination-record-v1'
-  | 'synthetic-coverage-card-v1';
+  | 'synthetic-coverage-card-v1'
+  | 'synthetic-prior-visit-v1';
 
 export const documentUploadLimit = 5;
 export const documentUploadByteLimit = 64 * 1024;

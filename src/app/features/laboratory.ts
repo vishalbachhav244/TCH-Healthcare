@@ -9,6 +9,7 @@ import { facilityQuery } from '../core/query';
 import { SessionStore } from '../core/session';
 import { StatusTone } from '../design-system/format';
 import { labFindings, type LabRow, type LabStage } from '../domain/diagnostics';
+import { LaboratoryPanel } from './lab-panel';
 
 const actions: Partial<Record<LabStage, string>> = {
   Ordered: 'Collect specimen',
@@ -19,7 +20,7 @@ const actions: Partial<Record<LabStage, string>> = {
 };
 
 @Component({
-  imports: [DatePipe, NgIcon, ReactiveFormsModule, StatusTone],
+  imports: [DatePipe, LaboratoryPanel, NgIcon, ReactiveFormsModule, StatusTone],
   templateUrl: './laboratory.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })

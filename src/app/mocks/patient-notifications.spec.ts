@@ -7,6 +7,7 @@ import type { PatientNotification } from '../domain/patient-notifications';
 import { demoAccountPassword } from './credentials';
 import { db, initialize } from './database';
 import { handle } from './rest';
+import { sampleReportNotificationId } from './patient-profile-seed';
 
 beforeAll(async () => {
   vi.stubGlobal('location', { origin: 'http://127.0.0.1:4317' });
@@ -54,7 +55,12 @@ it('projects only owned events and persists idempotent read receipts across sess
   await expect(mark(patient, { action: 'read', id: 'invalid' })).rejects.toMatchObject({
     status: 422,
   });
-  await expect(inbox(patient)).resolves.toEqual([]);
+  const baseline = expect.objectContaining({
+    id: sampleReportNotificationId,
+    target: 'records',
+    readAt: expect.any(Number),
+  });
+  await expect(inbox(patient)).resolves.toEqual([baseline]);
   const practitioner = await db.practitioners.where('facilityId').equals(facility).first();
   const day = shiftDay(dayInIndia(), 2);
   const practitionerId = practitioner!.id;
@@ -73,6 +79,7 @@ it('projects only owned events and persists idempotent read receipts across sess
   const [notice] = await inbox(patient);
   expect(await inbox(patient)).toEqual([
     expect.objectContaining({ title: 'Appointment booked', target: 'visits' }),
+    baseline,
   ]);
   expect(Object.keys(notice).sort()).toEqual(['id', 'occurredAt', 'readAt', 'target', 'title']);
   await expect(mark(other, { action: 'read', id: notice.id })).rejects.toMatchObject({
@@ -80,7 +87,7 @@ it('projects only owned events and persists idempotent read receipts across sess
   });
   const [read] = await mark(patient, { action: 'read', id: notice.id });
   expect(read.readAt).toEqual(expect.any(Number));
-  expect(await mark(patient, { action: 'read-all' })).toEqual([read]);
+  expect(await mark(patient, { action: 'read-all' })).toEqual([read, baseline]);
   await send('PATCH', 'appointments/cancel', { appointmentId: booked.id, version: '0' }, staff);
   const after = await inbox(await login('patient'));
   expect(after.find((row) => row.title === 'Appointment cancelled')?.readAt).toBeUndefined();
@@ -125,7 +132,9 @@ it('validates and versions notification preferences within the patient and facil
   await expect(send('PATCH', prefsPath, defaults, patient)).rejects.toMatchObject({ status: 409 });
   await expect(get(prefsPath, await login('patient'))).resolves.toEqual(saved);
   await expect(get(prefsPath, other)).resolves.toEqual(defaults);
-  expect(await inbox(patient)).toEqual([]);
+  expect(await inbox(patient)).toEqual([
+    expect.objectContaining({ id: sampleReportNotificationId }),
+  ]);
   await expect(inbox(other)).resolves.toContainEqual(
     expect.objectContaining({ title: 'Appointment booked' }),
   );

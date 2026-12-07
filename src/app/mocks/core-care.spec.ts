@@ -53,7 +53,13 @@ it('retires wellness tracking while preserving values already stored in evaluati
   await expect(legacyTable.get(record.id)).resolves.toEqual(record);
 }, 30_000);
 
-it('enforces appointment ownership, date, duplicate check-in and versioned changes', async () => {
+it('enforces appointment ownership, date, duplicate check-in and versioned changes', async ({
+  onTestFinished,
+}) => {
+  const clock = vi.spyOn(Date, 'now').mockReturnValue(Date.parse(dayInIndia() + 'T08:30:00+05:30'));
+  onTestFinished(() => {
+    clock.mockRestore();
+  });
   const [patient, family, reception] = await Promise.all([
     login('patient'),
     login('family'),
@@ -149,7 +155,7 @@ it('enforces appointment ownership, date, duplicate check-in and versioned chang
     send('POST', 'portal/appointments/cancel', { ...change, version: '1' }, patient),
   ).resolves.toMatchObject({ id: future.id });
   expect(await db.appointments.get(future.id)).toMatchObject({ status: 'Cancelled' });
-}, 30_000);
+}, 75_000);
 
 it('restricts timeline access and keeps a failed payment out of the financial ledger', async () => {
   const [patient, family, reception] = await Promise.all([

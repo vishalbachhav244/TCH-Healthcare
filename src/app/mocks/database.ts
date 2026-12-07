@@ -43,6 +43,9 @@ import type {
   RecordRequest,
 } from '../domain/interoperability';
 import { initialConnectors, initialSharingReport } from './interoperability-seed';
+import type { PatientProfile } from '../domain/patient-profile';
+import { seedPatientProfiles } from './patient-profile-seed';
+import { enrichSeededLabOrder } from './laboratory-results';
 import type { ClinicalReview, QualityCase } from '../domain/governance';
 import type { ScheduleException, WaitlistEntry } from '../domain/scheduling';
 import type { FollowUpRequest } from '../domain/continuity';
@@ -114,6 +117,7 @@ export const db = new Dexie('truecare-evaluation-v1') as Dexie & {
   automationPolicies: EntityTable<FacilityDocumentationPolicy, 'facilityId'>;
   documentationDrafts: EntityTable<DocumentationDraft, 'id'>;
   patientDocuments: EntityTable<PatientDocument, 'id'>;
+  patientProfiles: EntityTable<PatientProfile, 'patientId'>;
   familyRelationships: EntityTable<FamilyRelationship, 'id'>;
   familyCodes: EntityTable<FamilyLinkCode, 'code'>;
   familyPasses: EntityTable<FamilyPass, 'code'>;
@@ -715,6 +719,20 @@ db.version(38).stores({
   invoices: 'id, facilityId, [facilityId+day], encounterId, prescriptionId, &admissionId',
   outpatientCharts: 'encounterId',
 });
+db.version(39)
+  .stores({ patientProfiles: 'patientId' })
+  .upgrade(async (transaction) => {
+    const reference = await transaction
+      .table<{ key: string; value: string }>('metadata')
+      .get('referenceDay');
+    if (reference) {
+      await transaction
+        .table<LabOrder, string>('labOrders')
+        .toCollection()
+        .modify(enrichSeededLabOrder);
+      await seedPatientProfiles(transaction, reference.value);
+    }
+  });
 
 export function initialize() {
   return (initialization ??= db
@@ -723,6 +741,10 @@ export function initialize() {
       [
         db.metadata,
         db.patients,
+        db.patientProfiles,
+        db.patientDocuments,
+        db.patientNotificationReceipts,
+        db.scheduleExceptions,
         db.patientInvitations,
         db.familyRelationships,
         db.practitioners,
@@ -756,11 +778,13 @@ export function initialize() {
         db.sessions,
         db.events,
       ],
-      async () => {
+      async (transaction) => {
         if (await db.metadata.get('referenceDay')) return;
         const referenceDay = dayInIndia();
         const data = seed(referenceDay);
         const pharmacy = pharmacyFixtures(initialFacilities, data.encounters, referenceDay);
+        const labOrders = labFixtures(data.encounters);
+        labOrders.forEach(enrichSeededLabOrder);
         await Promise.all([
           db.patients.bulkAdd(data.patients),
           db.patientInvitations.bulkAdd(patientInvitations),
@@ -774,10 +798,7 @@ export function initialize() {
           db.admissions.bulkAdd(data.admissions),
           db.bedStays.bulkAdd(initialBedStays(data.admissions, data.beds, Date.now())),
           db.wardAssignments.bulkAdd(initialWardAssignments(data.admissions)),
-          db.labOrders.bulkAdd([
-            ...labFixtures(data.encounters),
-            ...initialSharingReport(data.encounters),
-          ]),
+          db.labOrders.bulkAdd([...labOrders, ...initialSharingReport(data.encounters)]),
           db.imagingOrders.bulkAdd(initialImagingOrders(data.encounters, referenceDay)),
           db.bloodUnits.bulkAdd(initialBloodUnits(initialFacilities, referenceDay)),
           db.facilities.bulkAdd(initialFacilities),
@@ -802,6 +823,7 @@ export function initialize() {
           db.payments.bulkAdd(data.payments),
           db.alerts.bulkAdd(data.alerts),
         ]);
+        await seedPatientProfiles(transaction, referenceDay);
         await db.metadata.add({ key: 'referenceDay', value: referenceDay });
       },
     )

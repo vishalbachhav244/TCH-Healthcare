@@ -33,7 +33,11 @@
     <div class="filter-bar">
       <label class="search-field"
         ><ng-icon name="search" /><span class="sr-only">Search patients</span
-        ><input type="search" [formControl]="search" placeholder="Search by patient name or ID"
+        ><input
+          #registrySearch
+          type="search"
+          [formControl]="search"
+          placeholder="Search by patient name or ID"
       /></label>
     </div>
     @if (response.state === 'loading') {
@@ -64,7 +68,15 @@
                 <td>
                   <div class="identity">
                     <span class="table-initials">{{ patient.initials }}</span
-                    ><strong>{{ patient.name }}</strong>
+                    ><button
+                      class="text-button"
+                      type="button"
+                      #profileTrigger
+                      [attr.data-patient-id]="patient.id"
+                      (click)="openProfile(patient.id, profileDialog)"
+                    >
+                      {{ patient.name }}
+                    </button>
                   </div>
                 </td>
                 <td>{{ patient.id }}</td>
@@ -82,6 +94,37 @@
     }
   </section>
 }
+<dialog #profileDialog aria-labelledby="patient-profile-title" (close)="closeProfile()">
+  <div class="dialog-head">
+    <h2 id="patient-profile-title">Patient profile</h2>
+    <button class="icon-button" type="button" aria-label="Close" (click)="profileDialog.close()">
+      <ng-icon name="close" />
+    </button>
+  </div>
+  <div class="dialog-body">
+    @let profileResponse = patientProfile();
+    @if (profileResponse.state === 'error') {
+      <p role="alert">{{ profileResponse.message }}</p>
+      <button
+        class="button secondary"
+        type="button"
+        (click)="profileReload.set(profileReload() + 1)"
+      >
+        Retry
+      </button>
+    } @else if (
+      profileResponse.state === 'ready' && profileResponse.data.patient.id === selectedPatient()
+    ) {
+      <tc-patient-profile
+        [patient]="profileResponse.data.patient"
+        [facility]="profileResponse.data.facility"
+        [profile]="profileResponse.data.profile"
+      />
+    } @else {
+      <p role="status">Loading patient profile…</p>
+    }
+  </div>
+</dialog>
 <dialog #registration aria-labelledby="registration-heading">
   <div class="dialog-head">
     <h2 id="registration-heading">Register patient</h2>

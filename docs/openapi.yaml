@@ -374,6 +374,25 @@ paths:
           $ref: '#/components/responses/Error422'
         '503':
           $ref: '#/components/responses/Error503'
+  /patients/profile:
+    get:
+      operationId: getRegisteredPatientProfile
+      summary: Read a registered patient's sample profile with Patient Registry access in their tenant.
+      parameters:
+        - { $ref: '#/components/parameters/Facility' }
+        - name: patientId
+          in: query
+          required: true
+          schema: { type: string }
+      responses:
+        '200':
+          description: The registry record and optional synthetic contact details.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/PatientProfileView' }
+        '401': { $ref: '#/components/responses/Error401' }
+        '403': { $ref: '#/components/responses/Error403' }
+        '404': { $ref: '#/components/responses/Error404' }
   '/patients':
     get:
       operationId: 'findPatients'
@@ -8137,6 +8156,34 @@ components:
           type: 'string'
         age:
           type: 'integer'
+    PatientProfile:
+      type: object
+      required: [patientId, tenantId, birthDate, city, state, preferredLanguage, email, alternateContact]
+      properties:
+        patientId: { type: string }
+        tenantId: { type: string }
+        birthDate: { type: string, format: date }
+        city: { type: string }
+        state: { type: string }
+        preferredLanguage: { type: string }
+        email: { type: string, format: email }
+        alternateContact:
+          type: object
+          required: [name, relationship, email]
+          properties:
+            name: { type: string }
+            relationship: { type: string }
+            email: { type: string, format: email }
+    PatientProfileView:
+      type: object
+      required: [patient, facility, profile]
+      properties:
+        patient: { $ref: '#/components/schemas/Patient' }
+        facility: { type: string }
+        profile:
+          oneOf:
+            - { $ref: '#/components/schemas/PatientProfile' }
+            - { type: 'null' }
     Practitioner:
       type: 'object'
       required: ['id', 'facilityId', 'name', 'specialty']
@@ -8430,6 +8477,34 @@ components:
           type: 'string'
         authorisedBy:
           type: 'string'
+        collectedAt:
+          type: integer
+        panel:
+          $ref: '#/components/schemas/LabPanel'
+    LabPanel:
+      type: object
+      required: [specimen, collectedAt, measurements]
+      properties:
+        specimen: { type: string }
+        collectedAt: { type: integer }
+        measurements:
+          type: array
+          items:
+            type: object
+            required: [name, result, reference, interpretation]
+            properties:
+              name: { type: string }
+              result: { type: string }
+              reference: { type: string }
+              interpretation: { type: string, enum: [Within range, High, Low, Review] }
+    PortalLabReport:
+      allOf:
+        - { $ref: '#/components/schemas/LabOrder' }
+        - type: object
+          required: [orderingClinician, reviewerName]
+          properties:
+            orderingClinician: { type: string }
+            reviewerName: { type: string }
     LabPage:
       type: 'object'
       required: ['statuses', 'items', 'total']
@@ -8580,9 +8655,13 @@ components:
         outcome: { type: string, enum: [Pending, Failed] }
     Portal:
       type: 'object'
-      required: ['patient', 'clinicians', 'appointments', 'records', 'invoices', 'followUps', 'dischargeSummaries', 'imagingReports', 'medications']
+      required: ['patient', 'profile', 'clinicians', 'appointments', 'records', 'invoices', 'followUps', 'dischargeSummaries', 'imagingReports', 'medications']
       properties:
         patient: { '$ref': '#/components/schemas/Patient' }
+        profile:
+          oneOf:
+            - { $ref: '#/components/schemas/PatientProfile' }
+            - { type: 'null' }
         clinicians:
           type: 'array'
           items: { '$ref': '#/components/schemas/Practitioner' }
@@ -8609,7 +8688,7 @@ components:
             bed: { type: string }
         records:
           type: 'array'
-          items: { '$ref': '#/components/schemas/LabOrder' }
+          items: { '$ref': '#/components/schemas/PortalLabReport' }
         followUps:
           type: array
           items: { '$ref': '#/components/schemas/FollowUpDetails' }
@@ -8882,6 +8961,7 @@ components:
         signedAt: *a3
         dispensedAt: *a3
         dispensedQuantity: { type: integer, minimum: 0 }
+        instructions: { $ref: '#/components/schemas/MedicationInstructions' }
       required:
         - id
         - facilityId
@@ -10381,6 +10461,7 @@ components:
         publishedAt:
           type: integer
           minimum: 0
+        detail: { $ref: '#/components/schemas/ImagingReportDetail' }
     ImagingRow:
       type: object
       required:
@@ -10416,6 +10497,16 @@ components:
           minimum: 0
         reviewer:
           type: string
+        detail: { $ref: '#/components/schemas/ImagingReportDetail' }
+    ImagingReportDetail:
+      type: object
+      required: [accession, performedAt, technique, findings, impression]
+      properties:
+        accession: { type: string }
+        performedAt: { type: integer }
+        technique: { type: string }
+        findings: { type: string }
+        impression: { type: string }
     BloodComponent:
       type: string
       enum:
@@ -10765,6 +10856,14 @@ components:
         returnedQuantity:
           type: integer
           minimum: 0
+        instructions: { $ref: '#/components/schemas/MedicationInstructions' }
+    MedicationInstructions:
+      type: object
+      required: [form, route, directions]
+      properties:
+        form: { type: string }
+        route: { type: string }
+        directions: { type: string }
     CollectionSummary:
       type: object
       required:

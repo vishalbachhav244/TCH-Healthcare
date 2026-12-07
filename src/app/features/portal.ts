@@ -10,18 +10,18 @@ import {
   viewChild,
 } from '@angular/core';
 import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
-import { toSignal } from '@angular/core/rxjs-interop';
-import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
+import { ActivatedRoute, NavigationEnd, Router, RouterLink } from '@angular/router';
 import { SwUpdate } from '@angular/service-worker';
 import { filter, fromEvent, map, merge } from 'rxjs';
 import { NgIcon } from '@ng-icons/core';
 import { Api, errorMessage } from '../core/api';
 import { downloadBlob } from '../core/download';
+import { createReportPdf, reportTimestamp } from '../core/report-pdf';
 import { facilityQuery } from '../core/query';
 import { SessionStore } from '../core/session';
 import { Rupees, StatusTone } from '../design-system/format';
 import { dayInIndia, invoiceStatus, shiftDay, type Appointment } from '../domain/operations';
-import type { LabOrder } from '../domain/diagnostics';
 import type { FollowUpDetails } from '../domain/continuity';
 import { PatientSharing } from './patient-sharing';
 import { ContactPreferences } from './contact-preferences';
@@ -36,12 +36,15 @@ import type { ReleasedImagingReport } from '../domain/radiology';
 import type {
   PortalAppointment,
   PortalInvoice,
+  PortalLabReport,
   PortalPaymentAttempt,
   PortalPaymentReceipt,
 } from '../domain/portal';
 import { PatientTimeline } from './patient-timeline';
 import { LivePassCamera } from './live-pass-camera';
 import { readAppointmentPass } from '../core/qr-pass';
+import { LaboratoryPanel } from './lab-panel';
+import { PatientProfileCard } from './patient-profile-card';
 
 const tabs = [
   { id: 'summary', label: 'Summary', icon: 'layers' },
@@ -60,6 +63,7 @@ const views = [
   'family',
   'history',
   'timeline',
+  'profile',
 ] as const;
 type View = (typeof views)[number];
 const viewLabels: Record<View, string> = {
@@ -76,6 +80,7 @@ const viewLabels: Record<View, string> = {
   notifications: 'Updates',
   history: 'Health history',
   timeline: 'Timeline',
+  profile: 'Patient profile',
 };
 
 const recordLinks = [
@@ -114,6 +119,13 @@ const recordLinks = [
     icon: 'clipboard',
     tone: 'blue',
   },
+  {
+    id: 'profile',
+    label: 'Patient profile',
+    description: 'Personal details and alternate contact',
+    icon: 'users',
+    tone: 'indigo',
+  },
 ] as const;
 
 @Component({
@@ -130,13 +142,15 @@ const recordLinks = [
     PatientNotifications,
     PatientTimeline,
     LivePassCamera,
+    LaboratoryPanel,
+    PatientProfileCard,
     ReactiveFormsModule,
     Rupees,
     RouterLink,
     StatusTone,
   ],
   templateUrl: './portal.html',
-  styleUrl: './portal.scss',
+  styleUrls: ['./portal.scss', './portal-report.scss'],
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class Portal {
@@ -163,7 +177,7 @@ export class Portal {
   );
   protected readonly tab = computed(() => {
     const view = this.active();
-    if (['records', 'documents', 'medications', 'history', 'timeline'].includes(view))
+    if (['records', 'documents', 'medications', 'history', 'timeline', 'profile'].includes(view))
       return 'health';
     if (view === 'billing') return 'visits';
     if (view === 'family' || view === 'preferences') return 'sharing';
@@ -183,7 +197,7 @@ export class Portal {
     { initialValue: false },
   );
   protected readonly invoiceStatus = invoiceStatus;
-  protected readonly report = signal<LabOrder | undefined>(undefined);
+  protected readonly report = signal<PortalLabReport | undefined>(undefined);
   protected readonly imagingReport = signal<ReleasedImagingReport | undefined>(undefined);
   protected readonly dischargeSummary = signal<ReleasedSummary | undefined>(undefined);
   protected readonly busy = signal(false);
@@ -317,6 +331,16 @@ export class Portal {
   });
 
   constructor() {
+    this.router.events
+      .pipe(
+        filter((event) => event instanceof NavigationEnd),
+        takeUntilDestroyed(),
+      )
+      .subscribe(() => {
+        if (this.router.currentNavigation()?.extras.info === 'focus-patient-heading') {
+          this.heading()?.nativeElement.focus();
+        }
+      });
     effect((cleanup) => {
       this.active();
       const element = this.content()?.nativeElement;
@@ -596,7 +620,7 @@ export class Portal {
     }
   }
 
-  protected showReport(report: LabOrder, dialog: HTMLDialogElement) {
+  protected showReport(report: PortalLabReport, dialog: HTMLDialogElement) {
     this.report.set(report);
     dialog.showModal();
   }
@@ -604,6 +628,81 @@ export class Portal {
   protected showImagingReport(report: ReleasedImagingReport, dialog: HTMLDialogElement) {
     this.imagingReport.set(report);
     dialog.showModal();
+  }
+
+  protected downloadLabReport(id: string) {
+    const scope = this.data();
+    const facility = this.store.facility();
+    if (scope.state !== 'ready' || !facility) return;
+    const item = scope.data.records.find((row) => row.id === id && row.facilityId === facility.id);
+    if (!item) return;
+    const reference = item.accession || item.id;
+    downloadBlob(
+      reference + '.pdf',
+      createReportPdf({
+        facility: facility.name,
+        title: item.test,
+        details: [
+          ['Patient', scope.data.patient.name + ' | ' + scope.data.patient.id],
+          ['Report reference', reference],
+          ['Ordering clinician', item.orderingClinician],
+          ['Verified by', item.reviewerName],
+          ['Published', reportTimestamp(item.changedAt)],
+          ...(item.panel
+            ? ([
+                ['Specimen', item.panel.specimen],
+                ['Collected', reportTimestamp(item.panel.collectedAt)],
+              ] as const)
+            : []),
+        ],
+        sections: [
+          ['Result summary', item.finding ?? 'A result summary is unavailable for this report.'],
+          ...(!item.panel
+            ? ([['Measurement detail', 'This released report contains a summary only.']] as const)
+            : []),
+        ],
+        measurements: item.panel?.measurements.map(
+          ({ name, result, reference, interpretation }) => [
+            name,
+            result,
+            reference,
+            interpretation,
+          ],
+        ),
+      }),
+    );
+  }
+
+  protected downloadImagingReport(id: string) {
+    const scope = this.data();
+    const facility = this.store.facility();
+    if (scope.state !== 'ready' || !facility) return;
+    const item = scope.data.imagingReports.find((row) => row.id === id);
+    if (!item) return;
+    const reference = item.detail?.accession ?? item.id;
+    downloadBlob(
+      reference + '.pdf',
+      createReportPdf({
+        facility: facility.name,
+        title: item.study,
+        details: [
+          ['Patient', scope.data.patient.name + ' | ' + scope.data.patient.id],
+          ['Report reference', reference],
+          ['Released by', item.reviewer],
+          ['Published', reportTimestamp(item.publishedAt)],
+          ...(item.detail
+            ? ([['Performed', reportTimestamp(item.detail.performedAt)]] as const)
+            : []),
+        ],
+        sections: item.detail
+          ? [
+              ['Technique', item.detail.technique],
+              ['Findings', item.detail.findings],
+              ['Impression', item.detail.impression],
+            ]
+          : [['Report summary', item.note]],
+      }),
+    );
   }
 
   protected showSummary(summary: ReleasedSummary, dialog: HTMLDialogElement) {

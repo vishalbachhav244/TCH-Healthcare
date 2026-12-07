@@ -139,6 +139,9 @@
       @if (row.order.finding) {
         <p>{{ row.order.finding }}</p>
       }
+      @if (row.order.panel; as panel) {
+        <tc-lab-panel [panel]="panel" />
+      }
       @if (action(row.order.status); as label) {
         @if (row.order.status === 'Processing') {
           <label for="result-entry">Result</label

@@ -85,6 +85,7 @@ export interface Prescription {
   dispensedQuantity?: number;
   lotId?: string;
   invoiceId?: string;
+  instructions?: { form: string; route: string; directions: string };
 }
 
 interface StockMovementBase {
@@ -170,6 +171,7 @@ export interface PatientMedication {
   dispensedAt?: number;
   dispensedQuantity: number;
   returnedQuantity: number;
+  instructions?: Prescription['instructions'];
 }
 
 export function quantityDispensed(prescription: Prescription) {

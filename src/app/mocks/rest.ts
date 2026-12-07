@@ -45,6 +45,8 @@ import { consultationLaboratory, listLaboratory } from './laboratory';
 import { consultationImaging, imagingWorklist } from './radiology';
 import { bloodBankView } from './blood-bank';
 import { portal } from './portal';
+import { patientAt } from './admission-records';
+import type { PatientProfileView } from '../domain/patient-profile';
 import { timeline } from './timeline';
 import { directory, kioskCheckIn, kioskLocation, publicAvailability } from './public-care';
 import { registerPatient } from './registration';
@@ -462,6 +464,17 @@ export async function handle(request: HttpRequest<unknown>): Promise<unknown> {
         [db.prescriptions, db.stockLots, db.stockMovements, db.patients],
         async () => pharmacyData(facility),
       );
+    }
+    case 'patients/profile': {
+      const facility = scope(session, facilityRecord, 'D09');
+      const patientId = params.get('patientId') ?? '';
+      const patient = await patientAt(facility, patientId);
+      const profile = await db.patientProfiles.get(patientId);
+      return {
+        patient,
+        facility: facility.name,
+        profile: profile?.tenantId === facility.tenantId ? profile : null,
+      } satisfies PatientProfileView;
     }
     case 'patients':
     case 'appointments/options':

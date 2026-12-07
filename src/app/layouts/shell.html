@@ -115,6 +115,16 @@
           </summary>
           <div class="profile-dropdown">
             <strong>{{ store.session()?.name }}</strong>
+            @if (patientLayout()) {
+              <a
+                class="text-button"
+                routerLink="/work/portal"
+                [queryParams]="{ view: 'profile' }"
+                info="focus-patient-heading"
+                (click)="profileMenu.open = false"
+                >Patient profile</a
+              >
+            }
             <a class="text-button" routerLink="/work/account" (click)="profileMenu.open = false"
               >Account settings</a
             >

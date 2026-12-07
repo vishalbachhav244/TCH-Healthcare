@@ -6,9 +6,11 @@ The enterprise application in this repository is the implementation target. The 
 
 | Route | Changes |
 | --- | --- |
-| `/work/portal` | The Summary, Care, Records, Updates and Sharing dock uses the existing patient route and URL query state. Summary highlights show upcoming or active care, released reports, pending follow-ups and bills. The account menu contains settings and installation guidance. |
+| `/work/portal` | The Summary, Care, Records, Updates and Sharing dock uses the existing patient route and URL query state. Summary highlights show upcoming or active care, released reports, pending follow-ups and bills. The account menu contains the patient profile, settings and installation guidance. |
 | `/work/portal?view=visits` | Patient booking, changes, same-day check-in, queue progress and active stays use the shared appointment and admission records. The wait estimate uses the clinician’s same-day call history and shows an unavailable state when the sample is insufficient or outdated. |
-| `/work/portal?view=health` | Records opens the published timeline, reports, health history, signed prescriptions and documents. Existing Records deep links still open the library. |
+| `/work/portal?view=health` | Records opens the published timeline, reports, health history, signed prescriptions, documents and patient profile. Existing Records deep links still open the library. |
+| `/work/portal?view=profile`, `/work/patients` | The PWA and Patient Registry show the scoped personal and alternate-contact details for the synthetic patients. |
+| `/work/portal?view=records` | Released laboratory and imaging reports include patient identity, reference, timestamp and reviewer. Structured laboratory panels show specimen results and sample reference intervals. Imaging can show technique, findings and impression. Both download as labeled synthetic PDFs. |
 | `/work/portal?view=notifications` | Updates shows the existing appointment and report notifications, filters and notification preferences. Old Activity links open Updates. |
 | `/work/portal?view=sharing` | Existing record requests, limited grants and revocation remain available with links to family access and contact preferences. |
 | `/work/portal?view=billing` | Itemized invoices show the same posting date as the bill list and include posted cashier, insurer and simulated portal payments. Pending and failed simulations preserve the balance and stay out of posted payment history. |
@@ -38,6 +40,7 @@ The staff experience keeps assigned worklists and operational statuses visible a
 | [Care](screenshots/redesign-care-390.png) and [Records in dark appearance](screenshots/redesign-records-dark-390.png) | [Clinician worklist](screenshots/core-clinician-worklist-1440.png) and [longitudinal record](screenshots/core-clinician-timeline-1440.png) |
 | [Updates](screenshots/redesign-updates-390.png) and [Sharing](screenshots/redesign-sharing-390.png) | [Inpatient billing](screenshots/core-inpatient-billing-1440.png) |
 | [Dark invoice and payment history](screenshots/redesign-invoice-dark-390.png) | [Clinician laboratory orders](screenshots/redesign-clinician-lab-orders.png) and [partial pharmacy dispensing](screenshots/redesign-pharmacy-partial.png) |
+| [Patient profile](screenshots/demo-profile-390.png) and [released lipid panel](screenshots/demo-lab-report-390.png) | Shared profile details appear in the Patient Registry dialog. |
 
 ## Local data and Spring Boot handoff
 

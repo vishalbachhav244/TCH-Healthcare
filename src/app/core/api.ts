@@ -22,6 +22,7 @@ import type {
   WardBloodRequest,
 } from '../domain/blood-bank';
 import type { PatientPortal, PortalPaymentAttempt, PortalPaymentReceipt } from '../domain/portal';
+import type { PatientProfileView } from '../domain/patient-profile';
 import type { TimelineEvent } from '../domain/timeline';
 import type {
   AccountRecoveryCode,
@@ -705,6 +706,12 @@ export class Api {
     );
   }
 
+  patientProfile(token: string, facility: string, patientId: string) {
+    return this.get('patients/profile', token, facility, { patientId }).pipe(
+      map((value) => objectShape<PatientProfileView>(value, ['patient', 'facility', 'profile'])),
+    );
+  }
+
   beds(token: string, facility: string) {
     return this.get('beds', token, facility).pipe(
       map((value) => objectShape<InpatientBoard>(value, ['beds', 'admissions'])),
@@ -988,6 +995,7 @@ export class Api {
       map((value) =>
         objectShape<PatientPortal>(value, [
           'patient',
+          'profile',
           'clinicians',
           'appointments',
           'records',

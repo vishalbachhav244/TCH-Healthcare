@@ -87,6 +87,7 @@ const patientScreens = [
   ['timeline', 'Timeline', 'Patient timeline'],
   ['medications', 'Medications', 'Prescriptions and dispensing'],
   ['documents', 'Documents', 'Documents'],
+  ['profile', 'Patient profile', 'Personal details'],
   ['family', 'Family profiles', 'Family profiles'],
   ['preferences', 'Contact preferences', 'Contact preferences'],
 ] as const;

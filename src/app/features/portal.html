@@ -214,7 +214,33 @@
           }
         </section>
       }
+      @case ('profile') {
+        <tc-patient-profile
+          [patient]="response.data.patient"
+          [facility]="store.facility()?.name ?? 'Selected facility'"
+          [profile]="response.data.profile"
+        />
+      }
       @case ('records') {
+        <section class="panel portal-list">
+          <h2>Released laboratory reports</h2>
+          @for (item of response.data.records; track item.id) {
+            <article>
+              <span class="square-icon blue"><ng-icon name="flask" /></span>
+              <div>
+                <strong>{{ item.test }}</strong>
+                <p>
+                  {{ item.changedAt | date: 'd MMM y' : '+0530' }} · {{ item.accession || item.id }}
+                </p>
+              </div>
+              <button class="text-button" type="button" (click)="showReport(item, recordDialog)">
+                View report <ng-icon name="next" />
+              </button>
+            </article>
+          } @empty {
+            <p class="subtle">There are no published reports in your record.</p>
+          }
+        </section>
         <section class="panel portal-list">
           <h2>Released imaging reports</h2>
           @for (report of response.data.imagingReports; track report.id) {
@@ -255,23 +281,6 @@
             <p class="subtle">There are no released discharge summaries at this facility.</p>
           }
         </section>
-        <section class="panel portal-list">
-          <h2>Released laboratory reports</h2>
-          @for (item of response.data.records; track item.id) {
-            <article>
-              <span class="square-icon blue"><ng-icon name="flask" /></span>
-              <div>
-                <strong>{{ item.test }}</strong>
-                <p>{{ item.changedAt | date: 'd MMM y' : '+0530' }} · {{ item.accession }}</p>
-              </div>
-              <button class="text-button" type="button" (click)="showReport(item, recordDialog)">
-                View report <ng-icon name="next" />
-              </button>
-            </article>
-          } @empty {
-            <p class="subtle">There are no published reports in your record.</p>
-          }
-        </section>
       }
       @case ('medications') {
         <section class="panel portal-list" aria-labelledby="portal-medications">
@@ -292,6 +301,10 @@
                 </p>
                 @if (item.dispensedQuantity > 0 && item.dispensedQuantity < item.quantity) {
                   <small>{{ item.quantity - item.dispensedQuantity }} awaiting dispensing</small>
+                }
+                @if (item.instructions; as instructions) {
+                  <p>{{ instructions.form }} · {{ instructions.route }}</p>
+                  <small>{{ instructions.directions }}</small>
                 }
                 @if (item.returnedQuantity) {
                   <small>{{ item.returnedQuantity }} returned to Pharmacy</small>
@@ -909,6 +922,7 @@
 </dialog>
 <dialog
   #imagingDialog
+  class="patient-report"
   aria-labelledby="portal-imaging-title"
   (close)="imagingReport.set(undefined)"
 >
@@ -918,33 +932,111 @@
       <ng-icon name="close" />
     </button>
   </div>
-  @if (imagingReport(); as report) {
-    <div class="dialog-body fields">
-      <p>{{ report.note }}</p>
-      <p class="subtle">
-        Released by {{ report.reviewer }} ·
-        {{ report.publishedAt | date: 'd MMM y, HH:mm' : '+0530' }} IST
-      </p>
+  @if (imagingReport(); as item) {
+    <div class="dialog-body report-body">
+      <ng-container [ngTemplateOutlet]="reportIdentity" />
+      <dl class="report-details">
+        <div>
+          <dt>Report reference</dt>
+          <dd>{{ item.detail?.accession ?? item.id }}</dd>
+        </div>
+        <div>
+          <dt>Released by</dt>
+          <dd>{{ item.reviewer }}</dd>
+        </div>
+        @if (item.detail; as detail) {
+          <div>
+            <dt>Performed</dt>
+            <dd>{{ detail.performedAt | date: 'd MMM y, HH:mm' : '+0530' }} IST</dd>
+          </div>
+        }
+        <div>
+          <dt>Published</dt>
+          <dd>{{ item.publishedAt | date: 'd MMM y, HH:mm' : '+0530' }} IST</dd>
+        </div>
+      </dl>
+      @if (item.detail; as detail) {
+        <section class="report-section">
+          <h3>Technique</h3>
+          <p>{{ detail.technique }}</p>
+        </section>
+        <section class="report-section">
+          <h3>Findings</h3>
+          <p>{{ detail.findings }}</p>
+        </section>
+        <section class="report-section">
+          <h3>Impression</h3>
+          <p>{{ detail.impression }}</p>
+        </section>
+      } @else {
+        <section class="report-section">
+          <h3>Report summary</h3>
+          <p>{{ item.note }}</p>
+        </section>
+      }
+      <button type="button" class="button secondary" (click)="downloadImagingReport(item.id)">
+        <ng-icon name="download" /> Download report PDF
+      </button>
     </div>
   }
 </dialog>
-<dialog #recordDialog aria-labelledby="record-title">
+<dialog
+  #recordDialog
+  class="patient-report"
+  aria-labelledby="record-title"
+  (close)="report.set(undefined)"
+>
   <div class="dialog-head">
-    <h2 id="record-title">{{ report()?.test }}</h2>
+    <h2 id="record-title">{{ report()?.test ?? 'Laboratory report' }}</h2>
     <button class="icon-button" type="button" aria-label="Close" (click)="recordDialog.close()">
       <ng-icon name="close" />
     </button>
   </div>
   @if (report(); as item) {
-    <div class="dialog-body fields">
-      <p>
-        <strong>{{ store.facility()?.name }}</strong>
-      </p>
-      <p>{{ item.finding }}</p>
-      <p class="subtle">
-        Accession {{ item.accession }} · Published
-        {{ item.changedAt | date: 'd MMM y, HH:mm' : '+0530' }} IST
-      </p>
+    <div class="dialog-body report-body">
+      <ng-container [ngTemplateOutlet]="reportIdentity" />
+      <dl class="report-details">
+        <div>
+          <dt>Accession</dt>
+          <dd>{{ item.accession || item.id }}</dd>
+        </div>
+        <div>
+          <dt>Ordering clinician</dt>
+          <dd>{{ item.orderingClinician }}</dd>
+        </div>
+        <div>
+          <dt>Verified by</dt>
+          <dd>{{ item.reviewerName }}</dd>
+        </div>
+        <div>
+          <dt>Published</dt>
+          <dd>{{ item.changedAt | date: 'd MMM y, HH:mm' : '+0530' }} IST</dd>
+        </div>
+      </dl>
+      <section class="report-section">
+        <h3>Result summary</h3>
+        <p>{{ item.finding ?? 'A result summary is unavailable for this report.' }}</p>
+      </section>
+      @if (item.panel; as panel) {
+        <tc-lab-panel [panel]="panel" />
+      } @else {
+        <p class="subtle">This released report contains a summary only.</p>
+      }
+      <button type="button" class="button secondary" (click)="downloadLabReport(item.id)">
+        <ng-icon name="download" /> Download report PDF
+      </button>
     </div>
   }
 </dialog>
+
+<ng-template #reportIdentity>
+  @if (response.state === 'ready') {
+    <div class="report-identity">
+      <span class="report-initials" aria-hidden="true">{{ response.data.patient.initials }}</span>
+      <div>
+        <strong>{{ response.data.patient.name }}</strong>
+        <p>{{ response.data.patient.id }} · {{ store.facility()?.name }}</p>
+      </div>
+    </div>
+  }
+</ng-template>

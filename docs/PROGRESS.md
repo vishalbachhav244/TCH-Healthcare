@@ -1,5 +1,12 @@
 # Progress ledger
 
+## Synthetic profiles and report exports, 7 December 2026
+
+- Populated 2,500 tenant-scoped registry profiles with names, dates of birth, city, language and fictional contacts. The PWA and Patient Registry share the profile card and typed contract. [Profile card](../src/app/features/patient-profile-card.ts) · [Mock data architecture](MOCK_DATA_ARCHITECTURE.md)
+- Linked the Meridian patient’s signed visit to a released lipid panel, abdominal ultrasound, prescription, patient-managed letter, invoice and receipt. Added a booked review and retained the original seeded and locally written records. [Seed](../src/app/mocks/patient-profile-seed.ts) · [OpenAPI](openapi.yaml)
+- Added specimen, measurement, reference range and reviewer details for released laboratory results. Imaging reports show technique, findings and impression. Both report types download as A4 PDFs with matching identifiers. [Patient PWA](CORE_CARE_DELIVERY.md) · [Verification](TEST_REPORT.md#synthetic-profiles-and-report-exports-7-december-2026)
+- Verified 47 Chromium journeys and 74 unit and contract tests across full and focused runs, including the existing-profile migration, dashboard access and PWA offline reload. Physical iPhone Safari testing remains open. [Profile screenshot](screenshots/demo-profile-390.png) · [Laboratory report screenshot](screenshots/demo-lab-report-390.png)
+
 ## Product audit and dashboard redesign, 7 December 2026
 
 - Reworked the patient Summary around a date-led care card, direct actions, report and bill highlights, and a floating navigation dock. Aligned mobile sheets, focus states, light and dark palettes and reduced-motion transitions across patient screens. The staff sidebar, dashboards, charts, controls and sign-in share the updated typography and colors. [Design and routes](CORE_CARE_DELIVERY.md)

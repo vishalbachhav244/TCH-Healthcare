@@ -6,18 +6,11 @@ import {
   type ConsultationLabOrder,
   type LabOrder,
   type LabRow,
-  type LabTest,
 } from '../domain/diagnostics';
 import { ApiError } from './access';
 import { assignedEncounter } from './continuity';
 import { db } from './database';
-
-const testPrices: Record<LabTest, number> = {
-  'Complete blood count': 45000,
-  'Metabolic panel': 85000,
-  Urinalysis: 30000,
-  'Lipid panel': 65000,
-};
+import { syntheticLabPanel, testPrices } from './laboratory-results';
 
 export async function consultationLaboratory(
   facility: Facility,
@@ -133,11 +126,15 @@ export async function laboratoryCommand(
     throw new ApiError(403, 'The current stage requires a different laboratory responsibility.');
   }
   const next: Partial<LabOrder> = { status, version: order.version + 1, changedAt: time };
-  if (status === 'Collected')
+  if (status === 'Collected') {
     next.accession = 'LAB-' + order.id.replaceAll('-', '').slice(0, 12).toUpperCase();
+    next.collectedAt = time;
+  }
   if (status === 'Entered') {
     next.finding = labFindings.find((value) => value === payload['finding']);
     if (!next.finding) throw new ApiError(422, 'Select the recorded result.');
+    if (order.collectedAt !== undefined)
+      next.panel = syntheticLabPanel(order.test, next.finding, order.collectedAt);
   }
   if (status === 'Authorised') next.authorisedBy = session.account;
   if (status === 'Published') {

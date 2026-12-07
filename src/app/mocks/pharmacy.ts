@@ -139,6 +139,7 @@ export async function patientMedications(
           dispensedQuantity: quantityDispensed(record),
           quantity: record.quantity,
           returnedQuantity: returned.get(record.id) ?? 0,
+          ...(record.instructions ? { instructions: record.instructions } : {}),
         },
       ];
     })
