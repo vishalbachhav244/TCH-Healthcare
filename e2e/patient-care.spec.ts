@@ -24,7 +24,7 @@ test('patient dock opens care workflows with keyboard focus and restores records
     'Updates',
     'Sharing',
   ]);
-  await expect(page.getByRole('heading', { name: 'Highlights' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Recent' })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Appointment pass' })).toBeVisible();
   await expect(page.getByText(/Pinned measurements|Daily activity|Activity goals/)).toHaveCount(0);
   for (const width of [320, 375, 390, 430, 768, 1024, 1440]) {
@@ -44,6 +44,12 @@ test('patient dock opens care workflows with keyboard focus and restores records
     path: testInfo.outputPath('care-summary-390.png'),
     animations: 'disabled',
   });
+
+  const latestReport = page.getByRole('button', { name: /Lab report.*Lipid panel/ });
+  await latestReport.press('Enter');
+  await expect(page.getByRole('dialog', { name: 'Lipid panel' })).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(latestReport).toBeFocused();
 
   await navigation.getByRole('link', { name: 'Records', exact: true }).press('Enter');
   await expect(page.getByRole('heading', { name: 'Records', level: 1 })).toBeFocused();
@@ -76,8 +82,9 @@ test('patient dock opens care workflows with keyboard focus and restores records
 });
 
 const patientScreens = [
-  ['', 'Summary', 'Highlights'],
-  ['visits', 'Care', 'Appointments'],
+  ['', 'Summary', 'Recent'],
+  ['visits', 'Care', 'Upcoming'],
+  ['queue', 'Live queue', 'No active queue ticket'],
   ['health', 'Records', 'Medical records'],
   ['notifications', 'Updates', 'Notifications'],
   ['sharing', 'Sharing', 'Create a matching code'],
@@ -121,6 +128,7 @@ for (const colorScheme of ['light', 'dark'] as const) {
           violations.map(({ id, nodes }) => ({ id, targets: nodes.map((node) => node.target) })),
         ).toEqual([]);
         if (['', 'health', 'visits', 'notifications', 'sharing'].includes(view)) {
+          await page.mouse.move(1, 1);
           await page.screenshot({
             path: testInfo.outputPath(`${view || 'summary'}-${colorScheme}-390.png`),
             animations: 'disabled',
@@ -154,6 +162,7 @@ test('checks in with a facility QR image and mirrors the token to reception', as
   const bytes = Buffer.from((await qr.getAttribute('src'))!.split(',')[1], 'base64');
   await page.getByRole('button', { name: 'Check in', exact: true }).click();
   const checkIn = page.getByRole('dialog', { name: 'Hospital check-in' });
+  await expect(checkIn.getByRole('button', { name: 'Join the queue' })).toBeDisabled();
   await checkIn.getByLabel('Check-in code').fill('unrecognized');
   await checkIn.getByRole('button', { name: 'Join the queue' }).click();
   await expect(checkIn.getByRole('alert')).toContainText(
@@ -164,9 +173,17 @@ test('checks in with a facility QR image and mirrors the token to reception', as
     .setInputFiles({ name: 'facility-qr.png', mimeType: 'image/png', buffer: bytes });
   await expect(checkIn.getByLabel('Check-in code')).toHaveValue('truecare-facility:mer-central');
   await checkIn.getByRole('button', { name: 'Join the queue' }).click();
-  await expect(page.getByText('You’re checked in. Follow your queue token below.')).toBeVisible();
-  await expect(page.getByText(/Token \d+ · Waiting/)).toBeVisible();
-  const token = await page.getByText(/Token \d+ · Waiting/).innerText();
+  await expect(page.getByRole('heading', { name: 'Live queue', level: 1 })).toBeFocused();
+  await expect(page.getByRole('link', { name: 'Care', exact: true })).toHaveAttribute(
+    'aria-current',
+    'page',
+  );
+  const ticket = page.getByRole('region', { name: 'Queue token' });
+  await expect(ticket).toContainText('Checked in');
+  const number = ticket.getByText(/^\d+$/);
+  await expect(number).toBeVisible();
+  const token = await number.innerText();
+  const queueUrl = page.url();
   const reception = await page.context().newPage();
   await signIn(reception, 'reception', 'Appointments');
   await reception.getByRole('link', { name: 'Consultation queue' }).click();
@@ -176,10 +193,25 @@ test('checks in with a facility QR image and mirrors the token to reception', as
     animations: 'disabled',
   });
   await page.reload();
-  await expect(page.getByText(token, { exact: true })).toBeVisible();
+  await expect(ticket.getByText(token, { exact: true })).toBeVisible();
   await page.setViewportSize({ width: 390, height: 844 });
+  await page.emulateMedia({ colorScheme: 'dark', reducedMotion: 'reduce' });
+  expect(
+    (await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21aa']).analyze())
+      .violations,
+  ).toEqual([]);
   await page.screenshot({
     path: testInfo.outputPath('patient-queue-390.png'),
     animations: 'disabled',
   });
+  await page.getByRole('button', { name: 'Care', exact: true }).click();
+  await expect(page.getByRole('heading', { name: 'Care', level: 1 })).toBeFocused();
+  await page.getByRole('button', { name: new RegExp('Token ' + token + ' · Waiting') }).click();
+  await expect(ticket).toContainText(token);
+
+  const otherPatient = await page.context().newPage();
+  await signIn(otherPatient, 'family', 'Summary');
+  await otherPatient.goto(queueUrl);
+  await expect(otherPatient.getByRole('heading', { name: 'No active queue ticket' })).toBeVisible();
+  await expect(otherPatient.getByRole('region', { name: 'Queue token' })).toHaveCount(0);
 });

@@ -52,6 +52,14 @@ export class Shell {
   );
   protected readonly menu = signal(false);
   protected readonly patientLayout = computed(() => this.store.initialRoute() === 'portal');
+  protected readonly portalWorkspace = computed(
+    () => this.patientLayout() && this.currentUrl().split(/[?#]/)[0] === '/work/portal',
+  );
+  protected readonly portalQueue = computed(
+    () =>
+      this.portalWorkspace() &&
+      this.router.parseUrl(this.currentUrl()).queryParams['view'] === 'queue',
+  );
   private readonly menuToggle = viewChild<ElementRef<HTMLButtonElement>>('menuToggle');
 
   constructor() {

@@ -1,217 +1,333 @@
 :host {
   display: block;
-  padding-block-end: calc(7rem + env(safe-area-inset-bottom));
+  padding-block-end: calc(5.25rem + env(safe-area-inset-bottom));
 }
 .patient-heading {
-  margin-block: 0 1.65rem;
+  margin-block-end: 2.05rem;
+  padding-inline: 0.25rem 3.5rem;
 }
 .patient-heading h1 {
+  margin: 0;
   color: var(--ink);
-  font-size: clamp(2.9rem, 5vw, 4.4rem);
-  font-weight: 765;
-  letter-spacing: -0.062em;
-  line-height: 1;
+  font-size: clamp(2.5rem, 4.5vw, 2.9rem);
+  font-weight: 750;
+  letter-spacing: -0.045em;
+  line-height: 1.12;
 }
 .patient-context {
-  margin-top: 0.55rem;
+  margin-top: 0.3rem;
   color: var(--muted);
-  font-size: 1.1rem;
-  font-weight: 525;
+  font-size: 1.2rem;
 }
 .back-to-tab {
   padding-inline: 0;
-  gap: 3px;
+  gap: 0.35rem;
+  margin-block-end: 0.45rem;
 }
-.summary-grid {
+.summary-grid,
+.care-appointments {
   display: grid;
-  grid-template-columns: minmax(0, 1.62fr) minmax(0, 1fr);
-  gap: clamp(1.5rem, 4vw, 2.3rem);
+  gap: 1.9rem;
+  align-content: start;
   align-items: start;
 }
-.summary-records {
-  grid-column: 1 / -1;
-}
-.summary-main,
-.records-section {
-  min-width: 0;
-}
-.records-section > h2,
-.highlight-section > h2 {
-  font-size: 1.61rem;
-  font-weight: 750;
-  margin-block: 0 0.78rem;
-}
-.highlight-card,
-.patient-row,
-.quick-actions > button {
-  background: var(--surface);
-  border: 1px solid var(--patient-edge);
-  border-radius: 1.45rem;
-  box-shadow: var(--patient-elevation);
-}
-.care-highlight {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  align-items: center;
-  gap: clamp(0.9rem, 3vw, 1.8rem);
-  min-height: clamp(175px, 26vw, 238px);
-  padding: clamp(1.25rem, 4vw, 2.25rem);
-  border-radius: 1.9rem;
-  background: var(--patient-feature);
-  color: var(--patient-feature-ink);
-  box-shadow: var(--patient-elevation);
-}
-.scheduled-care {
-  grid-template-columns: minmax(0, 1fr) minmax(4.65rem, 23%);
-}
-.care-date {
-  display: grid;
-  justify-items: center;
-  gap: 0.1rem;
-  border-radius: 1.3rem;
-  padding: 0.9rem 0.25rem;
-  background: var(--patient-feature-tile);
-  color: var(--patient-feature-ink);
-  line-height: 1.1;
-  font-size: 0.82rem;
-  font-weight: 630;
-}
-.care-date strong {
-  font-size: clamp(2.2rem, 5vw, 3.8rem);
-  font-weight: 700;
-  font-variant-numeric: tabular-nums;
-  letter-spacing: -0.07em;
-}
-.care-highlight-copy {
-  min-width: 0;
-}
-.care-highlight h2 {
-  font-size: clamp(1.72rem, 3vw, 2.6rem);
-  line-height: 1.03;
-  letter-spacing: -0.045em;
-  font-weight: 740;
-  margin-block: 0.55rem 0.62rem;
-}
-.care-highlight p,
-.care-highlight small {
-  color: var(--patient-feature-muted);
-}
-.care-highlight .care-highlight-label {
-  display: flex;
-  align-items: center;
-  gap: 0.48rem;
-  color: var(--patient-feature-ink);
-  font-size: 0.99rem;
-  font-weight: 660;
-}
-.highlight-button {
-  min-block-size: 44px;
-  display: inline-flex;
-  align-items: center;
-  gap: 0.4rem;
-  background: var(--patient-feature-ink);
-  color: var(--patient-feature);
-  border: 0;
-  border-radius: 1.5rem;
-  font-weight: 680;
-  margin-block-start: 0.75rem;
-  padding: 7px 14px;
-  text-align: start;
-}
-.care-highlight :focus-visible {
-  outline-color: var(--patient-feature-ink);
-}
-.queue-info {
-  display: grid;
-  gap: 2px;
-  border-block-start: 1px solid var(--patient-feature-muted);
-  margin-block-start: 0.75rem;
-  padding-block-start: 0.65rem;
-}
-.quick-actions {
-  display: grid;
-  grid-auto-flow: column;
-  grid-auto-columns: minmax(0, 1fr);
-  gap: clamp(0.38rem, 1.4vw, 0.7rem);
-  margin-block-start: 0.75rem;
-}
-.quick-actions > button {
-  display: grid;
-  justify-items: center;
-  align-content: start;
-  gap: 0.46rem;
-  min-width: 0;
-  text-align: center;
-  color: var(--ink);
-  padding: 0.78rem 0.12rem 0.72rem;
-  min-block-size: 76px;
-  font-size: clamp(0.84rem, 3vw, 1.02rem);
-  line-height: 1.15;
+.summary-book,
+.care-footer .text-button {
+  justify-self: start;
+  padding-inline: 0.25rem;
   font-weight: 650;
 }
-.quick-actions button > span,
-.row-symbol {
-  display: grid;
-  place-items: center;
-  color: var(--category-ink, var(--teal));
-  background: var(--category-tint, var(--patient-accent-subtle));
-  border-radius: 0.8rem;
-  width: 2.6rem;
-  height: 2.6rem;
-  font-size: 1.32rem;
+.care-section,
+.records-section {
+  min-inline-size: 0;
 }
-.pink {
-  --category-ink: var(--patient-pink);
-  --category-tint: var(--patient-pink-tint);
-}
-.violet {
-  --category-ink: var(--patient-violet);
-  --category-tint: var(--patient-violet-tint);
-}
-.amber {
-  --category-ink: var(--patient-amber);
-  --category-tint: var(--patient-amber-tint);
-}
-.blue {
-  --category-ink: var(--teal);
-  --category-tint: var(--patient-accent-subtle);
-}
-.indigo {
-  --category-ink: var(--patient-indigo);
-  --category-tint: var(--patient-indigo-tint);
-}
-.highlight-grid {
-  display: grid;
-  gap: 0.75rem;
-}
-.highlight-card {
-  display: grid;
-  align-content: start;
-  gap: 0.3rem;
-  text-align: start;
+.care-section > h2,
+.records-section > h2 {
+  margin: 0 0 0.9rem;
+  padding-inline: 0.25rem;
   color: var(--ink);
-  background: var(--category-tint);
-  padding: clamp(0.95rem, 3vw, 1.35rem);
-}
-.highlight-label {
-  display: flex;
-  align-items: center;
-  gap: 5px;
-  font-size: 0.99rem;
-  font-weight: 670;
-  color: var(--category-ink);
-}
-.highlight-arrow {
-  margin-inline-start: auto;
-}
-.highlight-card strong {
-  margin-block-start: 0.35rem;
-  font-size: clamp(1.58rem, 3vw, 2.18rem);
-  line-height: 1.18;
+  font-size: 1.7rem;
+  line-height: 1.2;
   letter-spacing: -0.025em;
 }
-.highlight-card small {
-  line-height: 1.35;
+.care-section > .care-card + .care-card {
+  margin-block-start: 0.75rem;
+}
+.care-card {
+  min-inline-size: 0;
+  background: var(--surface);
+  border: 0;
+  border-radius: 1.15rem;
+  color: var(--ink);
+}
+.care-row {
+  display: grid;
+  width: 100%;
+  min-block-size: 6.15rem;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 1.2rem;
+  padding: 1.05rem 1.45rem;
+  border: 0;
+  border-radius: inherit;
+  background: transparent;
+  color: var(--ink);
+  text-align: start;
+}
+.care-row.care-card {
+  background: var(--surface);
+  border-radius: 1.15rem;
+}
+.care-card > button.care-row,
+.care-row.report-accent,
+.care-row.appointment-card,
+.appointment-card > .care-row {
+  min-block-size: 7.35rem;
+}
+.care-symbol {
+  color: var(--care-accent, var(--teal));
+  font-size: 2.2rem;
+}
+.care-row .care-chevron {
+  color: var(--muted);
+  font-size: 1.13rem;
+}
+.care-copy {
+  display: grid;
+  gap: 0.12rem;
+  overflow-wrap: anywhere;
+}
+.care-copy strong,
+.care-category {
+  font-size: 1.25rem;
+  line-height: 1.25;
+  font-weight: 670;
+}
+.care-category {
+  color: var(--care-accent, var(--teal));
+}
+.care-copy small,
+.appointment-details {
+  color: var(--muted);
+  font-size: 1.105rem;
+}
+.care-copy .care-status {
+  color: var(--patient-status);
+}
+.report-accent {
+  --care-accent: var(--patient-pink);
+}
+.bill-accent {
+  --care-accent: var(--patient-bill);
+}
+.care-action-group {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  margin-inline: 1rem;
+  padding-block: 0.2rem;
+}
+.care-card > .care-action-group {
+  border-block-start: 1px solid var(--line);
+}
+.care-action {
+  position: relative;
+  flex: 1 1 auto;
+  min-block-size: max(44px, 3.55rem);
+  border: 0;
+  border-radius: 0.55rem;
+  background: transparent;
+  color: var(--teal);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.55rem;
+  padding: 0.46rem 0.6rem;
+  font-size: 1.16rem;
+  font-weight: 650;
+  text-align: center;
+}
+.care-action-group > .care-action + .care-action::before {
+  position: absolute;
+  inset-inline-start: 0;
+  inset-block-start: 50%;
+  width: 1px;
+  height: 1.25rem;
+  transform: translateY(-50%);
+  background: var(--line);
+  content: '';
+}
+.care-action ng-icon {
+  font-size: 1.4rem;
+}
+.queue-shortcut {
+  width: calc(100% - 2rem);
+  margin-inline: 1rem;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  font-size: 0.98rem;
+}
+.queue-shortcut span {
+  color: var(--muted);
+  font-size: 0.88rem;
+}
+.care-visit-actions {
+  margin-inline: 0;
+}
+.care-visit-actions,
+.hospital-stay {
+  margin-block-end: 1.4rem;
+}
+.care-footer {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1.25rem;
+  margin-block: 1rem;
+}
+.care-footer .text-button,
+.summary-book {
+  font-size: 1.18rem;
+}
+.care-history summary {
+  width: fit-content;
+}
+.care-history .care-card + .care-card {
+  margin-block-start: 0.75rem;
+}
+.care-empty {
+  margin: 0;
+  padding: 1rem 1.15rem;
+  color: var(--muted);
+}
+.care-empty h2 {
+  color: var(--ink);
+  font-size: 1.25rem;
+  margin-block-end: 0.35rem;
+}
+.appointment-card > summary {
+  cursor: pointer;
+  list-style: none;
+}
+.appointment-card > summary::-webkit-details-marker {
+  display: none;
+}
+.appointment-card[open] .care-chevron {
+  transform: rotate(90deg);
+}
+.appointment-details {
+  padding: 0.75rem 1.15rem;
+  border-block-start: 1px solid var(--line);
+}
+.appointment-actions {
+  display: flex;
+  flex-wrap: wrap;
+  margin-block-start: 0.35rem;
+}
+.queue-content {
+  display: grid;
+  gap: 0.75rem;
+  max-inline-size: 39rem;
+}
+.queue-token,
+.queue-metrics > div {
+  display: grid;
+  align-content: start;
+  padding: 0.95rem 1.2rem;
+}
+.queue-token {
+  min-block-size: 9.5rem;
+}
+.queue-status {
+  color: var(--patient-status);
+  font-size: 1.4rem;
+}
+.queue-number {
+  margin-block: 0.15rem;
+  font-size: 3.125rem;
+  font-weight: 710;
+  line-height: 1.12;
+  letter-spacing: -0.035em;
+  font-variant-numeric: tabular-nums;
+}
+.queue-token span,
+.queue-metrics dt {
+  color: var(--muted);
+  font-size: 1.15rem;
+}
+.queue-metrics {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.75rem;
+  margin: 0;
+}
+.queue-metrics > div {
+  min-block-size: 8.15rem;
+}
+.queue-metrics dt {
+  font-weight: 625;
+  line-height: 1.25;
+}
+.queue-metrics dd {
+  margin: 0.4rem 0 0;
+  color: var(--patient-metric);
+  font-size: 1.9rem;
+  font-weight: 710;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.12;
+  overflow-wrap: anywhere;
+}
+.queue-metrics dd span {
+  display: block;
+}
+.queue-metrics dd.no-metric {
+  font-size: 1.075rem;
+}
+.queue-location {
+  min-block-size: 4.7rem;
+  padding-block: 0.65rem;
+}
+.queue-location .care-symbol {
+  color: var(--ink);
+  font-size: 1.55rem;
+}
+.queue-progress {
+  margin: 0;
+  padding: 0 0 0 0.75rem;
+  list-style: none;
+}
+.queue-progress li {
+  display: grid;
+  grid-template-columns: 1.5rem minmax(0, 1fr);
+  align-items: start;
+  gap: 1rem;
+  min-block-size: 3.15rem;
+  position: relative;
+  padding-block-start: 0.12rem;
+}
+.queue-progress li:not(:last-child)::after {
+  position: absolute;
+  inset: 1.5rem auto -0.15rem 0.7rem;
+  width: 2px;
+  background: var(--muted);
+  content: '';
+}
+.queue-progress .complete,
+.queue-step {
+  display: grid;
+  place-items: center;
+  width: 1.5rem;
+  height: 1.5rem;
+  border: 2px solid currentColor;
+  border-radius: 50%;
+  font-size: 0.85rem;
+}
+.queue-progress .complete {
+  color: var(--patient-status-on);
+  background: var(--patient-status);
+  border-color: var(--patient-status);
+}
+.summary-records {
+  margin-block-start: 1.65rem;
 }
 .patient-group {
   display: grid;
@@ -224,30 +340,33 @@
   grid-template-columns: auto minmax(0, 1fr) auto;
   align-items: center;
   gap: 0.72rem;
-  min-block-size: 72px;
+  min-block-size: 64px;
   text-align: start;
-  padding: 0.73rem 0.9rem;
+  padding: 0.68rem 0.95rem;
+  border: 0;
+  border-radius: 1.15rem;
   color: var(--ink);
+  background: var(--surface);
+}
+.row-symbol {
+  color: var(--category-ink, var(--teal));
+  font-size: 1.35rem;
+}
+.pink {
+  --category-ink: var(--patient-pink);
+}
+.violet {
+  --category-ink: var(--patient-violet);
 }
 .patient-row small {
   display: block;
+  color: var(--muted);
 }
 .patient-row > ng-icon {
   color: var(--muted);
 }
 .sharing-access {
   margin-block-end: 1.2rem;
-}
-.care-actions,
-.appointment-actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  margin-block: 12px;
-}
-.appointment-actions {
-  flex-basis: 100%;
-  margin: 0;
 }
 .itemized-invoice {
   margin: 0;
@@ -269,99 +388,71 @@
 .patient-tabs {
   position: fixed;
   z-index: 5;
-  inset-inline: 0;
-  bottom: calc(0.6rem + env(safe-area-inset-bottom));
+  inset: auto 0 0;
   display: grid;
   grid-template-columns: repeat(5, minmax(0, 1fr));
-  width: min(
-    calc(100% - max(1rem, env(safe-area-inset-left)) - max(1rem, env(safe-area-inset-right))),
-    33rem
-  );
+  max-inline-size: 33rem;
   margin-inline: auto;
-  padding: 0.32rem;
+  padding: 0.35rem max(0.25rem, env(safe-area-inset-right))
+    max(1.45rem, env(safe-area-inset-bottom)) max(0.25rem, env(safe-area-inset-left));
   background: var(--patient-dock);
-  border: 1px solid var(--patient-edge);
-  border-radius: 2rem;
-  box-shadow: 0 8px 35px var(--patient-shadow);
 }
 .patient-tabs a {
-  min-block-size: 54px;
+  min-block-size: 64px;
   color: var(--muted);
   display: grid;
-  gap: 3px;
+  gap: 0.16rem;
   align-content: center;
   justify-items: center;
-  font-size: clamp(0.78rem, 2.8vw, 0.9rem);
-  font-weight: 610;
-  line-height: 1.15;
-  border-radius: 1.65rem;
+  font-size: clamp(0.78rem, 3.2vw, 0.95rem);
+  line-height: 1.18;
+  text-align: center;
+  overflow-wrap: anywhere;
 }
 .dock-icon {
   display: grid;
   place-items: center;
-  width: min(100%, 2.75rem);
-  height: 1.75rem;
-  border-radius: 1rem;
-  font-size: 1.45rem;
+  min-inline-size: min(100%, 3.2rem);
+  min-block-size: 2.55rem;
+  border-radius: 0.78rem;
+  font-size: 1.55rem;
 }
 .patient-tabs [aria-current] {
-  color: var(--teal);
-  font-weight: 730;
+  color: var(--ink);
+  font-weight: 720;
+}
+.patient-tabs [aria-current] .dock-icon {
+  color: var(--patient-selected, var(--teal));
   background: var(--patient-accent-subtle);
 }
 .patient-tabs a:focus-visible {
   outline-offset: -2px;
 }
-.highlight-button:hover {
-  background: var(--patient-feature-muted);
-}
-.patient-row:active,
-.patient-row:hover,
-.quick-actions > button:hover {
+:is(button.care-row, .appointment-card > summary, .care-action, .patient-row):hover {
   background: var(--patient-control);
 }
-.highlight-card:hover {
-  border-color: var(--category-ink);
-}
-
-@media (max-width: 720px) {
+@media (min-width: 721px) {
   .summary-grid,
-  .patient-group {
-    grid-template-columns: minmax(0, 1fr);
-  }
-  .highlight-grid {
+  .care-appointments {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
-  .highlight-card:only-child {
-    grid-column: 1 / -1;
+  .summary-recent {
+    grid-area: 1 / 2 / span 2;
   }
-  .care-highlight {
-    min-height: 0;
+  .patient-tabs {
+    border-radius: 1.15rem 1.15rem 0 0;
   }
 }
-@media (max-width: 360px) {
-  .highlight-grid {
+@media (max-width: 720px) {
+  .summary-grid {
+    min-block-size: calc(100dvh - 10.25rem - env(safe-area-inset-top));
+  }
+  .patient-group {
     grid-template-columns: minmax(0, 1fr);
   }
 }
 @media (prefers-reduced-motion: no-preference) {
-  .patient-tabs a,
-  .patient-row,
-  .highlight-button,
-  .highlight-card,
-  .quick-actions > button {
-    transition:
-      background-color 180ms var(--motion-ease),
-      border-color 180ms var(--motion-ease),
-      transform 180ms var(--motion-ease);
-  }
-  :is(
-    .patient-tabs a,
-    .patient-row,
-    .highlight-button,
-    .highlight-card,
-    .quick-actions > button
-  ):active {
-    transform: scale(0.978);
+  :is(button.care-row, .care-action, .patient-row, .dock-icon) {
+    transition: background-color 160ms var(--motion-ease);
   }
 }

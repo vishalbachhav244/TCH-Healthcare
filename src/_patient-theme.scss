@@ -6,22 +6,21 @@
   min-height: 100dvh;
   font-family:
     -apple-system, BlinkMacSystemFont, 'Segoe UI Variable', 'Segoe UI', system-ui, sans-serif;
-  font-size: 1.1rem;
+  font-size: 1rem;
   line-height: 1.42;
   color: var(--ink);
   background: var(--background);
-  --ink: #141927;
-  --muted: #51596d;
-  --line: #d9deea;
-  --background: #f0f2f8;
+  --ink: #151622;
+  --muted: #515362;
+  --line: #dddde7;
+  --background: #eeeef5;
   --surface: #fff;
-  --teal: #334aa4;
+  --teal: #2941a7;
   --teal-hover: #223579;
   --patient-on-accent: #fff;
-  --patient-accent-subtle: #e9edff;
-  --patient-control: #edf0f8;
-  --patient-dock: #fdfdff;
-  --patient-shadow: #252f512b;
+  --patient-accent-subtle: #e1e4fa;
+  --patient-control: #f1f2fb;
+  --patient-dock: #f5f5fa;
   --patient-edge: #dce1ee;
   --patient-elevation: 0 1px 2px #1829500a, 0 7px 22px #25386509;
   --patient-feature: #202d54;
@@ -29,7 +28,7 @@
   --patient-feature-muted: #d8e1fc;
   --patient-feature-tile: #394873;
   --patient-overlay: #14192774;
-  --patient-pink: #963353;
+  --patient-pink: #8c154c;
   --patient-pink-tint: #fcebf2;
   --patient-violet: #6342a0;
   --patient-violet-tint: #f1ebff;
@@ -37,6 +36,10 @@
   --patient-amber-tint: #fff0db;
   --patient-indigo: #454e94;
   --patient-indigo-tint: #eaedff;
+  --patient-bill: #525c18;
+  --patient-status: #006e64;
+  --patient-status-on: #fff;
+  --patient-metric: #3748ad;
 }
 .portal-shell .sidebar {
   display: none;
@@ -72,6 +75,46 @@
   font-weight: 730;
   font-size: 1.18rem;
   letter-spacing: -0.035em;
+}
+.portal-workspace {
+  --portal-inset: clamp(0.95rem, 4vw, 1.8rem);
+  --portal-top: max(4.2rem, calc(0.45rem + env(safe-area-inset-top)));
+}
+.portal-workspace .shell-content {
+  position: relative;
+  max-width: 1120px;
+  margin-inline: auto;
+}
+.portal-workspace .page {
+  padding-block-start: var(--portal-top);
+  padding-inline: max(var(--portal-inset), env(safe-area-inset-left))
+    max(var(--portal-inset), env(safe-area-inset-right));
+}
+.portal-workspace:not(.portal-facility-row) .topbar {
+  position: absolute;
+  z-index: 6;
+  inset: calc(var(--portal-top) - 0.3rem) max(var(--portal-inset), env(safe-area-inset-right)) auto
+    auto;
+  min-height: 0;
+  padding: 0;
+  background: transparent;
+}
+.portal-workspace .topbar .initials {
+  min-block-size: 3.6rem;
+  min-inline-size: 3.6rem;
+  font-size: 1.15rem;
+}
+.portal-facility-row .topbar {
+  justify-content: flex-end;
+}
+.portal-facility-row .page {
+  padding-block-start: 0.85rem;
+}
+.portal-queue {
+  --portal-top: max(2rem, env(safe-area-inset-top));
+}
+.portal-queue:not(.portal-facility-row) .topbar {
+  display: none;
 }
 .portal-shell .panel {
   border-color: var(--patient-edge);
@@ -211,18 +254,17 @@
 @media (prefers-color-scheme: dark) {
   .portal-shell {
     color-scheme: dark;
-    --ink: #f6f7fb;
-    --muted: #c0c5d4;
-    --line: #383e4a;
-    --background: #0b0d13;
-    --surface: #181c26;
+    --ink: #f6f6f8;
+    --muted: #cacacf;
+    --line: #3a3a42;
+    --background: #101014;
+    --surface: #222227;
     --teal: #b2c4ff;
     --teal-hover: #d5e0ff;
     --patient-on-accent: #172141;
     --patient-accent-subtle: #2c3659;
     --patient-control: #262b39;
-    --patient-dock: #1d212c;
-    --patient-shadow: #0009;
+    --patient-dock: #19191e;
     --patient-edge: #343b4c;
     --patient-elevation: 0 3px 15px #0003;
     --patient-feature: #29385f;
@@ -238,5 +280,14 @@
     --patient-amber-tint: #382b21;
     --patient-indigo: #ced6ff;
     --patient-indigo-tint: #282e49;
+    --patient-bill: #d2dc91;
+    --patient-status: #46d7cb;
+    --patient-status-on: #102020;
+    --patient-metric: #c3baff;
+  }
+  .portal-queue {
+    --patient-dock: var(--background);
+    --patient-selected: var(--patient-status);
+    --patient-accent-subtle: #1d3839;
   }
 }

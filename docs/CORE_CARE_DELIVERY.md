@@ -6,8 +6,9 @@ The enterprise application in this repository is the implementation target. The 
 
 | Route | Changes |
 | --- | --- |
-| `/work/portal` | The Summary, Care, Records, Updates and Sharing dock uses the existing patient route and URL query state. Summary highlights show upcoming or active care, released reports, pending follow-ups and bills. The account menu contains the patient profile, settings and installation guidance. |
-| `/work/portal?view=visits` | Patient booking, changes, same-day check-in, queue progress and active stays use the shared appointment and admission records. The wait estimate uses the clinician’s same-day call history and shows an unavailable state when the sample is insufficient or outdated. |
+| `/work/portal` | Summary shows today’s care or the next appointment, the latest published laboratory report, and the sum of outstanding balances. The five-tab bottom bar uses query state. The account menu contains the patient profile, settings and installation guidance. |
+| `/work/portal?view=visits` | Care separates upcoming and past appointments and groups booking and discovery actions. Expand an appointment for its pass and change actions. Earlier visits remain in a disclosure. |
+| `/work/portal?view=queue&appointment=…` | Same-day check-in opens the ticket detail. An explicit appointment ID resolves only within the current patient’s scoped portal data. The location card shows the clinician and specialty. The wait estimate uses the clinician’s same-day call history and shows an unavailable state when the sample is insufficient or outdated. |
 | `/work/portal?view=health` | Records opens the published timeline, reports, health history, signed prescriptions, documents and patient profile. Existing Records deep links still open the library. |
 | `/work/portal?view=profile`, `/work/patients` | The PWA and Patient Registry show the scoped personal and alternate-contact details for the synthetic patients. |
 | `/work/portal?view=records` | Released laboratory and imaging reports include patient identity, reference, timestamp and reviewer. Structured laboratory panels show specimen results and sample reference intervals. Imaging can show technique, findings and impression. Both download as labeled synthetic PDFs. |
@@ -26,7 +27,7 @@ The existing registry and invitations, waitlist, consultation signing, laborator
 
 ## Design references
 
-The patient portal uses large headings, system typography and a floating dock informed by iOS Health and Fitness. The appointment or stay has a prominent navy card. Reports, billing and follow-ups use distinct colors and direct actions. The patient palette follows the device appearance and is independent of the logo. Staff workspaces use the same design language in the dashboard header, navigation, forms, table surfaces and metrics. [Health app guide](https://support.apple.com/en-in/104997) · [Fitness summary](https://support.apple.com/en-euro/guide/iphone/iph4c34a8a95/ios) · [Apple tab bar guidance](https://developer.apple.com/design/human-interface-guidelines/tab-bars)
+The patient portal uses system typography, compact grouped cards and a matte bottom bar informed by iOS Health and Fitness. Summary identifies today’s appointment, a released report and bills on three separate surfaces. The Live queue groups the token, number of patients ahead and estimated wait. The palette follows the device appearance. [TrueCare reference and comparison](design-references/patient-pwa/benchmarked/README.md) · [Apple tab bar guidance](https://developer.apple.com/design/human-interface-guidelines/tab-bars)
 
 The layout supports safe areas, touch targets, keyboard focus and browser back navigation. Mobile dialogs open as bottom sheets. Page entrances, sheet transitions and press feedback respect the OS reduced-motion setting. TrueCare uses its own icons and layout. [Layout](https://developer.apple.com/design/human-interface-guidelines/layout) · [Typography](https://developer.apple.com/design/human-interface-guidelines/typography) · [Motion](https://developer.apple.com/design/human-interface-guidelines/motion)
 

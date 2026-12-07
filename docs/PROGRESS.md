@@ -1,5 +1,11 @@
 # Progress ledger
 
+## Benchmarked patient portal implementation, 7 December 2026
+
+- Applied the selected Summary, Care and Live queue board to the existing Angular portal. Summary now opens the latest available laboratory report directly. Care groups appointment states and keeps patient booking, passes, rescheduling, cancellation and earlier visits accessible. [Delivered screens](CORE_CARE_DELIVERY.md#routes-and-shared-records)
+- Added the patient-scoped Live queue view. Check-in opens the appointment identified by the API. The token and visit progression come from the existing appointment and queue data. [Design QA](../design-qa.md)
+- Verified Node 24.22.3, Angular and CDK 22.3.2, CLI and build 22.3.0, TypeScript 6.0.3 and RxJS 7.8.2. The exact versions remain pinned. [Angular compatibility](https://angular.dev/reference/versions) · [Verification](TEST_REPORT.md#benchmarked-patient-portal-implementation-7-december-2026)
+
 ## Apple Health and Fitness visual benchmark, 7 December 2026
 
 - Inspected both Apple iOS 27 Summary illustrations beside the previous TrueCare mockups. Created and inspected a six-image side-by-side comparison of the Apple references and the earlier and revised TrueCare screens.

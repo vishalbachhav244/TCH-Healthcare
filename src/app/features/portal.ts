@@ -33,12 +33,13 @@ import type { PatientNotificationTarget } from '../domain/patient-notifications'
 import { DischargeDocument } from './discharge-document';
 import type { DischargeDocument as ReleasedSummary } from '../domain/discharge';
 import type { ReleasedImagingReport } from '../domain/radiology';
-import type {
-  PortalAppointment,
-  PortalInvoice,
-  PortalLabReport,
-  PortalPaymentAttempt,
-  PortalPaymentReceipt,
+import {
+  findPortalQueueVisit,
+  type PortalAppointment,
+  type PortalInvoice,
+  type PortalLabReport,
+  type PortalPaymentAttempt,
+  type PortalPaymentReceipt,
 } from '../domain/portal';
 import { PatientTimeline } from './patient-timeline';
 import { LivePassCamera } from './live-pass-camera';
@@ -47,11 +48,11 @@ import { LaboratoryPanel } from './lab-panel';
 import { PatientProfileCard } from './patient-profile-card';
 
 const tabs = [
-  { id: 'summary', label: 'Summary', icon: 'layers' },
-  { id: 'visits', label: 'Care', icon: 'calendar' },
-  { id: 'health', label: 'Records', icon: 'clipboard' },
+  { id: 'summary', label: 'Summary', icon: 'home' },
+  { id: 'visits', label: 'Care', icon: 'stethoscope' },
+  { id: 'health', label: 'Records', icon: 'folder' },
   { id: 'notifications', label: 'Updates', icon: 'bell' },
-  { id: 'sharing', label: 'Sharing', icon: 'shield' },
+  { id: 'sharing', label: 'Sharing', icon: 'share' },
 ] as const;
 const views = [
   ...tabs.map(({ id }) => id),
@@ -64,6 +65,7 @@ const views = [
   'history',
   'timeline',
   'profile',
+  'queue',
 ] as const;
 type View = (typeof views)[number];
 const viewLabels: Record<View, string> = {
@@ -81,7 +83,21 @@ const viewLabels: Record<View, string> = {
   history: 'Health history',
   timeline: 'Timeline',
   profile: 'Patient profile',
+  queue: 'Live queue',
 };
+
+const upcomingStatuses: readonly Appointment['status'][] = [
+  'Booked',
+  'Checked in',
+  'In consultation',
+];
+const queueLabels = {
+  Waiting: 'Checked in',
+  Called: 'Called',
+  'In consultation': 'In consultation',
+  Completed: 'Completed',
+  Skipped: 'Skipped',
+} as const;
 
 const recordLinks = [
   {
@@ -165,6 +181,7 @@ export class Portal {
   protected readonly tabs = tabs;
   protected readonly recordLinks = recordLinks;
   protected readonly viewLabels = viewLabels;
+  protected readonly queueLabels = queueLabels;
   protected readonly active = toSignal(
     this.route.queryParamMap.pipe(
       map((params): View => {
@@ -179,10 +196,14 @@ export class Portal {
     const view = this.active();
     if (['records', 'documents', 'medications', 'history', 'timeline', 'profile'].includes(view))
       return 'health';
-    if (view === 'billing') return 'visits';
+    if (view === 'billing' || view === 'queue') return 'visits';
     if (view === 'family' || view === 'preferences') return 'sharing';
     return view;
   });
+  private readonly queueAppointmentId = toSignal(
+    this.route.queryParamMap.pipe(map((params) => params.get('appointment'))),
+    { initialValue: null },
+  );
   protected readonly offline = toSignal(
     merge(fromEvent(window, 'offline'), fromEvent(window, 'online')).pipe(
       map(() => !navigator.onLine),
@@ -276,27 +297,31 @@ export class Portal {
     ({ token, facility, day, practitionerId }) =>
       this.api.portalAvailableTimes(token, facility, day, practitionerId),
   );
-  protected readonly next = computed(() => {
+  protected readonly appointments = computed(() => {
     const data = this.data();
-    return data.state === 'ready'
-      ? [...data.data.appointments]
-          .reverse()
-          .find(
-            (row) =>
-              row.appointment.day >= this.today &&
-              ['Booked', 'Checked in', 'In consultation'].includes(row.appointment.status),
-          )
-      : undefined;
+    return data.state === 'ready' ? data.data.appointments : [];
   });
-  protected readonly currentVisit = computed(() => {
-    const state = this.data();
-    return state.state === 'ready'
-      ? state.data.appointments.find(
-          ({ appointment }) =>
-            ['Checked in', 'In consultation'].includes(appointment.status) &&
-            appointment.day === this.today,
-        )
-      : undefined;
+  protected readonly upcomingVisits = computed(() => {
+    return this.appointments()
+      .filter(({ appointment }) => this.isUpcoming(appointment))
+      .sort(
+        (a, b) =>
+          a.appointment.day.localeCompare(b.appointment.day) ||
+          a.appointment.time.localeCompare(b.appointment.time),
+      );
+  });
+  protected readonly pastVisits = computed(() =>
+    this.appointments().filter(({ appointment }) => !this.isUpcoming(appointment)),
+  );
+  protected readonly currentVisit = computed(() =>
+    findPortalQueueVisit(this.upcomingVisits(), this.scope().facility, this.today),
+  );
+  protected readonly next = computed(() => this.currentVisit() ?? this.upcomingVisits()[0]);
+  protected readonly queueVisit = computed(() => {
+    const appointmentId = this.queueAppointmentId();
+    return appointmentId
+      ? findPortalQueueVisit(this.appointments(), this.scope().facility, this.today, appointmentId)
+      : this.currentVisit();
   });
   protected readonly checkInVisits = computed(() => {
     const state = this.data();
@@ -322,6 +347,10 @@ export class Portal {
           state.data.imagingReports.length +
           state.data.dischargeSummaries.length
       : 0;
+  });
+  protected readonly latestLab = computed(() => {
+    const state = this.data();
+    return state.state === 'ready' ? state.data.records[0] : undefined;
   });
   protected readonly followUp = computed(() => {
     const state = this.data();
@@ -365,14 +394,19 @@ export class Portal {
     void this.go(target);
   }
 
-  protected async go(view: View) {
-    if (view === this.active()) return;
+  protected async go(view: View, appointment?: string) {
+    if (view === this.active() && (view !== 'queue' || appointment === this.queueAppointmentId()))
+      return;
     this.message.set('');
     await this.router.navigate([], {
       relativeTo: this.route,
-      queryParams: view === 'summary' ? {} : { view },
+      queryParams: view === 'summary' ? {} : appointment ? { view, appointment } : { view },
     });
     this.heading()?.nativeElement.focus({ preventScroll: true });
+  }
+
+  private isUpcoming(appointment: Appointment) {
+    return appointment.day >= this.today && upcomingStatuses.includes(appointment.status);
   }
 
   protected navigateTab(event: MouseEvent, view: View) {
@@ -515,9 +549,15 @@ export class Portal {
     }
   }
 
-  protected openCheckIn(dialog: HTMLDialogElement) {
+  protected openCheckIn(dialog: HTMLDialogElement, appointmentId?: string) {
     this.checkInError.set('');
-    this.checkInForm.reset({ appointmentId: this.checkInVisits()[0]?.appointment.id ?? '' });
+    const eligible = this.checkInVisits();
+    this.checkInForm.reset({
+      appointmentId:
+        eligible.find(({ appointment }) => appointment.id === appointmentId)?.appointment.id ??
+        eligible[0]?.appointment.id ??
+        '',
+    });
     this.checkingIn.set(true);
     dialog.showModal();
   }
@@ -544,9 +584,10 @@ export class Portal {
     this.checkInBusy.set(true);
     this.checkInError.set('');
     try {
-      await this.api.checkInFromPortal(token, facility, pass, appointmentId);
+      const { id } = await this.api.checkInFromPortal(token, facility, pass, appointmentId);
       dialog.close();
-      await this.go('visits');
+      this.reload.update((value) => value + 1);
+      await this.go('queue', id);
       this.message.set('You’re checked in. Follow your queue token below.');
     } catch (error) {
       this.checkInError.set(errorMessage(error));

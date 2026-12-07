@@ -8,7 +8,7 @@
   <h1 #portalHeading tabindex="-1">{{ viewLabels[active()] }}</h1>
   <p class="patient-context">
     @if (active() === 'summary') {
-      <time [attr.datetime]="today">{{ today + 'T12:00Z' | date: 'EEEE, d MMMM' : 'UTC' }}</time>
+      <time [attr.datetime]="today">{{ today + 'T12:00Z' | date: 'EEE, d MMMM' : 'UTC' }}</time>
     } @else {
       {{ store.facility()?.name }}
     }
@@ -26,7 +26,9 @@
   </div>
 }
 @if (message()) {
-  <p class="inline-notice success" role="status">{{ message() }}</p>
+  <p [class]="active() === 'queue' ? 'sr-only' : 'inline-notice success'" role="status">
+    {{ message() }}
+  </p>
 }
 <div #portalView class="portal-view">
   @if (response.state === 'loading') {
@@ -41,72 +43,153 @@
   } @else {
     @switch (active()) {
       @case ('summary') {
+        @let visit = next();
+        @let stay = response.data.activeStay;
+        @let lab = latestLab();
         <div class="summary-grid">
-          <div class="summary-main">
-            <ng-container [ngTemplateOutlet]="nextCare" />
-            <section class="quick-actions" aria-label="Care actions">
-              <button type="button" (click)="open(visitDialog)">
-                <span><ng-icon name="calendar" /></span>Book a visit
-              </button>
-              @if (store.facility()?.publicKiosk) {
-                <button type="button" (click)="openCheckIn(checkInDialog)">
-                  <span><ng-icon name="scan" /></span>Check in
+          <section class="care-section" aria-labelledby="summary-today">
+            <h2 id="summary-today">
+              {{ !stay && visit && visit.appointment.day > today ? 'Upcoming' : 'Today' }}
+            </h2>
+            @if (stay) {
+              <ng-container
+                [ngTemplateOutlet]="hospitalStay"
+                [ngTemplateOutletContext]="{ $implicit: stay }"
+              />
+            } @else if (visit) {
+              <div class="care-card">
+                <button
+                  class="care-row"
+                  type="button"
+                  (click)="visit.ticket ? go('queue', visit.appointment.id) : go('visits')"
+                >
+                  <ng-icon class="care-symbol" name="calendar" aria-hidden="true" />
+                  <span class="care-copy">
+                    <span class="care-category">{{
+                      visit.ticket ? 'Current visit' : 'Next appointment'
+                    }}</span>
+                    <strong>{{ visit.practitioner.specialty }}</strong>
+                    <small>
+                      {{ visit.practitioner.name }} ·
+                      @if (visit.appointment.day !== today) {
+                        {{ visit.appointment.day + 'T12:00Z' | date: 'd MMM' : 'UTC' }} ·
+                      }
+                      {{
+                        visit.appointment.day + 'T' + visit.appointment.time + 'Z'
+                          | date: 'h:mm a' : 'UTC'
+                      }}
+                    </small>
+                  </span>
+                  <ng-icon class="care-chevron" name="next" aria-hidden="true" />
                 </button>
-              }
-              <button type="button" (click)="go('records')">
-                <span class="pink"><ng-icon name="flask" /></span>Reports
-              </button>
-              <button type="button" (click)="go('billing')">
-                <span class="amber"><ng-icon name="wallet" /></span>Bills
-              </button>
-            </section>
-          </div>
-          <section class="highlight-section" aria-labelledby="highlights-heading">
-            <h2 id="highlights-heading">Highlights</h2>
-            <div class="highlight-grid">
-              <button type="button" class="highlight-card pink" (click)="go('records')">
-                <span class="highlight-label"
-                  ><ng-icon name="flask" /> Released reports
-                  <ng-icon class="highlight-arrow" name="next"
-                /></span>
-                @if (reportCount()) {
-                  <strong>{{ reportCount() }} available</strong>
-                  <small>Laboratory, imaging and discharge reports</small>
+                @if (visit.ticket; as ticket) {
+                  <button
+                    class="care-action queue-shortcut"
+                    type="button"
+                    (click)="go('queue', visit.appointment.id)"
+                  >
+                    Live queue <span>Token {{ ticket.number }} · {{ ticket.status }}</span>
+                  </button>
                 } @else {
-                  <strong>No reports yet</strong>
-                  <small>Reports appear here after release</small>
+                  <div class="care-action-group">
+                    @if (visit.appointment.status === 'Booked') {
+                      <button
+                        class="care-action"
+                        type="button"
+                        (click)="open(visitDialog, visit.appointment.id)"
+                      >
+                        Appointment pass
+                      </button>
+                    }
+                    @if (store.facility()?.publicKiosk) {
+                      <button
+                        class="care-action"
+                        type="button"
+                        (click)="openCheckIn(checkInDialog, visit.appointment.id)"
+                      >
+                        Check in
+                      </button>
+                    }
+                  </div>
                 }
-              </button>
-              @if (outstanding() > 0) {
-                <button type="button" class="highlight-card amber" (click)="go('billing')">
-                  <span class="highlight-label"
-                    ><ng-icon name="wallet" /> Outstanding balance
-                    <ng-icon class="highlight-arrow" name="next"
-                  /></span>
-                  <strong>{{ outstanding() | rupees }}</strong>
-                  <small>View bills and payment history</small>
-                </button>
-              }
-              @if (followUp(); as request) {
-                <button type="button" class="highlight-card indigo" (click)="go('visits')">
-                  <span class="highlight-label"
-                    ><ng-icon name="calendar" /> Follow-up requested
-                    <ng-icon class="highlight-arrow" name="next"
-                  /></span>
+              </div>
+            } @else {
+              <div class="care-card">
+                <div class="care-row">
+                  <ng-icon class="care-symbol" name="calendar" aria-hidden="true" />
+                  <span class="care-copy">
+                    <strong>No upcoming visits</strong>
+                    <small>Book a visit when you need care.</small>
+                  </span>
+                </div>
+                @if (store.facility()?.publicKiosk) {
+                  <div class="care-action-group">
+                    <button class="care-action" type="button" (click)="openCheckIn(checkInDialog)">
+                      Check in
+                    </button>
+                  </div>
+                }
+              </div>
+            }
+          </section>
+          <section class="care-section summary-recent" aria-labelledby="summary-recent">
+            <h2 id="summary-recent">Recent</h2>
+            <button
+              class="care-card care-row report-accent"
+              type="button"
+              (click)="lab ? showReport(lab, recordDialog) : go('records')"
+            >
+              <ng-icon class="care-symbol" name="lab" aria-hidden="true" />
+              <span class="care-copy">
+                @if (lab) {
+                  <span class="care-category">Lab report</span>
+                  <strong>{{ lab.test }}</strong>
+                  <small>{{ lab.changedAt | date: 'd MMM' : '+0530' }}</small>
+                } @else {
+                  <span class="care-category">Reports</span>
+                  <strong>{{
+                    reportCount() ? reportCount() + ' available' : 'No reports yet'
+                  }}</strong>
+                }
+              </span>
+              <ng-icon class="care-chevron" name="next" aria-hidden="true" />
+            </button>
+            <button
+              class="care-card care-row bill-accent"
+              type="button"
+              aria-label="Bills"
+              aria-describedby="summary-balance"
+              (click)="go('billing')"
+            >
+              <ng-icon class="care-symbol" name="receipt" aria-hidden="true" />
+              <span class="care-copy">
+                <span class="care-category">Bills</span>
+                <strong id="summary-balance">
+                  {{ outstanding() > 0 ? (outstanding() | rupees) + ' due' : 'No balance due' }}
+                </strong>
+              </span>
+              <ng-icon class="care-chevron" name="next" aria-hidden="true" />
+            </button>
+            @if (followUp(); as request) {
+              <button class="care-card care-row" type="button" (click)="go('visits')">
+                <ng-icon class="care-symbol" name="calendar" aria-hidden="true" />
+                <span class="care-copy">
+                  <span class="care-category">Follow-up requested</span>
                   <strong>{{ request.purpose }}</strong>
                   <small>{{ request.clinician.name }}</small>
-                </button>
-              }
-            </div>
+                </span>
+                <ng-icon class="care-chevron" name="next" aria-hidden="true" />
+              </button>
+            }
           </section>
-          <section
-            class="records-section summary-records"
-            aria-labelledby="summary-records-heading"
-          >
-            <h2 id="summary-records-heading">Your records</h2>
-            <ng-container [ngTemplateOutlet]="recordList" />
-          </section>
+          <button class="text-button summary-book" type="button" (click)="open(visitDialog)">
+            Book a visit
+          </button>
         </div>
+        <section class="records-section summary-records" aria-labelledby="summary-records-heading">
+          <h2 id="summary-records-heading">Your records</h2>
+          <ng-container [ngTemplateOutlet]="recordList" />
+        </section>
       }
       @case ('health') {
         <section class="records-section" aria-labelledby="medical-records-heading">
@@ -116,23 +199,64 @@
       }
 
       @case ('visits') {
-        <ng-container [ngTemplateOutlet]="nextCare" />
-        <div class="care-actions">
-          <button class="button primary" type="button" (click)="open(visitDialog)">
-            <ng-icon name="calendar" /> Book a visit
+        @let past = pastVisits();
+        <div class="care-card care-action-group care-visit-actions">
+          <button class="care-action" type="button" (click)="open(visitDialog)">
+            <ng-icon name="calendar" aria-hidden="true" /> Book a visit
           </button>
+          <a class="care-action" routerLink="/find-care"
+            ><ng-icon name="search" aria-hidden="true" /> Find care</a
+          >
+        </div>
+        @if (response.data.activeStay; as stay) {
+          <ng-container
+            [ngTemplateOutlet]="hospitalStay"
+            [ngTemplateOutletContext]="{ $implicit: stay }"
+          />
+        }
+        <div class="care-appointments">
+          <section class="care-section" aria-labelledby="upcoming-heading">
+            <h2 id="upcoming-heading">Upcoming</h2>
+            @for (visit of upcomingVisits(); track visit.appointment.id) {
+              <ng-container
+                [ngTemplateOutlet]="appointmentCard"
+                [ngTemplateOutletContext]="{ $implicit: visit, upcoming: true }"
+              />
+            } @empty {
+              <p class="care-card care-empty">No upcoming appointments.</p>
+            }
+          </section>
+          <section class="care-section" aria-labelledby="past-heading">
+            <h2 id="past-heading">Past</h2>
+            @if (past[0]; as visit) {
+              <ng-container
+                [ngTemplateOutlet]="appointmentCard"
+                [ngTemplateOutletContext]="{ $implicit: visit, upcoming: false }"
+              />
+            } @else {
+              <p class="care-card care-empty">There are no visits in your appointment history.</p>
+            }
+          </section>
+        </div>
+        <div class="care-footer">
           @if (store.facility()?.publicKiosk) {
-            <button class="button secondary" type="button" (click)="openCheckIn(checkInDialog)">
-              <ng-icon name="scan" /> Check in
+            <button class="text-button" type="button" (click)="openCheckIn(checkInDialog)">
+              Check in
             </button>
           }
-          <a class="button secondary" routerLink="/find-care"
-            ><ng-icon name="search" /> Find care</a
-          >
-          <button class="button secondary" type="button" (click)="go('billing')">
-            <ng-icon name="wallet" /> Bills
-          </button>
+          <button class="text-button" type="button" (click)="go('billing')">Bills</button>
         </div>
+        @if (past.length > 1) {
+          <details class="care-history">
+            <summary class="text-button">Earlier appointments</summary>
+            @for (visit of past.slice(1); track visit.appointment.id) {
+              <ng-container
+                [ngTemplateOutlet]="appointmentCard"
+                [ngTemplateOutletContext]="{ $implicit: visit, upcoming: false }"
+              />
+            }
+          </details>
+        }
         @if (response.data.followUps.length) {
           <section class="panel portal-list" aria-labelledby="portal-follow-ups">
             <h2 id="portal-follow-ups">Follow-up requests</h2>
@@ -166,53 +290,75 @@
             }
           </section>
         }
-        <section class="panel portal-list">
-          <h2>Appointments</h2>
-          @for (visit of response.data.appointments; track visit.appointment.id) {
-            <article>
-              <span class="square-icon teal"><ng-icon name="calendar" /></span>
-              <div>
-                <strong>{{ visit.practitioner.specialty }}</strong>
-                <p>
-                  {{ visit.appointment.day + 'T12:00:00Z' | date: 'd MMM y' : 'UTC' }} ·
-                  {{ visit.appointment.time }} IST · {{ visit.practitioner.name }}
-                </p>
+      }
+      @case ('queue') {
+        @let visit = queueVisit();
+        @if (visit && visit.ticket; as ticket) {
+          @let consultation = ticket.status === 'In consultation' || ticket.status === 'Completed';
+          <div class="queue-content">
+            <section class="care-card queue-token" aria-label="Queue token" aria-live="polite">
+              <strong class="queue-status">{{ queueLabels[ticket.status] }}</strong>
+              <strong class="queue-number" aria-describedby="queue-token-label">{{
+                ticket.number
+              }}</strong>
+              <span id="queue-token-label">Your token</span>
+            </section>
+            <dl class="queue-metrics">
+              <div class="care-card">
+                <dt>People ahead</dt>
+                <dd [class.no-metric]="visit.queuePosition === undefined">
+                  {{ visit.queuePosition === undefined ? 'Unavailable' : visit.queuePosition - 1 }}
+                </dd>
               </div>
-              <span [class]="visit.appointment.status | statusTone">{{
-                visit.appointment.status
-              }}</span>
-              @if (visit.appointment.status === 'Booked' && visit.appointment.day >= today) {
-                <div class="appointment-actions">
-                  @if ((currentVisit() ?? next())?.appointment?.id !== visit.appointment.id) {
-                    <button
-                      class="text-button"
-                      type="button"
-                      (click)="open(visitDialog, visit.appointment.id)"
-                    >
-                      Appointment pass
-                    </button>
+              <div class="care-card">
+                <dt>Estimated wait</dt>
+                <dd [class.no-metric]="visit.estimatedWaitMinutes === undefined">
+                  @if (visit.estimatedWaitMinutes !== undefined) {
+                    <span>About</span> {{ visit.estimatedWaitMinutes }} min
+                  } @else {
+                    Unavailable
                   }
-                  <button
-                    class="text-button"
-                    type="button"
-                    (click)="reschedule(visitDialog, visit)"
-                  >
-                    Reschedule
-                  </button>
-                  <button
-                    class="text-button"
-                    type="button"
-                    (click)="confirmCancellation(cancelDialog, visit.appointment)"
-                  >
-                    Cancel appointment
-                  </button>
-                </div>
-              }
-            </article>
-          } @empty {
-            <p class="subtle">There are no visits in your appointment history.</p>
-          }
-        </section>
+                </dd>
+              </div>
+            </dl>
+            <div class="care-card care-row queue-location">
+              <ng-icon class="care-symbol" name="location" aria-hidden="true" />
+              <span class="care-copy">
+                <strong>{{ visit.practitioner.specialty }}</strong>
+                <small>{{ visit.practitioner.name }}</small>
+              </span>
+            </div>
+            <section class="care-section" aria-labelledby="progress-heading">
+              <h2 id="progress-heading">Visit progress</h2>
+              <ol class="queue-progress" role="list">
+                <li>
+                  <ng-icon class="complete" name="check" aria-hidden="true" />{{
+                    visit.appointment.channel === 'Walk-in'
+                      ? 'Visit registered'
+                      : 'Appointment booked'
+                  }}
+                </li>
+                <li [attr.aria-current]="!consultation ? 'step' : null">
+                  <ng-icon class="complete" name="check" aria-hidden="true" />Checked in
+                </li>
+                <li [attr.aria-current]="consultation ? 'step' : null">
+                  <span class="queue-step" [class.complete]="consultation" aria-hidden="true">
+                    @if (consultation) {
+                      <ng-icon name="check" />
+                    }
+                  </span>
+                  {{ ticket.status === 'Completed' ? 'Consultation completed' : 'In consultation' }}
+                </li>
+              </ol>
+            </section>
+          </div>
+        } @else {
+          <section class="care-card care-empty" aria-labelledby="queue-empty-heading">
+            <h2 id="queue-empty-heading">No active queue ticket</h2>
+            <p>Check your appointments in Care for the current visit status.</p>
+            <button class="text-button" type="button" (click)="go('visits')">Back to Care</button>
+          </section>
+        }
       }
       @case ('profile') {
         <tc-patient-profile
@@ -455,9 +601,7 @@
         class="patient-row"
         [class]="item.tone"
         type="button"
-        [attr.aria-label]="
-          item.id === 'records' && active() === 'summary' ? 'Medical reports' : item.label
-        "
+        [attr.aria-label]="item.label"
         (click)="go(item.id)"
       >
         <span class="row-symbol"><ng-icon [name]="item.icon" /></span>
@@ -471,82 +615,90 @@
   </div>
 </ng-template>
 
-<ng-template #nextCare>
-  @let patientData = data();
-  @let visit = currentVisit() ?? next();
-  @let stay = patientData.state === 'ready' ? patientData.data.activeStay : undefined;
-  <section
-    class="care-highlight"
-    [class.scheduled-care]="visit && !stay"
-    aria-labelledby="care-highlight-heading"
-  >
-    <div class="care-highlight-copy">
-      <p class="care-highlight-label">
-        <ng-icon [name]="stay ? 'bed' : 'calendar'" aria-hidden="true" />
-        {{
-          stay
-            ? 'Inpatient care'
-            : visit?.ticket
-              ? 'Current visit'
-              : visit
-                ? 'Next appointment'
-                : 'Appointments'
-        }}
-      </p>
-      @if (stay) {
-        <h2 id="care-highlight-heading">Current hospital stay</h2>
-        <p>
-          {{ stay.ward || store.facility()?.name }}
-          @if (stay.bed) {
-            · Bed {{ stay.bed }}
-          }
-        </p>
-        <p>Admitted {{ stay.admittedAt | date: 'd MMM y' : '+0530' }}</p>
-      } @else if (visit) {
-        <h2 id="care-highlight-heading">{{ visit.practitioner.specialty }}</h2>
-        <p>{{ visit.practitioner.name }} · {{ store.facility()?.name }}</p>
-        <p>
-          {{ visit.appointment.day + 'T12:00Z' | date: 'EEE, d MMM' : 'UTC' }} ·
-          {{ visit.appointment.time }} IST
-        </p>
-        @if (visit.ticket; as ticket) {
-          <div class="queue-info" role="status">
-            <strong>Token {{ ticket.number }} · {{ ticket.status }}</strong>
-            @if (visit.queuePosition; as position) {
-              <small>{{
-                position === 1
-                  ? 'First in the waiting queue'
-                  : position - 1 + ' ahead in your clinician’s waiting queue'
-              }}</small>
-              @if (visit.estimatedWaitMinutes; as minutes) {
-                <small>Estimated wait about {{ minutes }} min</small>
-              } @else {
-                <small>Wait estimate unavailable</small>
-              }
-            }
-          </div>
-        } @else if (visit.appointment.status === 'Booked') {
-          <button
-            class="highlight-button"
-            type="button"
-            (click)="open(visitDialog, visit.appointment.id)"
-          >
-            <ng-icon name="scan" /> Appointment pass
-          </button>
+<ng-template #hospitalStay let-stay>
+  <div class="care-card care-row hospital-stay">
+    <ng-icon class="care-symbol" name="bed" aria-hidden="true" />
+    <span class="care-copy">
+      <span class="care-category">Inpatient care</span>
+      <strong>Current hospital stay</strong>
+      <small>
+        {{ stay.ward || store.facility()?.name }}
+        @if (stay.bed) {
+          · Bed {{ stay.bed }}
         }
-      } @else {
-        <h2 id="care-highlight-heading">No upcoming visits</h2>
-        <p>Book an appointment at {{ store.facility()?.name }} when you need care.</p>
-      }
-    </div>
-    @if (visit && !stay) {
-      <div class="care-date" aria-hidden="true">
-        <span>{{ visit.appointment.day + 'T12:00Z' | date: 'MMM' : 'UTC' }}</span>
-        <strong>{{ visit.appointment.day + 'T12:00Z' | date: 'd' : 'UTC' }}</strong>
-        <span>{{ visit.appointment.day + 'T12:00Z' | date: 'EEE' : 'UTC' }}</span>
+      </small>
+      <small>Admitted {{ stay.admittedAt | date: 'd MMM y' : '+0530' }}</small>
+    </span>
+  </div>
+</ng-template>
+
+<ng-template #appointmentCard let-visit let-upcoming="upcoming">
+  @if (upcoming && visit.ticket) {
+    <button
+      class="care-card care-row appointment-card"
+      type="button"
+      (click)="go('queue', visit.appointment.id)"
+    >
+      <ng-container
+        [ngTemplateOutlet]="appointmentCopy"
+        [ngTemplateOutletContext]="{ $implicit: visit, upcoming }"
+      />
+    </button>
+  } @else {
+    <details class="care-card appointment-card">
+      <summary class="care-row">
+        <ng-container
+          [ngTemplateOutlet]="appointmentCopy"
+          [ngTemplateOutletContext]="{ $implicit: visit, upcoming }"
+        />
+      </summary>
+      <div class="appointment-details">
+        <p>{{ visit.practitioner.name }} · {{ store.facility()?.name }}</p>
+        @if (upcoming && visit.appointment.status === 'Booked') {
+          <div class="appointment-actions">
+            <button
+              class="care-action"
+              type="button"
+              (click)="open(visitDialog, visit.appointment.id)"
+            >
+              Appointment pass
+            </button>
+            <button class="care-action" type="button" (click)="reschedule(visitDialog, visit)">
+              Reschedule
+            </button>
+            <button
+              class="care-action"
+              type="button"
+              (click)="confirmCancellation(cancelDialog, visit.appointment)"
+            >
+              Cancel appointment
+            </button>
+          </div>
+        }
       </div>
+    </details>
+  }
+</ng-template>
+
+<ng-template #appointmentCopy let-visit let-upcoming="upcoming">
+  <ng-icon class="care-symbol" name="calendar" aria-hidden="true" />
+  <span class="care-copy">
+    <strong>{{ visit.practitioner.specialty }}</strong>
+    <small>
+      {{ visit.appointment.day + 'T12:00Z' | date: 'd MMM' : 'UTC' }} ·
+      {{ visit.appointment.day + 'T' + visit.appointment.time + 'Z' | date: 'h:mm a' : 'UTC' }}
+    </small>
+    @if (
+      visit.ticket && visit.appointment.day === today && visit.appointment.status !== 'Completed'
+    ) {
+      <small class="care-status">Token {{ visit.ticket.number }} · {{ visit.ticket.status }}</small>
+    } @else {
+      <small [class.care-status]="upcoming && visit.appointment.status === 'Booked'">{{
+        visit.appointment.status
+      }}</small>
     }
-  </section>
+  </span>
+  <ng-icon class="care-chevron" name="next" aria-hidden="true" />
 </ng-template>
 
 <dialog

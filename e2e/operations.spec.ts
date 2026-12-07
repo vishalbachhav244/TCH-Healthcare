@@ -131,6 +131,18 @@ test('registers an invited patient and resumes the selected appointment at their
   const time = booking.getByLabel('Time (IST)', { exact: true });
   await time.selectOption({ index: 1 });
   const selectedTime = await time.inputValue();
+  const displayTime = new Intl.DateTimeFormat('en-US', {
+    hour: 'numeric',
+    minute: '2-digit',
+    timeZone: 'UTC',
+  }).format(new Date('2000-01-01T' + selectedTime + 'Z'));
+  const expectBookedVisit = async (portal: Page) => {
+    const appointment = portal.getByRole('region', { name: 'Upcoming' }).locator('details');
+    const visit = appointment.filter({ hasText: displayTime });
+    await expect(visit).toContainText('Booked');
+    await visit.locator('summary').click();
+    await expect(visit.getByText(/Dr\. Nandita Rao/)).toBeVisible();
+  };
   await booking.getByRole('link', { name: 'Create patient account' }).click();
   await expect(page).toHaveURL(/\/register\?/);
   const facility = page.getByLabel('Facility', { exact: true });
@@ -170,9 +182,7 @@ test('registers an invited patient and resumes the selected appointment at their
   await expect(page).toHaveURL('/work/portal');
   await page.reload();
   await page.getByRole('link', { name: 'Care', exact: true }).click();
-  await expect(
-    page.getByRole('article').filter({ hasText: selectedTime + ' IST · Dr. Nandita Rao' }),
-  ).toContainText('Booked');
+  await expectBookedVisit(page);
   await page.goto('/work/patients');
   await expect(page).toHaveURL('/denied');
 
@@ -192,9 +202,7 @@ test('registers an invited patient and resumes the selected appointment at their
   await guest.getByRole('button', { name: 'Sign in', exact: true }).click();
   await expect(guest).toHaveURL('/work/portal');
   await guest.getByRole('link', { name: 'Care', exact: true }).click();
-  await expect(
-    guest.getByRole('article').filter({ hasText: selectedTime + ' IST · Dr. Nandita Rao' }),
-  ).toContainText('Booked');
+  await expectBookedVisit(guest);
 });
 
 test('scans a live camera pass and releases the camera on detection or dialog close', async ({

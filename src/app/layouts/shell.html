@@ -1,5 +1,11 @@
 <a href="#main-content" class="skip-link">Skip to content</a>
-<div class="app-shell" [class.portal-shell]="patientLayout()">
+<div
+  class="app-shell"
+  [class.portal-shell]="patientLayout()"
+  [class.portal-workspace]="portalWorkspace()"
+  [class.portal-queue]="portalQueue()"
+  [class.portal-facility-row]="portalWorkspace() && store.facilities().length > 1"
+>
   <aside
     class="sidebar"
     [class.sidebar-open]="menu()"
@@ -63,11 +69,11 @@
   }
   <div class="shell-content">
     <header class="topbar">
-      @if (patientLayout()) {
+      @if (patientLayout() && !portalWorkspace()) {
         <a class="patient-wordmark" routerLink="/work/portal" aria-label="TrueCare home"
           >TrueCare</a
         >
-      } @else {
+      } @else if (!patientLayout()) {
         <div class="breadcrumbs">
           <button
             #menuToggle

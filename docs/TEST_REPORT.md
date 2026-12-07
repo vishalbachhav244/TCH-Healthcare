@@ -1,5 +1,16 @@
 # Test report
 
+## Benchmarked patient portal implementation, 7 December 2026
+
+| Check | Result |
+| --- | --- |
+| Unit and contract tests | 77 passed with two Vitest workers. After changing the check-in route to use the confirmed appointment, all eight focused queue and care contract tests passed. |
+| Chromium patient regression | Thirteen focused journeys passed across two runs, covering bookings, queue access, invalid codes, QR check-in, capability withdrawal, records, payments, account recovery, family consent and notification preferences. A separate Chromium smoke check entered a scheduled pass manually and verified the token after reload. The responsive checks include 390, 768, 1024 and 1440 px. All 15 patient views passed the selected axe rules in both appearances. |
+| Static verification | ESLint and Prettier passed. The evaluation build passed with the existing QR CommonJS warnings and a 7.77 kB portal stylesheet warning. |
+| Design comparison | Compared screenshots captured at 390 × 844 with the selected three-panel board. [Visual QA](../design-qa.md) |
+
+The broad Chromium run was interrupted after the parallel run encountered timeouts, a reload during the audit, and one appointment selector that needed updating for the new layout. The focused reruns confirmed the revised appointment journey and recovered the account, family and notification cases. Physical iPhone Safari and VoiceOver remain unverified.
+
 ## Synthetic profiles and report exports, 7 December 2026
 
 | Check | Result |

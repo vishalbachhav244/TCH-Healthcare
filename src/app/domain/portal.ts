@@ -48,6 +48,28 @@ export interface PortalAppointment {
   estimatedWaitMinutes?: number;
 }
 
+export function findPortalQueueVisit(
+  visits: readonly PortalAppointment[],
+  facilityId: string,
+  day: string,
+  appointmentId?: string | null,
+): PortalAppointment | undefined {
+  return visits.find(({ appointment, ticket }) => {
+    if (
+      !ticket ||
+      appointment.facilityId !== facilityId ||
+      appointment.day !== day ||
+      ticket.facilityId !== facilityId ||
+      ticket.appointmentId !== appointment.id
+    )
+      return false;
+    const active = appointment.status === 'Checked in' || appointment.status === 'In consultation';
+    return appointmentId
+      ? appointment.id === appointmentId && (active || appointment.status === 'Completed')
+      : active;
+  });
+}
+
 export interface PortalStay {
   admittedAt: number;
   ward?: string;

@@ -91,8 +91,17 @@ it('enforces appointment ownership, date, duplicate check-in and versioned chang
   await expect(checkIn('truecare-facility:sunrise', patient, today.id)).rejects.toMatchObject({
     status: 422,
   });
-  const repeated = await Promise.allSettled([checkIn(today.pass), checkIn(today.pass)]);
+  const repeated = await Promise.allSettled([
+    checkIn(today.pass, patient, future.id),
+    checkIn(today.pass, patient, future.id),
+  ]);
   expect(repeated.filter((row) => row.status === 'fulfilled')).toHaveLength(1);
+  expect(repeated).toContainEqual(
+    expect.objectContaining({
+      status: 'fulfilled',
+      value: expect.objectContaining({ id: today.id }),
+    }),
+  );
   expect(repeated).toContainEqual(
     expect.objectContaining({
       status: 'rejected',
@@ -100,6 +109,10 @@ it('enforces appointment ownership, date, duplicate check-in and versioned chang
     }),
   );
   expect(await db.tickets.where('appointmentId').equals(today.id).count()).toBe(1);
+  const familyPortal = (await send('GET', 'portal', undefined, family)) as PatientPortal;
+  expect(familyPortal.appointments.some(({ appointment }) => appointment.id === today.id)).toBe(
+    false,
+  );
   const viewToday = async () =>
     ((await send('GET', 'portal', undefined, patient)) as PatientPortal).appointments.find(
       (visit) => visit.appointment.id === today.id,
