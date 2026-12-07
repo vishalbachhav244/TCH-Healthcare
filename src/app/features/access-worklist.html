@@ -29,6 +29,77 @@
     }
   </div>
 </section>
+<section class="worklist-overview" aria-labelledby="worklist-overview-title">
+  @let summary = dailySummary();
+  <header>
+    <div>
+      <h2 id="worklist-overview-title">
+        {{
+          kind === 'clinical'
+            ? 'Your consultation day'
+            : kind === 'queue'
+              ? 'Queue activity'
+              : 'Appointment activity'
+        }}
+      </h2>
+      @if (summary.state === 'ready') {
+        <time [attr.datetime]="summary.data.day">{{
+          summary.data.day + 'T00:00Z' | date: 'EEE, d MMM y' : 'UTC'
+        }}</time>
+      }
+    </div>
+    @if (kind === 'appointments' && store.allowed('queue')) {
+      <a class="text-button" routerLink="/work/queue" [queryParams]="{ day: day() }"
+        >View queue <ng-icon name="next" aria-hidden="true"
+      /></a>
+    }
+  </header>
+  @if (summary.state === 'ready') {
+    @let totals = summary.data;
+    <div class="worklist-metrics">
+      @for (metric of metrics; track metric.key) {
+        @if (metric.status; as status) {
+          <button
+            class="worklist-metric"
+            type="button"
+            [attr.data-tone]="metric.tone"
+            [attr.aria-pressed]="state() === status"
+            (click)="selectStatus(state() === status ? '' : status)"
+          >
+            <ng-icon [name]="metric.icon" aria-hidden="true" />
+            <span>{{ metric.label }}</span>
+            <strong>{{ totals[metric.key] }}</strong>
+          </button>
+        } @else {
+          <div class="worklist-metric" [attr.data-tone]="metric.tone">
+            <ng-icon [name]="metric.icon" aria-hidden="true" />
+            <span>{{ metric.label }}</span>
+            @if (metric.key === 'medianWaitMinutes') {
+              @if (totals.medianWaitMinutes !== null) {
+                <strong>{{ totals.medianWaitMinutes }} <small>min</small></strong>
+                <small
+                  >{{ totals.waitSamples }}
+                  {{ totals.waitSamples === 1 ? 'first call' : 'first calls' }}</small
+                >
+              } @else {
+                <strong class="no-sample">No first calls yet</strong>
+              }
+            } @else {
+              <strong>{{ totals[metric.key] }}</strong>
+            }
+          </div>
+        }
+      }
+    </div>
+  } @else if (summary.state === 'error') {
+    <p role="alert">{{ summary.message }}</p>
+    <button type="button" class="text-button" (click)="refresh.set(refresh() + 1)">
+      Retry summary
+    </button>
+  } @else {
+    <p role="status">Loading daily activity…</p>
+  }
+</section>
 <p class="sr-only" role="status">{{ message() }}</p>
 @if (failure()) {
   <p class="inline-notice" role="alert">{{ failure() }}</p>
@@ -46,18 +117,14 @@
     <div class="inline-filters">
       <label class="date-filter"
         ><ng-icon name="calendar" /><span class="sr-only">Appointment date</span
-        ><input
-          #on
-          type="date"
-          [value]="day()"
-          (change)="on.value && day.set(on.value); offset.set(0)"
+        ><input #on type="date" [value]="day()" (change)="selectDay(on.value)"
       /></label>
       <label class="select-control"
         ><span class="sr-only">Filter by status</span
-        ><select #filter [value]="state()" (change)="state.set(filter.value); offset.set(0)">
-          <option value="">All statuses</option>
+        ><select #filter (change)="selectStatus(filter.value)">
+          <option value="" [selected]="!state()">All statuses</option>
           @for (status of statuses; track status) {
-            <option [value]="status">{{ status }}</option>
+            <option [value]="status" [selected]="status === state()">{{ status }}</option>
           }
         </select></label
       >
@@ -548,6 +615,7 @@
 
 <dialog
   #consultationDialog
+  class="consultation-dialog"
   aria-labelledby="consultation-heading"
   (close)="active.set(undefined); editingChart.set(false)"
 >
@@ -573,6 +641,7 @@
       </div>
       @if (row.encounter; as encounter) {
         <tc-outpatient-chart [encounterId]="encounter.id" [(editing)]="editingChart" />
+        <tc-clinical-measurement-trends [encounterId]="encounter.id" />
         <tc-consultation-continuity [encounter]="encounter" />
         <details class="clinical-orders">
           <summary>Longitudinal patient record</summary>

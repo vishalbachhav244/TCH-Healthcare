@@ -628,6 +628,42 @@ paths:
         '409': { '$ref': '#/components/responses/Error409' }
         '422': { '$ref': '#/components/responses/Error422' }
         '503': { '$ref': '#/components/responses/Error503' }
+  /appointments/summary:
+    get:
+      operationId: getAppointmentDaySummary
+      summary: Count appointments and recorded arrivals at the selected facility.
+      parameters:
+        - { $ref: '#/components/parameters/Facility' }
+        - { $ref: '#/components/parameters/WorklistDay' }
+      responses:
+        '200': { $ref: '#/components/responses/WorklistDaySummary' }
+        '401': { $ref: '#/components/responses/Error401' }
+        '403': { $ref: '#/components/responses/Error403' }
+        '422': { $ref: '#/components/responses/Error422' }
+  /queue/summary:
+    get:
+      operationId: getQueueDaySummary
+      summary: Count queue stages and summarize waits to first call at the selected facility.
+      parameters:
+        - { $ref: '#/components/parameters/Facility' }
+        - { $ref: '#/components/parameters/WorklistDay' }
+      responses:
+        '200': { $ref: '#/components/responses/WorklistDaySummary' }
+        '401': { $ref: '#/components/responses/Error401' }
+        '403': { $ref: '#/components/responses/Error403' }
+        '422': { $ref: '#/components/responses/Error422' }
+  /clinical/summary:
+    get:
+      operationId: getClinicalDaySummary
+      summary: Count the assigned clinician’s checked-in, active and completed consultations.
+      parameters:
+        - { $ref: '#/components/parameters/Facility' }
+        - { $ref: '#/components/parameters/WorklistDay' }
+      responses:
+        '200': { $ref: '#/components/responses/WorklistDaySummary' }
+        '401': { $ref: '#/components/responses/Error401' }
+        '403': { $ref: '#/components/responses/Error403' }
+        '422': { $ref: '#/components/responses/Error422' }
   '/clinical':
     get:
       operationId: 'listConsultations'
@@ -1144,6 +1180,40 @@ paths:
         '409': { '$ref': '#/components/responses/Error409' }
         '422': { '$ref': '#/components/responses/Error422' }
         '503': { '$ref': '#/components/responses/Error503' }
+  /clinical/measurements:
+    get:
+      operationId: getClinicalMeasurements
+      summary: Read synthetic measurements and signed outpatient vital signs for the patient of an assigned encounter.
+      parameters:
+        - { $ref: '#/components/parameters/Facility' }
+        - name: encounterId
+          in: query
+          required: true
+          schema: { type: string }
+      responses:
+        '200':
+          description: Measurements and their provenance through the current facility day.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [asOf, readings]
+                properties:
+                  asOf: { type: string, format: date }
+                  readings:
+                    type: array
+                    items:
+                      allOf:
+                        - { $ref: '#/components/schemas/HealthMeasurement' }
+                        - type: object
+                          required: [source]
+                          properties:
+                            source: { type: string, enum: [Demo measurement, Signed visit chart] }
+                            recordedAt: { type: integer, description: Epoch milliseconds for a signed visit reading. }
+        '401': { $ref: '#/components/responses/Error401' }
+        '403': { $ref: '#/components/responses/Error403' }
+        '404': { $ref: '#/components/responses/Error404' }
+        '409': { $ref: '#/components/responses/Error409' }
   /clinical/chart:
     get:
       operationId: getOutpatientChart
@@ -7938,6 +8008,11 @@ components:
       scheme: 'bearer'
       bearerFormat: 'opaque evaluation token'
   parameters:
+    WorklistDay:
+      name: day
+      in: query
+      description: Date in Asia/Kolkata. Defaults to the current facility day.
+      schema: { type: string, format: date }
     Facility:
       name: 'X-Facility-Id'
       in: 'header'
@@ -8316,6 +8391,21 @@ components:
         practitioner: { '$ref': '#/components/schemas/Practitioner' }
         ticket: { '$ref': '#/components/schemas/Ticket' }
         encounter: { '$ref': '#/components/schemas/Encounter' }
+    WorklistSummary:
+      type: object
+      required: [day, appointments, booked, checkedIn, inConsultation, completed, arrivals, waiting, called, waitSamples, medianWaitMinutes]
+      properties:
+        day: { type: string, format: date }
+        appointments: { type: integer, minimum: 0, description: Non-cancelled appointments. }
+        booked: { type: integer, minimum: 0 }
+        checkedIn: { type: integer, minimum: 0 }
+        inConsultation: { type: integer, minimum: 0 }
+        completed: { type: integer, minimum: 0 }
+        arrivals: { type: integer, minimum: 0, description: Queue tickets with an arrival timestamp at or before the current time. }
+        waiting: { type: integer, minimum: 0 }
+        called: { type: integer, minimum: 0 }
+        waitSamples: { type: integer, minimum: 0 }
+        medianWaitMinutes: { type: [integer, 'null'], minimum: 0, description: Median minutes to the eligible first call. Null when no first call has been recorded. }
     AppointmentPage:
       type: 'object'
       required: ['items', 'total']
@@ -12744,6 +12834,11 @@ components:
           type: integer
           minimum: 0
   responses:
+    WorklistDaySummary:
+      description: Counts for the authorized facility or assigned clinician before pagination and list filtering.
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/WorklistSummary' }
     PasswordUpdated:
       description: The password was updated and existing account sessions were ended.
       content:

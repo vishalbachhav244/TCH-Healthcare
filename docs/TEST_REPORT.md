@@ -1,5 +1,16 @@
 # Test report
 
+## Doctor and Reception dashboards, 7 December 2026
+
+| Check | Evidence |
+| --- | --- |
+| Staff workflow | Chromium verified that keyboard selection filters the appointment worklist, the selected status survives reload, check-in and call update the queue counts, the assigned doctor can open and filter the patient’s trends, and Reception is denied the doctor’s route. |
+| Existing workflows | Three focused Chromium journeys passed, including the staff workflow above, the signed follow-up handoff, and the patient-to-Reception QR check-in. |
+| Layout and accessibility | The staff workflow checked page reflow at 390, 768, 1024 and 1440 px. The selected WCAG axe rules reported zero violations on the 390 px Reception queue and open consultation. |
+| Static and release checks | ESLint, test TypeScript, Angular release and evaluation builds, and PWA release verification passed. The OpenAPI document contains 223 unique operation IDs. The existing portal stylesheet and QR dependency warnings remain. |
+
+Toolchain stays pinned to Angular and CDK 22.3.2, CLI and build 22.3.0, Node 24.22.3, TypeScript 6.0.3 and RxJS 7.8.2. [Angular compatibility](https://angular.dev/reference/versions)
+
 ## Patient health trends, 7 December 2026
 
 | Check | Evidence |

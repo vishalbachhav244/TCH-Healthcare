@@ -4,6 +4,10 @@ The evaluation adapter handles `/api/v1/*` through Angular HttpClient. [OpenAPI]
 
 `GET /portal/measurements` returns the facility day and stored synthetic readings for the session's own patient at the selected facility. It requires patient portal access and filters by tenant, facility, patient and current day. Other patient IDs in the query and family links confer no additional access. A patient without readings receives an empty array. Blood pressure returns paired systolic and diastolic values. The portal computes date ranges and averages from the response. **DEMO ONLY — backend will enforce.** [OpenAPI](openapi.yaml)
 
+`GET /clinical/measurements?encounterId=…` verifies the clinician’s encounter assignment, linked appointment, facility and tenant. It adds the patient’s scoped synthetic measurements and observations from signed visits at the same facility. Released readings identify their source. Drafts stay in the visit chart. **DEMO ONLY — backend will enforce.** [OpenAPI](openapi.yaml)
+
+`GET /appointments/summary`, `GET /queue/summary` and `GET /clinical/summary` return counts for the requested `day` independently of search, filters and pagination. They use their corresponding workspace access checks. The clinical summary is limited to the signed-in clinician’s assignment. Queue waiting time uses the median from arrival to first call and reports the sample count. **DEMO ONLY — backend will enforce.** [OpenAPI](openapi.yaml)
+
 The appointments, queue, clinical and laboratory worklists use zero-based offsets and a 12-row page. Patient search and booking options return at most 35 matches. Billing and other scopes use the endpoint-specific limits described in the contract. 400-series responses include a plain-language message. Stale admission and result writes, double booking, replayed passes and duplicate payments return 409.
 
 Facility-local dates are ISO calendar days in Asia/Kolkata. Appointment times are 24-hour local strings. Current event timestamps are epoch milliseconds. Money uses integer INR minor units.

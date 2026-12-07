@@ -1,0 +1,107 @@
+.trend-panel {
+  background: var(--surface);
+}
+.trend-panel > summary {
+  padding-block: 0.35rem;
+  min-height: 36px;
+}
+.trend-content {
+  display: grid;
+  gap: 0.85rem;
+  padding-block: 0.35rem;
+  --trend-color: var(--teal);
+  --trend-secondary: #6342a0;
+}
+[data-metric='glucose'],
+[data-metric='temperature'] {
+  --trend-color: #a24412;
+}
+[data-metric='pulse'] {
+  --trend-color: #b81c4d;
+}
+[data-metric='a1c'],
+[data-metric='weight'] {
+  --trend-color: #6342a0;
+}
+[data-metric='oxygen'] {
+  --trend-color: #006e64;
+}
+.trend-controls {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), 1fr));
+  gap: 0.65rem;
+}
+.trend-controls > div {
+  display: grid;
+  gap: 0.3rem;
+}
+.trend-controls label {
+  font-weight: 600;
+}
+.trend-controls select {
+  width: 100%;
+  min-height: 44px;
+  border: 1px solid var(--line);
+  border-radius: 0.65rem;
+  padding: 0.45rem;
+  color: var(--ink);
+  background: var(--surface);
+}
+.trend-card,
+.empty {
+  border: 1px solid var(--line);
+  border-radius: 0.85rem;
+  padding: 0.9rem;
+}
+h3 {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  color: var(--trend-color);
+  margin: 0 0 0.4rem;
+}
+.latest {
+  display: grid;
+  color: var(--muted);
+  margin-block: 0.3rem 0.8rem;
+}
+.latest strong {
+  color: var(--trend-color);
+  font-size: 1.75rem;
+  line-height: 1.25;
+  font-variant-numeric: tabular-nums;
+}
+.trend-legend {
+  display: flex;
+  gap: 0.9rem;
+  color: var(--muted);
+  margin-block-start: 0.45rem;
+}
+.trend-legend span::before {
+  display: inline-block;
+  width: 1rem;
+  margin: 0 0.35rem 0.25rem 0;
+  border-bottom: 2px solid var(--trend-color);
+  content: '';
+}
+.trend-legend span:last-child::before {
+  border-bottom: 2px dashed var(--trend-secondary);
+}
+.readings {
+  border-top: 1px solid var(--line);
+  margin-block-start: 0.8rem;
+}
+.readings summary {
+  min-height: 44px;
+  padding-block: 0.75rem;
+  color: var(--teal);
+  font-weight: 650;
+}
+.readings table {
+  min-width: 0;
+  width: 100%;
+}
+.readings :is(td, th) {
+  padding: 0.4rem;
+  white-space: normal;
+}

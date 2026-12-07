@@ -1,5 +1,13 @@
 # Progress ledger
 
+## Doctor and Reception dashboard review, 7 December 2026
+
+1. **Reception appointments.** The appointment list and booking actions were easy to find on the live screen. Staff had to scan the list for arrival and completion counts. The new daily cards show totals and filter by state. [Updated Appointments](screenshots/reception-appointments-1440.png)
+2. **Reception queue.** Arrival verification and token controls were already visible. The new summary shows queue stages and the observed median time from arrival to first call. It shows how many measurements were used and has an empty state for days without calls. [Updated Queue](screenshots/reception-queue-summary-1440.png)
+3. **Doctor’s consultation.** The live worklist showed individual visit states, and the chart showed notes and current observations. The updated worklist adds assigned-visit counts. The wider chart brings dated glucose and vitals readings into the consultation with keyboard-selectable ranges and textual data. [Updated Clinical Workspace](screenshots/doctor-glucose-trends-1440.png)
+
+The visual review covered the existing live desktop screens and the updated Chromium views. Keyboard and responsive checks are recorded in the test report. Physical device and screen-reader testing remain open. [Contracts](API_CONTRACTS.md) · [Verification](TEST_REPORT.md#doctor-and-reception-dashboards-7-december-2026)
+
 ## Patient health trends, 7 December 2026
 
 - Added color-coded glucose, heart rate and blood pressure cards to Summary. Health trends opens from Summary and Records with blood glucose, HbA1c, heart rate, blood pressure, blood oxygen, temperature and weight. The detail view has 7-, 30- and 90-day filters, a glucose average and a readings table. [Portal screen](../src/app/features/patient-trends.html) · [Design system](DESIGN_SYSTEM.md)

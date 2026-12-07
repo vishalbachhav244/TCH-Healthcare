@@ -16,6 +16,7 @@ interface Measurement {
   id: string;
   day: string;
   value: number;
+  recordedAt?: number;
 }
 
 export type HealthMeasurement = Measurement &
@@ -32,18 +33,31 @@ export interface HealthMeasurements {
   readings: HealthMeasurement[];
 }
 
+export type ClinicalHealthMeasurement = HealthMeasurement & {
+  source: 'Demo measurement' | 'Signed visit chart';
+};
+
+export interface ClinicalHealthMeasurements extends HealthMeasurements {
+  readings: ClinicalHealthMeasurement[];
+}
+
 export const healthPeriods = [7, 30, 90] as const;
 export type HealthPeriod = (typeof healthPeriods)[number];
 
-export function readingsInPeriod(
-  history: HealthMeasurements,
+export function readingsInPeriod<Reading extends HealthMeasurement>(
+  history: { asOf: string; readings: readonly Reading[] },
   metric: HealthMetric,
   days: HealthPeriod,
-): HealthMeasurement[] {
+): Reading[] {
   const start = shiftDay(history.asOf, 1 - days);
   return history.readings
     .filter((item) => item.metric === metric && item.day >= start && item.day <= history.asOf)
-    .sort((a, b) => a.day.localeCompare(b.day) || a.id.localeCompare(b.id));
+    .sort(
+      (a, b) =>
+        a.day.localeCompare(b.day) ||
+        (a.recordedAt ?? 0) - (b.recordedAt ?? 0) ||
+        a.id.localeCompare(b.id),
+    );
 }
 
 export function readingValue(reading: HealthMeasurement): string {

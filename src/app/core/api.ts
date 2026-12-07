@@ -2,7 +2,8 @@ import { HttpClient, HttpErrorResponse, HttpHeaders } from '@angular/common/http
 import { Injectable, inject } from '@angular/core';
 import { firstValueFrom, map } from 'rxjs';
 import type { OutpatientChartView, SaveOutpatientChart } from '../domain/outpatient-chart';
-import type { HealthMeasurements } from '../domain/health-measurements';
+import type { ClinicalHealthMeasurements, HealthMeasurements } from '../domain/health-measurements';
+import type { WorklistSummary } from '../domain/worklist-summary';
 import type {
   AccessOptions,
   Appointment,
@@ -693,6 +694,37 @@ export class Api {
   ) {
     return this.get(path, token, facility, params).pipe(
       map((value) => objectShape<AppointmentPage>(value, ['items', 'total'])),
+    );
+  }
+
+  worklistSummary(
+    path: 'appointments' | 'queue' | 'clinical',
+    token: string,
+    facility: string,
+    day: string,
+  ) {
+    return this.get(`${path}/summary`, token, facility, { day }).pipe(
+      map((value) =>
+        objectShape<WorklistSummary>(value, [
+          'day',
+          'appointments',
+          'booked',
+          'checkedIn',
+          'inConsultation',
+          'completed',
+          'arrivals',
+          'waiting',
+          'called',
+          'waitSamples',
+          'medianWaitMinutes',
+        ]),
+      ),
+    );
+  }
+
+  clinicalMeasurements(token: string, facility: string, encounterId: string) {
+    return this.get('clinical/measurements', token, facility, { encounterId }).pipe(
+      map((value) => objectShape<ClinicalHealthMeasurements>(value, ['asOf', 'readings'])),
     );
   }
 

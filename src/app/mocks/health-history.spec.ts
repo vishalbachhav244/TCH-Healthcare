@@ -3,7 +3,8 @@ import 'fake-indexeddb/auto';
 import { HttpHeaders, HttpRequest } from '@angular/common/http';
 import { beforeAll, expect, it, vi } from 'vitest';
 import type { HealthHistoryEntry } from '../domain/health-history';
-import { observations, type Session } from '../domain/operations';
+import type { ClinicalHealthMeasurements } from '../domain/health-measurements';
+import { dayInIndia, observations, type Session } from '../domain/operations';
 import { demoAccountPassword } from './credentials';
 import { db, initialize } from './database';
 import { handle } from './rest';
@@ -34,6 +35,47 @@ function get(path: string, session: Session, facilityId?: string) {
 const login = (account: string) =>
   send('POST', 'session', { account, password: demoAccountPassword }) as Promise<Session>;
 
+it('returns facility-scoped worklist metrics independently of the current list filters', async () => {
+  const [clinician, reception, patient] = await Promise.all([
+    login('clinician'),
+    login('reception'),
+    login('patient'),
+  ]);
+  const day = dayInIndia();
+  const staff = await get('appointments/summary?day=' + day, reception);
+  expect(staff).toMatchObject({
+    day,
+    appointments: expect.any(Number),
+    arrivals: expect.any(Number),
+  });
+  await expect(
+    get('appointments/summary?day=' + day + '&q=nonexistent&offset=120', reception),
+  ).resolves.toEqual(staff);
+  const doctor = await get('clinical/summary?day=' + day, clinician);
+  const completedByDoctor = await db.appointments
+    .where('[facilityId+day]')
+    .equals([facility, day])
+    .filter(
+      (row) =>
+        row.practitionerId === clinician.facilityAccess[facility].practitionerId &&
+        row.status === 'Completed',
+    )
+    .count();
+  expect(doctor).toMatchObject({ day, completed: completedByDoctor });
+  await expect(get('queue/summary', patient)).rejects.toMatchObject({ status: 403 });
+  await expect(get('clinical/summary', reception)).rejects.toMatchObject({ status: 403 });
+  await expect(get('appointments/summary', reception, 'sunrise')).rejects.toMatchObject({
+    status: 403,
+  });
+  const active = (await db.facilities.get(facility))?.active;
+  try {
+    await db.facilities.update(facility, { active: false });
+    await expect(get('queue/summary', reception)).rejects.toMatchObject({ status: 403 });
+  } finally {
+    await db.facilities.update(facility, { active });
+  }
+});
+
 it('releases only verified history from signed visits and protects drafting, withdrawal and facility scope', async () => {
   const [patient, other, clinician, reception] = await Promise.all([
     login('patient'),
@@ -56,6 +98,7 @@ it('releases only verified history from signed visits and protects drafting, wit
   const workspace = 'clinical/health-history';
   const chart = 'clinical/chart';
   const chartUrl = chart + '?encounterId=' + encounterId;
+  const trendsUrl = 'clinical/measurements?encounterId=' + encounterId;
   const notes = {
     chiefConcern: 'Synthetic recorded concern',
     assessment: 'Synthetic clinician assessment',
@@ -69,6 +112,8 @@ it('releases only verified history from signed visits and protects drafting, wit
   };
   await expect(get(chartUrl, clinician)).resolves.toEqual({ chart: null, editable: true });
   await expect(get(chartUrl, reception)).rejects.toMatchObject({ status: 403 });
+  await expect(get(trendsUrl, reception)).rejects.toMatchObject({ status: 403 });
+  await expect(get(trendsUrl, clinician, 'sunrise')).rejects.toMatchObject({ status: 403 });
   await expect(
     send('POST', chart, { ...draft, vitals: { systolic: 120 } }, clinician),
   ).rejects.toMatchObject({ status: 422 });
@@ -78,6 +123,9 @@ it('releases only verified history from signed visits and protects drafting, wit
     editable: true,
     chart: { version: 1, notes, vitals: draft.vitals },
   });
+  const draftTrends = (await get(trendsUrl, clinician)) as ClinicalHealthMeasurements;
+  expect(draftTrends.readings.some(({ source }) => source === 'Signed visit chart')).toBe(false);
+  expect(draftTrends.readings.some(({ metric }) => metric === 'glucose')).toBe(true);
   const orders = 'clinical/lab-orders';
   const orderUrl = orders + '?encounterId=' + encounterId;
   await expect(get(orderUrl, clinician)).resolves.toEqual([]);
@@ -107,6 +155,7 @@ it('releases only verified history from signed visits and protects drafting, wit
   await db.memberships.update('clinician:mer-central', { practitionerId: 'mer-central-DR-2' });
   await expect(read()).rejects.toMatchObject({ status: 403 });
   await expect(get(chartUrl, clinician)).rejects.toMatchObject({ status: 403 });
+  await expect(get(trendsUrl, clinician)).rejects.toMatchObject({ status: 403 });
   await expect(get(orderUrl, clinician)).rejects.toMatchObject({ status: 403 });
   await db.memberships.update('clinician:mer-central', { practitionerId: 'mer-central-DR-1' });
   await withdraw(remove);
@@ -147,6 +196,10 @@ it('releases only verified history from signed visits and protects drafting, wit
   await expect(add('hypertension')).rejects.toMatchObject({ status: 409 });
   await expect(withdraw(keep)).rejects.toMatchObject({ status: 409 });
   await expect(get(chartUrl, clinician)).resolves.toMatchObject({ editable: false });
+  const signedTrends = (await get(trendsUrl, clinician)) as ClinicalHealthMeasurements;
+  expect(signedTrends.readings).toContainEqual(
+    expect.objectContaining({ metric: 'pulse', value: 76, source: 'Signed visit chart' }),
+  );
   await expect(get(chartUrl, patient)).rejects.toMatchObject({ status: 403 });
   await expect(
     send('POST', chart, { ...draft, expectedVersion: 1 }, clinician),

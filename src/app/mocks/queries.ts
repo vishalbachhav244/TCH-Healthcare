@@ -11,6 +11,7 @@ import {
 import { db } from './database';
 import { ApiError } from './access';
 import { invoiceBalances } from './invoice-balances';
+import { summarizeWorklist } from '../domain/worklist-summary';
 
 export function checkedDay(day: string | null) {
   if (!day) return dayInIndia();
@@ -68,7 +69,11 @@ async function hydrate(
   const [patients, providers, tickets, encounters] = await Promise.all([
     db.patients.bulkGet(appointments.map((row) => row.patientId)),
     db.practitioners.bulkGet(appointments.map((row) => row.practitionerId)),
-    db.tickets.where('appointmentId').anyOf(ids).toArray(),
+    db.tickets
+      .where('appointmentId')
+      .anyOf(ids)
+      .filter((row) => row.facilityId === facility.id)
+      .toArray(),
     includeEncounters
       ? db.encounters
           .where('appointmentId')
@@ -108,10 +113,7 @@ export async function appointments(
   mode: 'all' | 'queue' | 'clinical',
   practitionerId?: string,
 ) {
-  let appointmentList = await dailyAppointments(facility, day);
-  if (mode === 'clinical')
-    appointmentList = appointmentList.filter((item) => item.practitionerId === practitionerId);
-  let rows = await hydrate(facility, appointmentList, mode === 'clinical');
+  let rows = await worklistRows(facility, day, mode, practitionerId);
   if (mode === 'queue')
     rows = rows.filter((row) => row.ticket && row.ticket.status !== 'Completed');
   if (mode === 'clinical') rows = rows.filter((row) => row.ticket);
@@ -136,6 +138,32 @@ export async function appointments(
   const parsedOffset = Number(params.get('offset'));
   const offset = Number.isSafeInteger(parsedOffset) ? Math.max(0, parsedOffset) : 0;
   return { items: rows.slice(offset, offset + 12), total: rows.length };
+}
+
+async function worklistRows(
+  facility: Facility,
+  day: string,
+  mode: 'all' | 'queue' | 'clinical',
+  practitionerId?: string,
+  includeEncounters = true,
+) {
+  const appointments = await dailyAppointments(facility, day);
+  const scoped =
+    mode === 'clinical'
+      ? appointments.filter((item) => item.practitionerId === practitionerId)
+      : appointments;
+  return hydrate(facility, scoped, includeEncounters && mode === 'clinical');
+}
+
+export async function worklistSummary(
+  facility: Facility,
+  day: string,
+  mode: 'all' | 'queue' | 'clinical',
+  practitionerId?: string,
+) {
+  const rows = await worklistRows(facility, day, mode, practitionerId, false);
+  const visible = mode === 'clinical' ? rows.filter(({ ticket }) => !!ticket) : rows;
+  return summarizeWorklist(day, visible, Date.now());
 }
 
 export async function dashboard(

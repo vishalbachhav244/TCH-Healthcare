@@ -14,7 +14,14 @@ import {
 import { ApiError, patientSubject, requireSession, scope, startSession } from './access';
 import { command, services } from './commands';
 import { db, initialize } from './database';
-import { appointments, checkedDay, dashboard, invoiceRows, queueDisplay } from './queries';
+import {
+  appointments,
+  checkedDay,
+  dashboard,
+  invoiceRows,
+  queueDisplay,
+  worklistSummary,
+} from './queries';
 import { platformData, updatePlatform } from './platform';
 import { board } from './inpatient';
 import { outpatientChart } from './outpatient-chart';
@@ -45,7 +52,7 @@ import { consultationLaboratory, listLaboratory } from './laboratory';
 import { consultationImaging, imagingWorklist } from './radiology';
 import { bloodBankView } from './blood-bank';
 import { portal } from './portal';
-import { patientMeasurements } from './health-measurements';
+import { clinicalMeasurements, patientMeasurements } from './health-measurements';
 import { patientAt } from './admission-records';
 import type { PatientProfileView } from '../domain/patient-profile';
 import { timeline } from './timeline';
@@ -419,6 +426,27 @@ export async function handle(request: HttpRequest<unknown>): Promise<unknown> {
         params,
         'queue',
       );
+    case 'appointments/summary':
+      return worklistSummary(
+        scope(session, facilityRecord, 'D10'),
+        checkedDay(params.get('day')),
+        'all',
+      );
+    case 'queue/summary':
+      return worklistSummary(
+        scope(session, facilityRecord, 'D11'),
+        checkedDay(params.get('day')),
+        'queue',
+      );
+    case 'clinical/summary': {
+      const facility = scope(session, facilityRecord, 'D13');
+      return worklistSummary(
+        facility,
+        checkedDay(params.get('day')),
+        'clinical',
+        session.facilityAccess[facility.id].practitionerId,
+      );
+    }
     case 'clinical': {
       const facility = scope(session, facilityRecord, 'D13');
       return appointments(
@@ -443,6 +471,12 @@ export async function handle(request: HttpRequest<unknown>): Promise<unknown> {
       );
     case 'clinical/chart':
       return outpatientChart(
+        scope(session, facilityRecord, 'D13', 'clinical'),
+        session,
+        params.get('encounterId') ?? '',
+      );
+    case 'clinical/measurements':
+      return clinicalMeasurements(
         scope(session, facilityRecord, 'D13', 'clinical'),
         session,
         params.get('encounterId') ?? '',

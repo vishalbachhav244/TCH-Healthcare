@@ -1,0 +1,101 @@
+.worklist-overview {
+  display: grid;
+  gap: 0.7rem;
+  margin-block-end: 1.25rem;
+}
+.worklist-overview header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0.35rem 1rem;
+}
+.worklist-overview time {
+  color: var(--muted);
+}
+.worklist-metrics {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 9.25rem), 1fr));
+  gap: 0.65rem;
+}
+.worklist-metric {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 0.3rem 0.65rem;
+  align-content: start;
+  align-items: center;
+  padding: 0.9rem 1rem;
+  min-height: 6.2rem;
+  border: 1px solid var(--line);
+  border-radius: 1rem;
+  background: var(--surface);
+  color: var(--ink);
+  text-align: start;
+  box-shadow: var(--shadow);
+  --metric-color: var(--teal);
+  --metric-tint: var(--accent-soft);
+}
+.worklist-metric[data-tone='amber'] {
+  --metric-color: #8a450f;
+  --metric-tint: #fff1df;
+}
+.worklist-metric[data-tone='green'] {
+  --metric-color: #006e64;
+  --metric-tint: #e2f4ef;
+}
+.worklist-metric[data-tone='violet'] {
+  --metric-color: #6342a0;
+  --metric-tint: #f1ebfb;
+}
+.worklist-metric ng-icon {
+  display: grid;
+  place-items: center;
+  width: 2rem;
+  height: 2rem;
+  border-radius: 0.6rem;
+  color: var(--metric-color);
+  background: var(--metric-tint);
+}
+.worklist-metric > span {
+  color: var(--muted);
+  font-weight: 600;
+  line-height: 1.3;
+}
+.worklist-metric > strong,
+.worklist-metric > small {
+  grid-column: 2;
+}
+.worklist-metric strong {
+  font-size: 1.85rem;
+  font-variant-numeric: tabular-nums;
+  color: var(--metric-color);
+  line-height: 1.1;
+}
+.worklist-metric strong small {
+  font-size: 0.85rem;
+}
+.worklist-metric .no-sample {
+  font-size: 0.9rem;
+  line-height: 1.25;
+}
+button.worklist-metric:hover,
+.worklist-metric[aria-pressed='true'] {
+  background: var(--metric-tint);
+  border-color: var(--metric-color);
+}
+.consultation-dialog {
+  width: min(620px, calc(100% - 28px));
+}
+.consultation-dialog .dialog-head {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  background: var(--surface);
+}
+@media (prefers-reduced-motion: no-preference) {
+  button.worklist-metric {
+    transition:
+      background-color 160ms var(--motion-ease),
+      border-color 160ms var(--motion-ease);
+  }
+}

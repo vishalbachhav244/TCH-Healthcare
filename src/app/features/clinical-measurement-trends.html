@@ -1,0 +1,103 @@
+<details #panel class="clinical-orders trend-panel" (toggle)="open.set(panel.open)">
+  <summary>Patient measurement trends</summary>
+  @if (open()) {
+    <div class="trend-content" [attr.data-metric]="metric().id">
+      <p class="subtle">Synthetic measurements and signed visit observations at this facility.</p>
+      <div class="trend-controls">
+        <div>
+          <label for="clinical-trend-measurement">Measurement</label>
+          <select
+            id="clinical-trend-measurement"
+            #measurement
+            (change)="selectMetric(measurement.value)"
+          >
+            @for (item of metrics; track item.id) {
+              <option [value]="item.id" [selected]="item.id === metric().id">
+                {{ item.label }}
+              </option>
+            }
+          </select>
+        </div>
+        <div>
+          <label for="clinical-trend-range">Date range</label>
+          <select id="clinical-trend-range" #days (change)="selectPeriod(days.value)">
+            @for (range of periods; track range) {
+              <option [value]="range" [selected]="range === period()">{{ range }} days</option>
+            }
+          </select>
+        </div>
+      </div>
+      @let state = result();
+      @if (state.state === 'error') {
+        <p role="alert">{{ state.message }}</p>
+        <button type="button" class="text-button" (click)="refresh.set(refresh() + 1)">
+          Retry trends
+        </button>
+      } @else if (trend(); as selected) {
+        @if (selected.latest; as latest) {
+          <section class="trend-card" aria-labelledby="clinical-metric-heading">
+            <h3 id="clinical-metric-heading">
+              <ng-icon [name]="metric().icon" aria-hidden="true" />{{ metric().label }}
+            </h3>
+            <p class="latest" aria-live="polite">
+              <span>Latest reading</span>
+              <strong
+                >{{ readingValue(latest) }} <small>{{ metric().unit }}</small></strong
+              >
+              <time [attr.datetime]="latest.day">{{
+                latest.day + 'T00:00Z' | date: 'd MMM y' : 'UTC'
+              }}</time>
+            </p>
+            <tc-health-trend-chart
+              [start]="selected.start"
+              [end]="selected.end"
+              [readings]="selected.readings"
+            />
+            @if (metric().id === 'pressure') {
+              <p class="trend-legend"><span>Systolic</span><span>Diastolic</span></p>
+            }
+            <details class="readings">
+              <summary>Recorded readings ({{ selected.readings.length }})</summary>
+              <table>
+                <caption class="sr-only">
+                  {{
+                    metric().label
+                  }}
+                  readings
+                </caption>
+                <thead>
+                  <tr>
+                    <th scope="col">Date</th>
+                    <th scope="col">Reading ({{ metric().unit }})</th>
+                    <th scope="col">Source</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  @for (reading of selected.newestFirst; track reading.id) {
+                    <tr>
+                      <td>
+                        @if (reading.recordedAt; as recordedAt) {
+                          {{ recordedAt | date: 'd MMM y, HH:mm' : '+0530' }}
+                        } @else {
+                          {{ reading.day + 'T00:00Z' | date: 'd MMM y' : 'UTC' }}
+                        }
+                      </td>
+                      <td>{{ readingValue(reading) }}</td>
+                      <td>{{ reading.source }}</td>
+                    </tr>
+                  }
+                </tbody>
+              </table>
+            </details>
+          </section>
+        } @else {
+          <p class="empty" role="status">
+            No {{ metric().label.toLowerCase() }} readings in the last {{ period() }} days.
+          </p>
+        }
+      } @else {
+        <p role="status">Loading measurement trends…</p>
+      }
+    </div>
+  }
+</details>

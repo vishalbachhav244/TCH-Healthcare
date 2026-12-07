@@ -140,6 +140,102 @@ for (const colorScheme of ['light', 'dark'] as const) {
   });
 }
 
+test('updates Reception activity and opens patient trends in the assigned consultation', async ({
+  page,
+}, testInfo) => {
+  test.setTimeout(160_000);
+  await page.setViewportSize({ width: 1440, height: 900 });
+  const patient = await page.context().newPage();
+  await signIn(patient, 'patient', 'Summary');
+  await patient.getByRole('button', { name: 'Appointment pass', exact: true }).click();
+  const pass = patient.getByRole('dialog', { name: 'Appointment pass' });
+  const code = await pass.locator('code').innerText();
+
+  await signIn(page, 'reception', 'Appointments');
+  const appointmentActivity = page.getByRole('region', { name: 'Appointment activity' });
+  await expect(appointmentActivity.getByText('Arrivals', { exact: true })).toBeVisible();
+  await page.screenshot({
+    path: testInfo.outputPath('reception-appointments-1440.png'),
+    animations: 'disabled',
+  });
+  const booked = appointmentActivity.getByRole('button', { name: /^Awaiting check-in/ });
+  await booked.press('Enter');
+  await expect(page.getByLabel('Filter by status')).toHaveValue('Booked');
+  await page.reload();
+  await expect(booked).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.getByLabel('Filter by status')).toHaveValue('Booked');
+  await appointmentActivity.getByRole('link', { name: 'View queue' }).click();
+  const queue = page.getByRole('region', { name: 'Queue activity' });
+  const waiting = queue.getByRole('button', { name: /^Waiting/ });
+  const before = Number(await waiting.locator('strong').innerText());
+  await page.getByRole('button', { name: 'Verify arrival' }).click();
+  const arrival = page.getByRole('dialog', { name: 'Verify arrival' });
+  await arrival.getByLabel('Appointment pass code').fill(code);
+  await arrival.getByRole('button', { name: 'Check in patient' }).click();
+  await expect(waiting.locator('strong')).toHaveText(String(before + 1));
+  await page.getByRole('searchbox', { name: 'Search appointments' }).fill('TC-MERIDIAN-01001');
+  const queueRow = page.getByRole('row', { name: /TC-MERIDIAN-01001/ });
+  await queueRow.getByRole('button', { name: 'Call token' }).click();
+  await expect(waiting.locator('strong')).toHaveText(String(before));
+  await expect(queue.getByText('Median wait to first call')).toBeVisible();
+  await page.getByRole('searchbox', { name: 'Search appointments' }).clear();
+  await expect(page.getByRole('row').nth(2)).toBeVisible();
+  await page.getByRole('heading', { name: 'Consultation Queue', exact: true }).click();
+  await page.screenshot({
+    path: testInfo.outputPath('reception-queue-summary-1440.png'),
+    animations: 'disabled',
+  });
+
+  const doctor = await page.context().newPage();
+  await doctor.setViewportSize({ width: 1440, height: 900 });
+  await signIn(doctor, 'clinician', 'Clinical Workspace');
+  await expect(doctor.getByRole('region', { name: 'Your consultation day' })).toBeVisible();
+  await doctor.getByRole('searchbox', { name: 'Search appointments' }).fill('TC-MERIDIAN-01001');
+  const doctorRow = doctor.getByRole('row', { name: /TC-MERIDIAN-01001/ });
+  await doctorRow.getByRole('button', { name: 'Start consultation' }).click();
+  await doctorRow.getByRole('button', { name: 'Review consultation' }).click();
+  const visit = doctor.getByRole('dialog', { name: 'Consultation' });
+  await visit.getByText('Patient measurement trends', { exact: true }).press('Enter');
+  await expect(visit.getByRole('heading', { name: 'Blood glucose', exact: true })).toBeVisible();
+  await expect(visit.getByLabel('Date range')).toHaveValue('30');
+  await expect(visit.getByText('111 mg/dL', { exact: true })).toBeVisible();
+  await doctor.screenshot({
+    path: testInfo.outputPath('doctor-glucose-trends-1440.png'),
+    animations: 'disabled',
+  });
+  await visit.getByLabel('Date range').selectOption('90');
+  await visit.getByLabel('Measurement', { exact: true }).selectOption('a1c');
+  await visit.getByText(/^Recorded readings/).press('Enter');
+  await expect(visit.getByRole('table', { name: 'HbA1c readings' }).getByRole('row')).toHaveCount(
+    4,
+  );
+  await visit.getByLabel('Measurement', { exact: true }).selectOption('pressure');
+  await expect(visit.getByText('Diastolic', { exact: true })).toBeVisible();
+  for (const width of [390, 768, 1024, 1440]) {
+    await Promise.all([
+      doctor.setViewportSize({ width, height: 900 }),
+      page.setViewportSize({ width, height: 900 }),
+    ]);
+    for (const screen of [doctor, page]) {
+      expect(await screen.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(
+        width,
+      );
+    }
+  }
+  await doctor.setViewportSize({ width: 390, height: 844 });
+  expect(
+    (await new AxeBuilder({ page: doctor }).withTags(['wcag2a', 'wcag2aa', 'wcag21aa']).analyze())
+      .violations,
+  ).toEqual([]);
+  await page.setViewportSize({ width: 390, height: 844 });
+  expect(
+    (await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21aa']).analyze())
+      .violations,
+  ).toEqual([]);
+  await page.goto('/work/clinical');
+  await expect(page).toHaveURL('/denied');
+});
+
 test('checks in with a facility QR image and mirrors the token to reception', async ({
   page,
 }, testInfo) => {

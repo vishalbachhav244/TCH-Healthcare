@@ -115,12 +115,16 @@ Reception can search a facility’s patient registry, register a fictional profi
 
 Staff can book, reschedule and cancel appointments, use a previous clinician, convert a waitlist entry to a booking and manage clinician schedule blocks. Bookings and blocks affect the time choices shown to reception and patients.
 
+The appointment summary counts the selected day’s appointments, pending check-ins, recorded arrivals and completed visits. Selecting a status card filters the table.
+
 - [ ] Add recurring hours, breaks, holidays, leave, clinician and room availability, service duration, appointment history and a usable calendar. Add explicit staff walk-in and missed-appointment paths and a clear transition for a waitlist offer, expiry and withdrawal.
 - [ ] Prove that a recurring exception suppresses affected slots in both booking surfaces, simultaneous saves cannot double-book a resource, rescheduling invalidates the old pass, and cancelling a follow-up reopens the correct request without losing history.
 
 ### D11 Smart Queue Command Center
 
 Reception verifies opaque passes using code, image or camera. The kiosk issues a token and the public screen shows token-only updates. Staff can call, recall, skip, requeue and transfer, with replay rejection tested using a simulated video feed and QR images.
+
+The queue summary shows waiting, called and in-consultation counts with the recorded median wait to first call.
 
 - [ ] Add department lanes, capacity-aware wait estimates with a data boundary, manual or authorised priority and delay handling, missed-arrival status, patient-facing call and delay updates, and dated queue performance. Add kiosk and display diagnostics and manually verify physical camera and fallback behavior.
 - [ ] Prove one token if reception and kiosk race, the right patient and doctor receive the transfer or delay, updates resume after reconnect, a disabled site exposes no display or check-in actions, and public screens never show patient identity.
@@ -135,6 +139,8 @@ Patients can discover care, enroll and book, view passes and visit status, manag
 ### D13 Doctor and Outpatient Workspace
 
 An assigned clinician can start a visit from the queue, choose an observation, enter health-history items, place lab and imaging orders, sign a prescription and complete the encounter. Signed history, attendance notes and a dated follow-up request connect to the patient and reception views. [Consultation screen](../src/app/features/access-worklist.html)
+
+The clinical worklist groups the clinician’s checked-in, in-consultation and completed visits. The consultation chart opens 7-, 30- and 90-day trends with sources for each reading. [Measurement trends](../src/app/features/clinical-measurement-trends.html)
 
 - [x] Add a persistent visit chart for the assigned clinician with notes, structured observations, signature lock and published laboratory findings. [Visit chart](../src/app/features/outpatient-chart.html)
 - [ ] Add visit alerts, configurable specialty forms, referrals and signed-note addenda with the reason, author and original version.

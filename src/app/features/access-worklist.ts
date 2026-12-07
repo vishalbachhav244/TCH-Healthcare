@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { DatePipe } from '@angular/common';
 import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
-import { ActivatedRoute, RouterLink } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { debounceTime } from 'rxjs';
 import { NgIcon } from '@ng-icons/core';
@@ -21,6 +21,8 @@ import { OutpatientChartPanel } from './outpatient-chart';
 import { PatientTimeline } from './patient-timeline';
 import { LivePassCamera } from './live-pass-camera';
 import { HealthHistory } from './health-history';
+import { ClinicalMeasurementTrends } from './clinical-measurement-trends';
+import type { WorklistSummary } from '../domain/worklist-summary';
 
 const headings = {
   appointments: 'Appointments',
@@ -38,8 +40,55 @@ const states = {
   clinical: ['Checked in', 'In consultation', 'Completed'],
 };
 
+type WorklistKind = keyof typeof headings;
+interface DailyMetric {
+  label: string;
+  key: Exclude<keyof WorklistSummary, 'day'>;
+  icon: string;
+  tone: 'blue' | 'amber' | 'green' | 'violet';
+  status?: string;
+}
+
+const dailyMetrics: Record<WorklistKind, readonly DailyMetric[]> = {
+  appointments: [
+    { label: 'Appointments', key: 'appointments', icon: 'calendar', tone: 'blue' },
+    { label: 'Awaiting check-in', key: 'booked', icon: 'clock', tone: 'amber', status: 'Booked' },
+    { label: 'Arrivals', key: 'arrivals', icon: 'scan', tone: 'violet' },
+    { label: 'Completed', key: 'completed', icon: 'check', tone: 'green', status: 'Completed' },
+  ],
+  queue: [
+    { label: 'Waiting', key: 'waiting', icon: 'clock', tone: 'amber', status: 'Waiting' },
+    { label: 'Called', key: 'called', icon: 'bell', tone: 'blue', status: 'Called' },
+    {
+      label: 'In consultation',
+      key: 'inConsultation',
+      icon: 'stethoscope',
+      tone: 'green',
+      status: 'In consultation',
+    },
+    {
+      label: 'Median wait to first call',
+      key: 'medianWaitMinutes',
+      icon: 'activity',
+      tone: 'violet',
+    },
+  ],
+  clinical: [
+    { label: 'Checked in', key: 'checkedIn', icon: 'scan', tone: 'amber', status: 'Checked in' },
+    {
+      label: 'In consultation',
+      key: 'inConsultation',
+      icon: 'stethoscope',
+      tone: 'blue',
+      status: 'In consultation',
+    },
+    { label: 'Completed', key: 'completed', icon: 'check', tone: 'green', status: 'Completed' },
+  ],
+};
+
 @Component({
   imports: [
+    ClinicalMeasurementTrends,
     ClinicalPrescriptions,
     ClinicalVisitDocuments,
     HealthHistory,
@@ -55,24 +104,30 @@ const states = {
     StatusTone,
   ],
   templateUrl: './access-worklist.html',
+  styleUrl: './access-worklist.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class AccessWorklist {
   protected readonly store = inject(SessionStore);
   private readonly api = inject(Api);
   private readonly route = inject(ActivatedRoute);
+  private readonly router = inject(Router);
   private readonly fb = inject(NonNullableFormBuilder);
-  protected readonly kind = this.route.snapshot.data['resource'] as keyof typeof headings;
+  protected readonly kind = this.route.snapshot.data['resource'] as WorklistKind;
   protected readonly heading = headings[this.kind];
   protected readonly description = descriptions[this.kind];
   protected readonly statuses = states[this.kind];
+  protected readonly metrics = dailyMetrics[this.kind];
   protected readonly today = dayInIndia();
   protected readonly latest = shiftDay(this.today, 90);
   private readonly dateParam = this.route.snapshot.queryParamMap.get('day');
   protected readonly day = signal(
     this.dateParam && /^\d{4}-\d{2}-\d{2}$/.test(this.dateParam) ? this.dateParam : this.today,
   );
-  protected readonly state = signal('');
+  private readonly statusParam = this.route.snapshot.queryParamMap.get('status') ?? '';
+  protected readonly state = signal(
+    this.statuses.includes(this.statusParam) ? this.statusParam : '',
+  );
   protected readonly offset = signal(0);
   protected readonly refresh = signal(0);
   protected readonly message = signal('');
@@ -117,6 +172,12 @@ export class AccessWorklist {
     token: this.store.session()?.token ?? '',
     facility: this.store.facility()?.id ?? '',
   }));
+  protected readonly dailySummary = facilityQuery(
+    computed(() => ({ ...this.scope(), day: this.day(), refresh: this.refresh() })),
+    ({ token, facility, day }) => this.api.worklistSummary(this.kind, token, facility, day),
+    undefined,
+    true,
+  );
   private readonly labScope = computed(() => {
     const encounterId = this.active()?.encounter?.id ?? '';
     const scope = this.scope();
@@ -142,6 +203,30 @@ export class AccessWorklist {
     ({ token, facility, day, status, offset, q }) =>
       this.api.appointments(this.kind, token, facility, { day, status, offset, q }),
   );
+
+  protected selectStatus(status: string) {
+    if (status && !this.statuses.includes(status)) return;
+    this.state.set(status);
+    this.offset.set(0);
+    void this.router.navigate([], {
+      relativeTo: this.route,
+      queryParams: { status: status || null },
+      queryParamsHandling: 'merge',
+      replaceUrl: true,
+    });
+  }
+
+  protected selectDay(day: string) {
+    if (!day || day === this.day()) return;
+    this.day.set(day);
+    this.offset.set(0);
+    void this.router.navigate([], {
+      relativeTo: this.route,
+      queryParams: { day: day === this.today ? null : day },
+      queryParamsHandling: 'merge',
+      replaceUrl: true,
+    });
+  }
   private readonly choiceParams = computed(() =>
     this.bookingOpen()
       ? { ...this.scope(), q: this.patientSearchValue() }
@@ -289,7 +374,7 @@ export class AccessWorklist {
           )
         : await this.execute('appointments', slot, 'Appointment booked.', true);
     if (result?.pass) {
-      this.day.set(slot.day);
+      this.selectDay(slot.day);
       this.offset.set(0);
       this.pass.set(result.pass);
       const { toDataURL } = await import('qrcode');

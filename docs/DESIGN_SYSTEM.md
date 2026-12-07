@@ -7,3 +7,5 @@ Shared primitives include the facility shell, focus rings, primary and secondary
 The overview chart animates only when the user permits motion. The same values are available in an adjacent table. Style tokens and responsive rules live in [styles.scss](../src/styles.scss).
 
 Patient trend cards use orange for glucose and temperature, red for heart rate, blue for blood pressure, green for blood oxygen and violet for HbA1c and weight. The navy and indigo navigation colors tie the cards to TrueCare. Chart lines mark recorded values, and a text legend and dashed line distinguish diastolic blood pressure. Date range and measurement controls support keyboard selection. Each chart has a matching readings table. [Patient theme](../src/_patient-theme.scss)
+
+The staff worklists use compact status cards with text labels, numeric counts and clickable filters. Reception’s wait card includes the size of the first-call sample. The doctor’s measurement panel uses the shared chart and adds a source to the readings table. [Staff worklist styles](../src/app/features/access-worklist.scss)
