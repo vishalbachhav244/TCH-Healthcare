@@ -1,5 +1,7 @@
 # TrueCare patient PWA screen references
 
+The latest screen set and the assessment against Apple’s published screenshots are in the [visual comparison and revised screen set](benchmarked/README.md).
+
 These concept boards use a 390 × 844 handset design target. The light appearance takes cues from Health’s prominent titles and grouped content. The dark appearance takes cues from the strong contrast and numeric hierarchy in Fitness. TrueCare’s visit ticket, queue progression and record views are original compositions tied to fictional records at Meridian Medical Centre. [Apple Health](https://support.apple.com/guide/iphone/get-started-with-health-iphcae7451f3/ios) · [Apple Fitness](https://support.apple.com/en-gb/guide/iphone/ipha5dddb411/ios)
 
 | Board | Screens from left to right |

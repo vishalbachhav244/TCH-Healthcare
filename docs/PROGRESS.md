@@ -1,5 +1,10 @@
 # Progress ledger
 
+## Apple Health and Fitness visual benchmark, 7 December 2026
+
+- Inspected both Apple iOS 27 Summary illustrations beside the previous TrueCare mockups. Created and inspected a six-image side-by-side comparison of the Apple references and the earlier and revised TrueCare screens.
+- Created four revised boards with 12 patient screens, including a compact light Summary and a dark live queue. Verified the PNG files and documentation links. The artefacts are static design references. [Comparison findings and revised screens](design-references/patient-pwa/benchmarked/README.md)
+
 ## Patient PWA visual references, 7 December 2026
 
 - Created six light appearance boards covering 12 patient screens and a three-frame dark appearance storyboard for opening an appointment pass. The set uses iOS system typography and grouped navigation patterns with original TrueCare workflows and graphics. [Screen boards and route mapping](design-references/patient-pwa/README.md)
