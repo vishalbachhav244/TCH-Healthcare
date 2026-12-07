@@ -64,7 +64,7 @@ dd {
   font-weight: 600;
 }
 @media (max-width: 520px) {
-  .profile-email {
+  dl .profile-email {
     grid-template-columns: 1fr;
     gap: 0.18rem;
   }

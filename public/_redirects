@@ -1,0 +1,2 @@
+# Serve the app shell without a redirect so the service worker can use it offline.
+/index.html / 200
