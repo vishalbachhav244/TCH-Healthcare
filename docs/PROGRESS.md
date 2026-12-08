@@ -1,5 +1,10 @@
 # Progress ledger
 
+## Preview styling and Summary, 8 December 2026
+
+- Restored the checked-in shared stylesheet after a local rewrite removed the sign-in layout and responsive rules. The original working copy and a Git patch were saved outside the repository. [Restored sign-in](screenshots/restored-sign-in-390.png)
+- Moved Health trends below the appointment, report, bill and booking action so the first mobile viewport follows the selected Summary design. Added browser checks for narrow sign-in and for the report and bill cards to sit fully above the bottom dock. [Restored Summary](screenshots/restored-summary-390.png) · [Verification](TEST_REPORT.md#preview-styling-and-summary-8-december-2026)
+
 ## Doctor and Reception dashboard review, 7 December 2026
 
 1. **Reception appointments.** The appointment list and booking actions were easy to find on the live screen. Staff had to scan the list for arrival and completion counts. The new daily cards show totals and filter by state. [Updated Appointments](screenshots/reception-appointments-1440.png)

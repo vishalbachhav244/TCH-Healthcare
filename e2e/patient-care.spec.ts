@@ -12,6 +12,31 @@ async function signIn(page: Page, account: string, heading: string) {
   });
 }
 
+test('sign-in keeps the designed form layout on narrow and desktop screens', async ({
+  page,
+}, testInfo) => {
+  await page.goto('/sign-in');
+  const form = page.locator('.sign-in-form');
+  const story = page.getByRole('heading', { name: 'A clearer view of care.' });
+  const submit = page.getByRole('button', { name: 'Sign in', exact: true });
+  for (const width of [320, 390, 760, 768, 1440]) {
+    await page.setViewportSize({ width, height: 844 });
+    await expect(form).toHaveCSS('display', 'grid');
+    await expect(submit).toBeInViewport({ ratio: 1 });
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(
+      width,
+    );
+    if (width >= 768) await expect(story).toBeVisible();
+    else await expect(story).toBeHidden();
+    if (width === 390 || width === 1440) {
+      await page.screenshot({
+        path: testInfo.outputPath(`sign-in-${width}.png`),
+        animations: 'disabled',
+      });
+    }
+  }
+});
+
 test('patient dock opens care workflows with keyboard focus and restores records navigation', async ({
   page,
 }, testInfo) => {
@@ -40,12 +65,20 @@ test('patient dock opens care workflows with keyboard focus and restores records
     animations: 'disabled',
   });
   await page.setViewportSize({ width: 390, height: 844 });
+  const latestReport = page.getByRole('button', { name: /Lab report.*Lipid panel/ });
+  const bills = page.getByRole('region', { name: 'Recent' }).getByRole('button', { name: 'Bills' });
+  const dock = (await navigation.boundingBox())!;
+  for (const card of [latestReport, bills]) {
+    await expect(card).toBeInViewport({ ratio: 1 });
+    const bounds = (await card.boundingBox())!;
+    expect(bounds.y + bounds.height).toBeLessThan(dock.y);
+  }
+  await expect(page.getByRole('link', { name: 'View trends' })).toBeAttached();
   await page.screenshot({
     path: testInfo.outputPath('care-summary-390.png'),
     animations: 'disabled',
   });
 
-  const latestReport = page.getByRole('button', { name: /Lab report.*Lipid panel/ });
   await latestReport.press('Enter');
   await expect(page.getByRole('dialog', { name: 'Lipid panel' })).toBeVisible();
   await page.keyboard.press('Escape');

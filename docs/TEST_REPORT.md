@@ -1,5 +1,16 @@
 # Test report
 
+## Preview styling and Summary, 8 December 2026
+
+| Check | Evidence |
+| --- | --- |
+| Sign-in | The in-app preview recovered its form layout at 319 px. Chromium checked layout, reflow and the submit control at 320, 390, 760, 768 and 1440 px. |
+| Patient Summary | At 390 × 844 px, the latest report and bill fit above the bottom navigation. The report opens with keyboard input and returns focus on Escape. Health trends remains available below the booking action. |
+| Patient and staff layout | The light and dark portal checks passed with the selected axe rules. All 36 role dashboards passed their scoped route and reflow checks. |
+| Regression and release | 15 Chromium journeys and 4 focused unit tests passed. ESLint, test TypeScript, all three builds, install assets and offline reload checks passed. |
+
+[Mobile sign-in](screenshots/restored-sign-in-390.png) · [Mobile Summary](screenshots/restored-summary-390.png)
+
 ## Doctor and Reception dashboards, 7 December 2026
 
 | Check | Evidence |

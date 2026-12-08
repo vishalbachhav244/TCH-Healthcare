@@ -132,7 +132,6 @@
               </div>
             }
           </section>
-          <tc-patient-trends class="summary-trends" [preview]="true" />
           <section class="care-section summary-recent" aria-labelledby="summary-recent">
             <h2 id="summary-recent">Recent</h2>
             <button
@@ -186,6 +185,7 @@
           <button class="text-button summary-book" type="button" (click)="open(visitDialog)">
             Book a visit
           </button>
+          <tc-patient-trends class="summary-trends" [preview]="true" />
         </div>
         <section class="records-section summary-records" aria-labelledby="summary-records-heading">
           <h2 id="summary-records-heading">Your records</h2>
