@@ -4917,6 +4917,14 @@ paths:
                         - Immediate
                         - Urgent
                         - Standard
+                    temperature: &emergencyReading
+                      type: string
+                      description: Optional bedside reading, a decimal number as text.
+                    pulse: *emergencyReading
+                    respiratory: *emergencyReading
+                    systolic: *emergencyReading
+                    diastolic: *emergencyReading
+                    spo2: *emergencyReading
                 - type: object
                   required:
                     - caseId
@@ -6417,6 +6425,49 @@ paths:
           $ref: '#/components/responses/Error422'
         '503':
           $ref: '#/components/responses/Error503'
+  /inventory/counts/decision:
+    patch:
+      operationId: decideStockCount
+      summary: A second stores user approves or rejects a count that changes the ledger by more
+        than 5 units. Approving writes the count adjustment.
+      parameters:
+        - $ref: '#/components/parameters/Facility'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - requestId
+                - decision
+              properties:
+                requestId:
+                  type: string
+                decision:
+                  type: string
+                  enum:
+                    - approve
+                    - reject
+      responses:
+        '200':
+          description: Success.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Command'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '404':
+          $ref: '#/components/responses/Error404'
+        '409':
+          $ref: '#/components/responses/Error409'
+        '422':
+          $ref: '#/components/responses/Error422'
+        '503':
+          $ref: '#/components/responses/Error503'
   /procurement:
     get:
       operationId: getProcurementWorkspace
@@ -6632,6 +6683,10 @@ paths:
                   type: string
                   pattern: ^(?:(?:[01][0-9]|2[0-3]):(?:00|30)|24:00)$
                 endsAt: *a3
+                repeatDays:
+                  type: string
+                  description: Repeat the shift on this many consecutive days, 1 to 14.
+                  pattern: ^([1-9]|1[0-4])$
       responses:
         '200':
           description: Success.
@@ -12163,13 +12218,60 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/GoodsReceipt'
+    StockCountRequest:
+      type: object
+      required:
+        - id
+        - facilityId
+        - lotId
+        - reference
+        - reason
+        - expectedOnHand
+        - countedOnHand
+        - requestedBy
+        - requestedAt
+        - status
+      properties:
+        id:
+          type: string
+        facilityId:
+          type: string
+        lotId:
+          type: string
+        reference:
+          type: string
+        reason:
+          type: string
+        expectedOnHand:
+          type: integer
+        countedOnHand:
+          type: integer
+        requestedBy:
+          type: string
+        requestedAt:
+          type: integer
+        status:
+          type: string
+          enum:
+            - Pending
+            - Approved
+            - Rejected
+        decidedBy:
+          type: string
+        decidedAt:
+          type: integer
     InventoryData:
       type: object
       required:
         - lots
         - requisitions
         - orders
+        - countRequests
       properties:
+        countRequests:
+          type: array
+          items:
+            $ref: '#/components/schemas/StockCountRequest'
         lots:
           type: array
           items:

@@ -82,6 +82,28 @@ export interface GoodsReceipt {
   receivedBy: string;
 }
 
+export const countApprovalUnits = 5;
+
+/** A count that moves the ledger by more than 5 units needs a second person to approve it. */
+export function countNeedsApproval(expected: number, counted: number) {
+  return Math.abs(counted - expected) > countApprovalUnits;
+}
+
+export interface StockCountRequest {
+  id: string;
+  facilityId: string;
+  lotId: string;
+  reference: string;
+  reason: (typeof countReasons)[number];
+  expectedOnHand: number;
+  countedOnHand: number;
+  requestedBy: string;
+  requestedAt: number;
+  status: 'Pending' | 'Approved' | 'Rejected';
+  decidedBy?: string;
+  decidedAt?: number;
+}
+
 export interface CountFields {
   lotId: string;
   expectedOnHand: number;
@@ -102,6 +124,7 @@ export interface InventoryData {
   lots: StockLotView[];
   requisitions: RequisitionRow[];
   orders: ReceivingRow[];
+  countRequests: StockCountRequest[];
 }
 
 export interface ProcurementData {

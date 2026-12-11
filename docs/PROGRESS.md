@@ -386,3 +386,7 @@ The visual review covered the existing live desktop screens and the updated Chro
 
 - A roster shift can repeat for up to 14 days, and the whole repeat is refused if any day overlaps an existing shift. Emergency assessments take optional bedside readings, kept as a dated list and flagged when outside the usual range.
 - Fixed a bug found by the full run: a success banner that replaced one still on screen stayed hidden, because its fade had already finished. Banners now replay their animation when the text changes.
+
+## 12 December 2026: stock count approvals
+
+- A stock count that changes the ledger by more than 5 units is held as a request. The stores officer who counted cannot approve it. A second stores user (new demo account `storeshead`) approves or rejects it on the new "Count approvals" view. Approving writes the count adjustment to the ledger, and rejecting leaves the ledger unchanged. Approval is refused if stock moved after the count was taken.

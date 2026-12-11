@@ -1345,7 +1345,9 @@ export class Api {
 
   inventory(token: string, facility: string) {
     return this.get('inventory', token, facility).pipe(
-      map((value) => objectShape<InventoryData>(value, ['lots', 'requisitions', 'orders'])),
+      map((value) =>
+        objectShape<InventoryData>(value, ['lots', 'requisitions', 'orders', 'countRequests']),
+      ),
     );
   }
 
@@ -1413,6 +1415,21 @@ export class Api {
       expectedOnHand: String(fields.expectedOnHand),
       countedOnHand: String(fields.countedOnHand),
     });
+  }
+
+  decideStockCount(
+    token: string,
+    facility: string,
+    request: { id: string },
+    decision: 'approve' | 'reject',
+  ) {
+    return this.execute(
+      'inventory/counts/decision',
+      token,
+      facility,
+      { requestId: request.id, decision },
+      'PATCH',
+    );
   }
 
   workforce(token: string, facility: string, day: string) {

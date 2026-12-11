@@ -32,7 +32,7 @@ import { saveOutpatientChart } from './outpatient-chart';
 import { invoiceBalances, settleInvoiceBalance } from './invoice-balances';
 import { closeCollections, decideRefund } from './finance';
 import { claimCommand, recordCoverage } from './insurance';
-import { postGoodsReceipt, recordStockCount } from './inventory';
+import { postGoodsReceipt, decideStockCount, recordStockCount } from './inventory';
 import { purchaseOrderCommand, requisitionCommand } from './procurement';
 import { workforceCommand } from './workforce';
 import { biomedicalCommand } from './biomedical';
@@ -115,6 +115,7 @@ export async function command(
       db.prescriptions,
       db.stockLots,
       db.stockMovements,
+      db.stockCountRequests,
       db.refundDecisions,
       db.collectionCloses,
       db.insuranceCoverages,
@@ -746,6 +747,13 @@ export async function command(
           break;
         case 'inventory/goods-receipts':
           changed = await postGoodsReceipt(
+            scope(session, facilityRecord, 'D27', 'inventory'),
+            session,
+            payload,
+          );
+          break;
+        case 'inventory/counts/decision':
+          changed = await decideStockCount(
             scope(session, facilityRecord, 'D27', 'inventory'),
             session,
             payload,

@@ -34,9 +34,20 @@
   >
     Receiving
   </button>
+  <button
+    class="button secondary"
+    type="button"
+    [attr.aria-pressed]="view() === 'counts'"
+    (click)="show('counts')"
+  >
+    Count approvals
+  </button>
 </div>
 @if (notice()) {
   <p class="inline-notice success" role="status">{{ notice() }}</p>
+}
+@if (error() && view() === 'counts') {
+  <p class="inline-notice" role="alert">{{ error() }}</p>
 }
 @let state = data();
 @if (state.state === 'loading') {
@@ -61,7 +72,9 @@
         ? 'Medication stock lots'
         : view() === 'requests'
           ? 'Stock requisitions'
-          : 'Goods receiving';
+          : view() === 'counts'
+            ? 'Stock count approvals'
+            : 'Goods receiving';
     <div class="panel-heading">
       <div>
         <h2 id="stores-title">{{ title }}</h2>
@@ -75,7 +88,9 @@
             ? 'Find stock lot'
             : view() === 'requests'
               ? 'Find requisition'
-              : 'Find receiving order'
+              : view() === 'counts'
+                ? 'Find stock count'
+                : 'Find receiving order'
         }}</span>
         <input
           #q
@@ -107,7 +122,9 @@
             ? 'No stock lots match these filters.'
             : view() === 'requests'
               ? 'No requisitions match these filters.'
-              : 'No purchase orders match these filters.'
+              : view() === 'counts'
+                ? 'No stock counts are waiting or recorded for approval.'
+                : 'No purchase orders match these filters.'
         }}
       </p>
     } @else {
@@ -142,6 +159,9 @@
                       {{ lot.onHand }}
                       @if (lot.quarantined) {
                         <small>{{ lot.quarantined }} quarantined</small>
+                      }
+                      @if (pendingCount(lot.id)) {
+                        <small>Count awaiting approval</small>
                       }
                     </td>
                     <td>
@@ -201,6 +221,74 @@
                         </button>
                       } @else {
                         <span aria-label="No action available">—</span>
+                      }
+                    </td>
+                  </tr>
+                }
+              </tbody>
+            }
+            @case ('counts') {
+              <thead>
+                <tr>
+                  <th scope="col">Count and item</th>
+                  <th scope="col">Ledger and counted</th>
+                  <th scope="col">Status</th>
+                  <th scope="col">Action</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (request of countRequests().slice(0, limit()); track request.id) {
+                  <tr>
+                    <td>
+                      <strong>{{ lotLabel(request.lotId) }}</strong
+                      ><small>{{ request.reference }} · {{ request.reason }}</small
+                      ><small
+                        >Counted by {{ request.requestedBy }},
+                        {{ request.requestedAt | date: 'd MMM, HH:mm' : '+0530' }} IST</small
+                      >
+                    </td>
+                    <td>
+                      {{ request.expectedOnHand }} → {{ request.countedOnHand }}
+                      <small
+                        >Change {{ request.countedOnHand - request.expectedOnHand > 0 ? '+' : ''
+                        }}{{ request.countedOnHand - request.expectedOnHand }}</small
+                      >
+                    </td>
+                    <td>
+                      <span [class]="request.status | statusTone">{{ request.status }}</span>
+                      @if (request.decidedBy) {
+                        <small>By {{ request.decidedBy }}</small>
+                      }
+                    </td>
+                    <td>
+                      @if (request.status !== 'Pending') {
+                        <span aria-label="No action available">—</span>
+                      } @else if (
+                        store.writeAllowed('inventory') &&
+                        request.requestedBy !== store.session()?.name
+                      ) {
+                        <div class="acute-actions">
+                          <button
+                            class="text-button"
+                            type="button"
+                            [disabled]="busy()"
+                            [attr.aria-label]="'Approve count ' + request.reference"
+                            (click)="decide(request, 'approve')"
+                          >
+                            Approve
+                          </button>
+                          <button
+                            class="text-button"
+                            type="button"
+                            [disabled]="busy()"
+                            [attr.aria-label]="'Reject count ' + request.reference"
+                            (click)="decide(request, 'reject')"
+                          >
+                            Reject
+                          </button>
+                        </div>
+                      } @else {
+                        <small>Waiting for a second stores user</small>
                       }
                     </td>
                   </tr>
@@ -371,6 +459,12 @@
               required
             />
             <p class="subtle">Count on-hand units separately from quarantine.</p>
+            @if (needsApproval(edit.lot, form.controls.counted.value)) {
+              <p class="subtle" role="status">
+                This change is larger than 5 units, so a second stores user must approve it before
+                the stock changes.
+              </p>
+            }
             <label for="count-reason">Count reason</label
             ><select id="count-reason" formControlName="reason" required>
               <option value="">Choose a reason</option>

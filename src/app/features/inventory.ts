@@ -14,13 +14,15 @@ import {
   orderStatuses,
   requisitionPurposes,
   requisitionStatuses,
+  countNeedsApproval,
   type CountFields,
+  type StockCountRequest,
   type ReceivingRow,
   type RequisitionFields,
   type RequisitionRow,
 } from '../domain/procurement';
 
-type View = 'stock' | 'requests' | 'receiving';
+type View = 'stock' | 'requests' | 'receiving' | 'counts';
 type Editor =
   | { kind: 'request' }
   | { kind: 'withdraw'; request: RequisitionRow }
@@ -89,7 +91,9 @@ export class Inventory {
       ? ['Current', 'Expired', 'Out of stock']
       : this.view() === 'requests'
         ? requisitionStatuses
-        : orderStatuses,
+        : this.view() === 'counts'
+          ? ['Pending', 'Approved', 'Rejected']
+          : orderStatuses,
   );
   private readonly value = computed(() => {
     const data = this.data();
@@ -110,6 +114,10 @@ export class Inventory {
         count: data?.requisitions.filter((row) => row.status === 'Requested').length ?? 0,
       },
       { label: 'Open for receiving', count: data?.orders.filter(openPurchaseOrder).length ?? 0 },
+      {
+        label: 'Counts awaiting approval',
+        count: data?.countRequests.filter((row) => row.status === 'Pending').length ?? 0,
+      },
     ];
   });
   protected readonly lots = computed(
@@ -135,13 +143,57 @@ export class Inventory {
         this.matches(row.status, row.reference, this.item(row.productId), row.supplierName),
       ) ?? [],
   );
+  protected readonly countRequests = computed(
+    () =>
+      this.value()?.countRequests.filter((row) =>
+        this.matches(row.status, row.reference, this.lotLabel(row.lotId)),
+      ) ?? [],
+  );
   protected readonly matchesCount = computed(() =>
     this.view() === 'stock'
       ? this.lots().length
       : this.view() === 'requests'
         ? this.requests().length
-        : this.orders().length,
+        : this.view() === 'counts'
+          ? this.countRequests().length
+          : this.orders().length,
   );
+
+  protected lotLabel(lotId: string) {
+    const lot = this.value()?.lots.find((row) => row.id === lotId);
+    return lot ? this.item(lot.productId) + ' ' + lot.batch : lotId;
+  }
+
+  protected pendingCount(lotId: string) {
+    return this.value()?.countRequests.some(
+      (row) => row.lotId === lotId && row.status === 'Pending',
+    );
+  }
+
+  protected needsApproval(lot: StockLotView, counted: number) {
+    return Number.isSafeInteger(counted) && counted >= 0 && countNeedsApproval(lot.onHand, counted);
+  }
+
+  protected async decide(request: StockCountRequest, decision: 'approve' | 'reject') {
+    if (this.busy()) return;
+    const { token, facility } = this.scope();
+    this.error.set('');
+    this.notice.set('');
+    this.busy.set(true);
+    try {
+      await this.api.decideStockCount(token, facility, request, decision);
+      this.notice.set(
+        decision === 'approve'
+          ? 'Count approved and the stock ledger updated.'
+          : 'Count rejected. The stock ledger is unchanged.',
+      );
+    } catch (error) {
+      this.notice.set('');
+      this.error.set(errorMessage(error));
+    } finally {
+      this.busy.set(false);
+    }
+  }
 
   protected item(id: string) {
     return products.find((product) => product.id === id)?.name ?? id;
@@ -226,7 +278,11 @@ export class Inventory {
             reference,
             reason,
           });
-          this.notice.set('Stock count recorded.');
+          this.notice.set(
+            this.needsApproval(edit.lot, counted)
+              ? 'Count sent for approval. The ledger changes once a second stores user approves it.'
+              : 'Stock count recorded.',
+          );
           break;
       }
       dialog.close();

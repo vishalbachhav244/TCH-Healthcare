@@ -69,6 +69,11 @@ export const staff = {
   finance: { name: 'Sanjay Das', role: 'finance', facilities: ['mer-central', 'mer-north'] },
   claims: { name: 'Leena Patel', role: 'insurance', facilities: ['mer-central', 'mer-north'] },
   stores: { name: 'Anil Prakash', role: 'inventory', facilities: ['mer-central', 'mer-north'] },
+  storeshead: {
+    name: 'Kavita Rao',
+    role: 'inventory',
+    facilities: ['mer-central', 'mer-north'],
+  },
   procurement: {
     name: 'Meghna Sethi',
     role: 'procurement',

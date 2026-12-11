@@ -271,6 +271,7 @@ export async function handle(request: HttpRequest<unknown>): Promise<unknown> {
     'blood-bank/requests/status',
     'insurance/claims/status',
     'inventory/requisitions/withdraw',
+    'inventory/counts/decision',
     'procurement/requisitions/status',
     'procurement/orders/cancel',
     'workforce/shifts/status',
@@ -779,6 +780,7 @@ export async function handle(request: HttpRequest<unknown>): Promise<unknown> {
         [
           db.stockLots,
           db.stockMovements,
+          db.stockCountRequests,
           db.supplyRequisitions,
           db.purchaseOrders,
           db.goodsReceipts,

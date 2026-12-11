@@ -1118,6 +1118,34 @@ test('replenishes pharmacy stock through requisition, purchase order and partial
   await expect(
     pharmacy.getByRole('row', { name: new RegExp('GRN-602-PROC.*' + reference) }),
   ).toBeVisible();
+
+  await localLot.getByRole('button', { name: 'Record count' }).click();
+  await count.getByLabel('Counted on-hand quantity').fill('0');
+  await expect(count).toContainText('a second stores user must approve');
+  await count.getByLabel('Count reason').selectOption('Cycle count');
+  await count.getByLabel('Count reference').fill('CNT-602-PROC');
+  await count.getByRole('button', { name: 'Save stock count' }).click();
+  await expect(page.getByText('Count sent for approval.')).toBeVisible();
+  await expect(localLot).toContainText('Count awaiting approval');
+  await expect(localLot.getByRole('cell', { name: /(^|On hand )7( |$)/ })).toBeVisible();
+  await page.getByRole('button', { name: 'Count approvals', exact: true }).click();
+  const pending = page.getByRole('row', { name: /CNT-602-PROC/ });
+  await expect(pending).toContainText('Waiting for a second stores user');
+  await expect(pending.getByRole('button')).toHaveCount(0);
+
+  const supervisor = await page.context().newPage();
+  await signIn(supervisor, 'storeshead');
+  await supervisor.getByRole('button', { name: 'Count approvals', exact: true }).click();
+  const decision = supervisor.getByRole('row', { name: /CNT-602-PROC/ });
+  await expect(decision).toContainText('7 → 0');
+  await decision.getByRole('button', { name: 'Approve count CNT-602-PROC' }).click();
+  await expect(supervisor.getByText('Count approved and the stock ledger updated.')).toBeVisible();
+  await expect(decision).toContainText('Approved');
+  await expect(decision).toContainText('By Kavita Rao');
+  await expect(pharmacy.getByRole('row', { name: /Count adjustment.*CNT-602-PROC/ })).toContainText(
+    '-7',
+  );
+  await supervisor.close();
   await page.goto('/work/procurement');
   await expect(page.getByRole('heading', { name: 'Access restricted' })).toBeVisible();
   await buyer.close();

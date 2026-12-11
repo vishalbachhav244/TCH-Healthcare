@@ -77,7 +77,13 @@ import type { BloodRequest, BloodUnit } from '../domain/blood-bank';
 import type { ImagingOrder } from '../domain/radiology';
 import type { CollectionClose, RefundDecision } from '../domain/finance';
 import type { InsuranceClaim, InsuranceCoverage } from '../domain/insurance';
-import type { GoodsReceipt, PurchaseOrder, Requisition, Supplier } from '../domain/procurement';
+import type {
+  GoodsReceipt,
+  PurchaseOrder,
+  Requisition,
+  StockCountRequest,
+  Supplier,
+} from '../domain/procurement';
 import { initialSuppliers } from './procurement-seed';
 import type { StaffShift } from '../domain/workforce';
 import type { BiomedicalAsset, MaintenanceOrder } from '../domain/biomedical';
@@ -111,6 +117,7 @@ export const db = new Dexie('truecare-evaluation-v1') as Dexie & {
   careCharts: EntityTable<CareChart, 'admissionId'>;
   billingAdjustments: EntityTable<BillingAdjustment, 'id'>;
   backgroundRecords: EntityTable<BackgroundRecord, 'id'>;
+  stockCountRequests: EntityTable<StockCountRequest, 'id'>;
   referrals: EntityTable<Referral, 'id'>;
   prescriptions: EntityTable<Prescription, 'id'>;
   stockLots: EntityTable<StockLot, 'id'>;
@@ -861,6 +868,15 @@ db.version(48)
       .get('referenceDay');
     if (reference?.value === dayInIndia())
       await addMissedVisits(reference.value, (name) => transaction.table(name));
+  });
+
+db.version(49)
+  .stores({ stockCountRequests: 'id, facilityId, lotId' })
+  .upgrade(async (transaction) => {
+    const memberships = transaction.table<StaffMembership, string>('memberships');
+    for (const grant of initialStaff.filter((row) => row.account === 'storeshead')) {
+      if (!(await memberships.get(grant.id))) await memberships.add(grant);
+    }
   });
 
 async function addCareCharts(table: <T>(name: string) => Dexie.Table<T, string>) {
