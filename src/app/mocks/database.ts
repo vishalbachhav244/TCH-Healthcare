@@ -1,3 +1,5 @@
+import type { CareChart } from '../domain/care-chart';
+import { seedCareChart } from './care-chart';
 import type { Addendum, Referral } from '../domain/opd';
 import { clinicHistory } from './clinic-history';
 import type { ResultReview } from '../domain/doctor-workspace';
@@ -102,6 +104,7 @@ export const db = new Dexie('truecare-evaluation-v1') as Dexie & {
   facilities: EntityTable<Facility, 'id'>;
   memberships: EntityTable<StaffMembership, 'id'>;
   addenda: EntityTable<Addendum, 'id'>;
+  careCharts: EntityTable<CareChart, 'admissionId'>;
   referrals: EntityTable<Referral, 'id'>;
   prescriptions: EntityTable<Prescription, 'id'>;
   stockLots: EntityTable<StockLot, 'id'>;
@@ -813,6 +816,17 @@ async function addClinicHistory(
   ]);
 }
 
+async function addCareCharts(table: <T>(name: string) => Dexie.Table<T, string>) {
+  const assignments = await table<WardAssignment>('wardAssignments').toArray();
+  await table<CareChart>('careCharts').bulkPut(
+    assignments.map((row, i) => seedCareChart(row.admissionId, row.facilityId, i)),
+  );
+}
+
+db.version(45)
+  .stores({ careCharts: 'admissionId, facilityId' })
+  .upgrade((transaction) => addCareCharts((name) => transaction.table(name)));
+
 db.version(44)
   .stores({ addenda: 'id, encounterId', referrals: 'id, encounterId, facilityId' })
   .upgrade(async (transaction) => {
@@ -879,6 +893,9 @@ export function initialize() {
         db.outpatientCharts,
         db.visitBriefs,
         db.followUps,
+        db.careCharts,
+        db.addenda,
+        db.referrals,
       ],
       async (transaction) => {
         if (await db.metadata.get('referenceDay')) return;
@@ -935,6 +952,7 @@ export function initialize() {
         await seedPatientProfiles(transaction, referenceDay);
         await addClinicDay(referenceDay, (name) => transaction.table(name));
         await addClinicHistory(referenceDay, (name) => transaction.table(name));
+        await addCareCharts((name) => transaction.table(name));
         await db.metadata.add({ key: 'referenceDay', value: referenceDay });
       },
     )

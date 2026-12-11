@@ -1481,6 +1481,37 @@ paths:
         '403': { $ref: '#/components/responses/Error403' }
         '409': { description: The report changed or is not published. }
         '422': { description: The request is invalid. }
+  /ward/care-chart:
+    get:
+      operationId: getCareChart
+      summary: Diet, inpatient medicines and doses for an assigned admission.
+      parameters:
+        - $ref: '#/components/parameters/Facility'
+        - { name: admissionId, in: query, required: true, schema: { type: string } }
+        - { name: role, in: query, required: true, schema: { type: string } }
+      responses:
+        '200':
+          description: Success.
+          content:
+            application/json:
+              schema: { type: object, required: [medicines, doses] }
+        '403': { $ref: '#/components/responses/Error403' }
+    post:
+      operationId: updateCareChart
+      summary: Order or stop a medicine, set diet, record a dose or reconcile for discharge.
+      parameters:
+        - $ref: '#/components/parameters/Facility'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, required: [admissionId, role, action, version] }
+      responses:
+        '200':
+          description: Success.
+        '403': { $ref: '#/components/responses/Error403' }
+        '409': { description: The chart or medicine changed. }
+        '422': { description: The request is invalid. }
   /clinical/schedule:
     get:
       operationId: getOwnSchedule

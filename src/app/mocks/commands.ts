@@ -43,6 +43,7 @@ import { automationCommand } from './automation';
 import { documentCommand } from './patient-documents';
 import { bookFamilyVisit, changeFamilyAccess, issueFamilyPass } from './family-access';
 import { checkInAppointment } from './arrival';
+import { careChartCommand } from './care-chart';
 import { deskArrival, walkIn } from './front-desk';
 import { addAddendum, bookReferral, recordTriage, refer } from './opd';
 import { requireDiscovery } from './public-care';
@@ -140,6 +141,7 @@ export async function command(
       db.followUps,
       db.resultReviews,
       db.addenda,
+      db.careCharts,
       db.referrals,
       db.visitBriefs,
       db.wardAssignments,
@@ -925,6 +927,19 @@ export async function command(
             path.endsWith('/sign'),
           );
           break;
+        case 'ward/care-chart': {
+          const role =
+            payload['role'] === 'inpatient-physician' ? 'inpatient-physician' : 'nursing-station';
+          const facility = scope(
+            session,
+            facilityRecord,
+            role === 'inpatient-physician' ? 'D14' : 'D15',
+            role,
+          );
+          const id = await careChartCommand(facility, session, role, payload);
+          changed = { ...event(facility, 'CareChartUpdated', id), actor: session.account };
+          break;
+        }
         case 'inpatient-physician/rounds':
         case 'inpatient-physician/orders':
         case 'inpatient-physician/orders/cancel':

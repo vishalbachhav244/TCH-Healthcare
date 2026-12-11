@@ -1,4 +1,5 @@
 import type { TriageList, VisitExtras } from '../domain/opd';
+import type { CareChart } from '../domain/care-chart';
 import type { FrontDesk } from '../domain/front-desk';
 import { HttpClient, HttpErrorResponse, HttpHeaders } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
@@ -788,6 +789,12 @@ export class Api {
   visitExtras(token: string, facility: string, encounterId: string) {
     return this.get('clinical/visit-extras', token, facility, { encounterId }).pipe(
       map((value) => objectShape<VisitExtras>(value, ['signed', 'addenda', 'referrals'])),
+    );
+  }
+
+  careChart(token: string, facility: string, admissionId: string, role: string) {
+    return this.get('ward/care-chart', token, facility, { admissionId, role }).pipe(
+      map((value) => objectShape<CareChart>(value, ['medicines', 'doses'])),
     );
   }
 

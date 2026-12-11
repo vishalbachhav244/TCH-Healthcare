@@ -31,6 +31,7 @@ import {
   type WardRecordVersion,
   type WardRole,
 } from '../domain/ward-care';
+import { CareChartPanel } from './care-chart';
 
 type Editor = { context: WardRecordVersion } & (
   | { action: 'round' | 'order' | 'observation' }
@@ -53,7 +54,7 @@ const submitLabels: Record<Editor['action'], string> = {
 };
 
 @Component({
-  imports: [DatePipe, NgIcon, ReactiveFormsModule, RouterLink, StatusTone],
+  imports: [CareChartPanel, DatePipe, NgIcon, ReactiveFormsModule, RouterLink, StatusTone],
   templateUrl: './ward-care.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })

@@ -1,3 +1,4 @@
+import { careChart } from './care-chart';
 import { frontDesk } from './front-desk';
 import { triageList, visitExtras } from './opd';
 import { doctorInbox, doctorPatients, doctorSchedule } from './doctor-workspace';
@@ -632,6 +633,16 @@ export async function handle(request: HttpRequest<unknown>): Promise<unknown> {
       return db.transaction('r', [db.theatreCases, db.admissions, db.patients, db.beds], () =>
         theatreView(facility, params.get('day')),
       );
+    }
+    case 'ward/care-chart': {
+      const role =
+        params.get('role') === 'inpatient-physician' ? 'inpatient-physician' : 'nursing-station';
+      const facility = scope(
+        session,
+        facilityRecord,
+        role === 'inpatient-physician' ? 'D14' : 'D15',
+      );
+      return careChart(facility, session, role, params.get('admissionId') ?? '');
     }
     case 'inpatient-physician':
     case 'nursing-station':

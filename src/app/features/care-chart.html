@@ -1,0 +1,110 @@
+@let state = data();
+<section class="panel" aria-labelledby="care-chart-title">
+  <h2 id="care-chart-title">Medicines and diet</h2>
+  @if (state.state === 'loading') {
+    <p role="status">Loading the medicine chart…</p>
+  } @else if (state.state === 'error') {
+    <p role="alert">{{ state.message }}</p>
+  } @else {
+    @let chart = state.data;
+    <div class="diet">
+      <span
+        >Diet: <strong>{{ chart.diet || 'Not set' }}</strong></span
+      >
+      @if (physician() && writable()) {
+        <label
+          >Change diet
+          <select #diet (change)="send(chart, 'diet', { diet: diet.value })" [disabled]="busy()">
+            <option value="">Choose</option>
+            @for (item of diets; track item) {
+              <option [value]="item">{{ item }}</option>
+            }
+          </select>
+        </label>
+      }
+    </div>
+    <ul>
+      @for (medicine of active(chart); track medicine.id) {
+        <li>
+          <div class="what">
+            <strong>{{ medicine.name }} {{ medicine.dose }}</strong>
+            <small>{{ medicine.frequency }} · {{ medicine.orderedBy }}</small>
+            @for (dose of doses(chart, medicine.id); track dose.id) {
+              <small
+                >{{ dose.outcome }} {{ dose.at | date: 'd MMM, HH:mm' : '+0530' }} by {{ dose.by }}
+                {{ dose.note ? '· ' + dose.note : '' }}</small
+              >
+            }
+            @if (medicine.home) {
+              <small>At discharge: {{ medicine.home }}</small>
+            }
+          </div>
+          @if (writable() && physician()) {
+            <div class="actions">
+              <label
+                >After discharge
+                <select
+                  #home
+                  [value]="medicine.home ?? ''"
+                  (change)="send(chart, 'home', { medicineId: medicine.id, home: home.value })"
+                  [disabled]="busy()"
+                >
+                  <option value="">Not decided</option>
+                  @for (item of homePlans; track item) {
+                    <option [value]="item" [selected]="item === medicine.home">{{ item }}</option>
+                  }
+                </select>
+              </label>
+              <button
+                type="button"
+                class="text-button"
+                [disabled]="busy()"
+                [attr.aria-label]="'Stop ' + medicine.name"
+                (click)="send(chart, 'stop', { medicineId: medicine.id })"
+              >
+                Stop
+              </button>
+            </div>
+          } @else if (writable()) {
+            <div class="actions">
+              <label>Note<input #note maxlength="200" /></label>
+              @for (outcome of outcomes; track outcome) {
+                <button
+                  type="button"
+                  class="button secondary"
+                  [disabled]="busy()"
+                  [attr.aria-label]="outcome + ': ' + medicine.name"
+                  (click)="
+                    send(chart, 'dose', { medicineId: medicine.id, outcome, note: note.value })
+                  "
+                >
+                  {{ outcome }}
+                </button>
+              }
+            </div>
+          }
+        </li>
+      } @empty {
+        <li class="what">No inpatient medicines ordered.</li>
+      }
+    </ul>
+    @if (physician() && writable()) {
+      <form [formGroup]="order" (submit)="$event.preventDefault(); addOrder(chart)">
+        <label>Medicine<input formControlName="name" maxlength="80" /></label>
+        <label>Dose<input formControlName="dose" maxlength="40" /></label>
+        <label
+          >Frequency
+          <select formControlName="frequency">
+            @for (item of frequencies; track item) {
+              <option [value]="item">{{ item }}</option>
+            }
+          </select>
+        </label>
+        <button type="submit" class="button secondary" [disabled]="busy()">Add medicine</button>
+      </form>
+    }
+    @if (error()) {
+      <p class="field-error" role="alert">{{ error() }}</p>
+    }
+  }
+</section>
