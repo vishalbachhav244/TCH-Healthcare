@@ -76,6 +76,7 @@ const sources = {
   AppointmentBooked: ['Appointment booked', 'visits', 'appointments'],
   AppointmentRescheduled: ['Appointment rescheduled', 'visits', 'appointments'],
   AppointmentCancelled: ['Appointment cancelled', 'visits', 'appointments'],
+  AppointmentNoShow: ['Appointment marked as missed', 'visits', 'appointments'],
   WaitlistBooked: ['Waitlist appointment booked', 'visits', 'appointments'],
   PatientCheckedIn: ['Checked in for your visit', 'visits', 'appointments'],
   FollowUpBooked: ['Follow-up booked', 'visits', 'appointments'],

@@ -371,3 +371,35 @@ it('dispenses across lots with versioned quantities and credits the original fil
     balancesBefore[1]!.onHand - 2,
   ]);
 }, 60_000);
+
+it('marks a booking as missed only after its grace period and at the current version', async ({
+  onTestFinished,
+}) => {
+  const at = (time: string) => Date.parse(`${dayInIndia()}T${time}:00+05:30`);
+  const clock = vi.spyOn(Date, 'now').mockReturnValue(at('00:00'));
+  onTestFinished(() => {
+    clock.mockRestore();
+  });
+  let reception = await login('reception');
+  const booked = (
+    await db.appointments.where('[facilityId+day]').equals([facility, dayInIndia()]).toArray()
+  ).find((row) => row.status === 'Booked')!;
+  const mark = (version: number) =>
+    send(
+      'PATCH',
+      'appointments/no-show',
+      { appointmentId: booked.id, version: String(version) },
+      reception,
+    );
+  const version = booked.version ?? 0;
+  await expect(mark(version)).rejects.toMatchObject({ status: 409 });
+  clock.mockReturnValue(at('23:59'));
+  reception = await login('reception');
+  await expect(mark(version + 5)).rejects.toMatchObject({ status: 409 });
+  await mark(version);
+  await expect(db.appointments.get(booked.id)).resolves.toMatchObject({
+    status: 'No show',
+    version: version + 1,
+  });
+  await expect(mark(version + 1)).rejects.toMatchObject({ status: 409 });
+}, 60_000);

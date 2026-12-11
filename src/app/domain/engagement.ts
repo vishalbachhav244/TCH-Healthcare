@@ -70,7 +70,7 @@ export interface CrmData {
 
 export function enquiryStatus(enquiry: Enquiry, booking?: EnquiryBooking): EnquiryStatus {
   if (enquiry.closedReason) return 'Closed';
-  if (booking && booking.status !== 'Cancelled') return 'Booked';
+  if (booking && !['Cancelled', 'No show'].includes(booking.status)) return 'Booked';
   if (enquiry.attempts.some((attempt) => attempt.outcome === 'Reached')) return 'Contacted';
   return enquiry.assignee ? 'Assigned' : 'New';
 }

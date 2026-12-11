@@ -11,7 +11,13 @@ import { readAppointmentPass } from '../core/qr-pass';
 import { SessionStore } from '../core/session';
 import { StatusTone } from '../design-system/format';
 import { Ring } from '../design-system/ring';
-import { dayInIndia, observations, shiftDay, type AppointmentRow } from '../domain/operations';
+import {
+  canMarkNoShow,
+  dayInIndia,
+  observations,
+  shiftDay,
+  type AppointmentRow,
+} from '../domain/operations';
 import { labCatalogue } from '../domain/diagnostics';
 import type { FollowUpSummary } from '../domain/continuity';
 import { ClinicalPrescriptions } from './clinical-prescriptions';
@@ -36,7 +42,7 @@ const descriptions = {
   clinical: 'Review your assigned patients and complete consultations.',
 } as const;
 const states = {
-  appointments: ['Booked', 'Checked in', 'In consultation', 'Completed', 'Cancelled'],
+  appointments: ['Booked', 'Checked in', 'In consultation', 'Completed', 'No show', 'Cancelled'],
   queue: ['Waiting', 'Called', 'In consultation', 'Skipped'],
   clinical: ['Checked in', 'In consultation', 'Completed'],
 };
@@ -407,7 +413,11 @@ export class AccessWorklist {
     }
   }
 
-  protected offerCancellation(row: AppointmentRow, dialog: HTMLDialogElement) {
+  protected readonly missed = signal(false);
+  protected readonly canMarkNoShow = canMarkNoShow;
+
+  protected offerCancellation(row: AppointmentRow, dialog: HTMLDialogElement, missed = false) {
+    this.missed.set(missed);
     this.cancellationTarget.set(row);
     this.dialogFailure.set('');
     dialog.showModal();
@@ -418,9 +428,9 @@ export class AccessWorklist {
     if (!current) return;
     if (
       await this.execute(
-        'appointments/cancel',
+        this.missed() ? 'appointments/no-show' : 'appointments/cancel',
         { appointmentId: current.id, version: String(current.version ?? 0) },
-        'Appointment cancelled.',
+        this.missed() ? 'Appointment marked as a no-show.' : 'Appointment cancelled.',
         true,
         'PATCH',
       )

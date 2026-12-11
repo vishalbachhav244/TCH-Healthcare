@@ -1,4 +1,5 @@
 import {
+  canMarkNoShow,
   dayInIndia,
   isConsultationInvoice,
   observations,
@@ -208,6 +209,26 @@ export async function command(
           const facility = scope(session, facilityRecord, 'D10', 'schedule-exceptions');
           const result = await updateException(facility, path, payload);
           changed = { ...event(facility, result.type, result.id), actor: session.account };
+          break;
+        }
+        case 'appointments/no-show': {
+          const facility = scope(session, facilityRecord, 'D10', 'appointments');
+          const appointment = await appointmentAt(facility, field(payload, 'appointmentId'));
+          const version = appointment.version ?? 0;
+          if (field(payload, 'version') !== String(version))
+            throw new ApiError(409, 'This appointment has changed. Refresh and try again.');
+          if (!canMarkNoShow(appointment))
+            throw new ApiError(
+              409,
+              'A booking can be marked as missed 15 minutes after its start time.',
+            );
+          await changeFollowUpAppointment(appointment);
+          await db.appointments.update(appointment.id, {
+            status: 'No show',
+            pass: undefined,
+            version: version + 1,
+          });
+          changed = event(facility, 'AppointmentNoShow', appointment.id);
           break;
         }
         case 'appointments/reschedule':

@@ -222,6 +222,15 @@
               </td>
               @if (store.writeAllowed(kind)) {
                 <td>
+                  @if (kind === 'appointments' && canMarkNoShow(row.appointment)) {
+                    <button
+                      type="button"
+                      class="text-button"
+                      (click)="offerCancellation(row, cancelDialog, true)"
+                    >
+                      No-show
+                    </button>
+                  }
                   @if (
                     kind === 'appointments' &&
                     row.appointment.status === 'Booked' &&
@@ -538,7 +547,7 @@
 
 <dialog #cancelDialog aria-labelledby="cancel-heading">
   <div class="dialog-head">
-    <h2 id="cancel-heading">Cancel appointment</h2>
+    <h2 id="cancel-heading">{{ missed() ? 'Mark as no-show' : 'Cancel appointment' }}</h2>
     <button class="icon-button" aria-label="Close" type="button" (click)="cancelDialog.close()">
       <ng-icon name="close" />
     </button>
@@ -549,7 +558,11 @@
         <strong>{{ row.patient.name }}</strong> · {{ row.appointment.day }} at
         {{ row.appointment.time }} IST
       </p>
-      <p>The appointment pass will expire and the time will become available again.</p>
+      @if (missed()) {
+        <p>The patient did not arrive. Their pass will expire and they can be booked again.</p>
+      } @else {
+        <p>The appointment pass will expire and the time will become available again.</p>
+      }
       @if (dialogFailure()) {
         <p class="field-error" role="alert">{{ dialogFailure() }}</p>
       }
@@ -562,7 +575,7 @@
           [disabled]="busy()"
           (click)="cancelAppointment(cancelDialog)"
         >
-          Confirm cancellation
+          {{ missed() ? 'Confirm no-show' : 'Confirm cancellation' }}
         </button>
       </div>
     </div>

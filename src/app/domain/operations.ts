@@ -48,7 +48,7 @@ export interface Appointment {
   day: string;
   time: string;
   channel: 'Scheduled' | 'Walk-in';
-  status: 'Booked' | 'Checked in' | 'In consultation' | 'Completed' | 'Cancelled';
+  status: 'Booked' | 'Checked in' | 'In consultation' | 'Completed' | 'Cancelled' | 'No show';
   pass?: string;
   version?: number;
   followUpId?: string;
@@ -254,6 +254,7 @@ export type EventType =
   | 'AppointmentBooked'
   | 'AppointmentRescheduled'
   | 'AppointmentCancelled'
+  | 'AppointmentNoShow'
   | 'WaitlistJoined'
   | 'WaitlistBooked'
   | 'WaitlistWithdrawn'
@@ -409,4 +410,15 @@ export function invoiceStatus(amounts: InvoiceAmounts) {
   return amounts.creditedMinor === amounts.totalMinor && amounts.totalMinor > 0
     ? 'Credited'
     : 'Paid';
+}
+
+/** A booking can be marked missed once its start time is 15 minutes past without a check-in. */
+export function canMarkNoShow(
+  appointment: Pick<Appointment, 'day' | 'time' | 'status'>,
+  now = Date.now(),
+) {
+  return (
+    appointment.status === 'Booked' &&
+    Date.parse(`${appointment.day}T${appointment.time}:00+05:30`) + 15 * 60_000 <= now
+  );
 }

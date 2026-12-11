@@ -95,7 +95,7 @@ function followUpStatus(
 ): FollowUpSummary['status'] {
   if (request.withdrawnAt !== undefined) return 'Withdrawn';
   if (appointment?.status === 'Completed') return 'Completed';
-  if (appointment && appointment.status !== 'Cancelled') return 'Booked';
+  if (appointment && !['Cancelled', 'No show'].includes(appointment.status)) return 'Booked';
   return request.endsOn < dayInIndia() ? 'Expired' : 'To book';
 }
 

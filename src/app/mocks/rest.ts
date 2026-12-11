@@ -247,6 +247,7 @@ export async function handle(request: HttpRequest<unknown>): Promise<unknown> {
     'subscriptions',
     'appointments/reschedule',
     'appointments/cancel',
+    'appointments/no-show',
     'clinical/follow-ups/withdraw',
     'scheduling/waitlist/status',
     'scheduling/exceptions/release',

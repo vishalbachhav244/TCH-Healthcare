@@ -2224,6 +2224,45 @@ paths:
           $ref: '#/components/responses/Error422'
         '503':
           $ref: '#/components/responses/Error503'
+  /appointments/no-show:
+    patch:
+      operationId: markAppointmentNoShow
+      summary: Mark a booked appointment as missed 15 minutes after its start time.
+      parameters:
+        - $ref: '#/components/parameters/Facility'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                appointmentId:
+                  type: string
+                version:
+                  type: string
+              required:
+                - appointmentId
+                - version
+      responses:
+        '200':
+          description: Success.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Command'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '404':
+          $ref: '#/components/responses/Error404'
+        '409':
+          $ref: '#/components/responses/Error409'
+        '422':
+          $ref: '#/components/responses/Error422'
+        '503':
+          $ref: '#/components/responses/Error503'
   /queue/options:
     get:
       operationId: getQueueTransferOptions
@@ -8336,7 +8375,7 @@ components:
           enum: ['Scheduled', 'Walk-in']
         status:
           type: 'string'
-          enum: ['Booked', 'Checked in', 'In consultation', 'Completed', 'Cancelled']
+          enum: ['Booked', 'Checked in', 'In consultation', 'Completed', 'Cancelled', 'No show']
         version:
           type: integer
         followUpId:
@@ -9736,6 +9775,7 @@ components:
             - In consultation
             - Completed
             - Cancelled
+            - No show
     ScheduleException:
       type: object
       required:
@@ -12055,6 +12095,7 @@ components:
             - In consultation
             - Completed
             - Cancelled
+            - No show
     CrmEnquiry:
       type: object
       required:

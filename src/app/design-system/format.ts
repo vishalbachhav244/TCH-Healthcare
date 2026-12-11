@@ -96,6 +96,7 @@ export class StatusTone implements PipeTransform {
         'Priority',
         'Maintenance',
         'Cancelled',
+        'No show',
         'Declined',
         'Expired',
         'Withdrawn',

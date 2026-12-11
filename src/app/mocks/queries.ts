@@ -261,9 +261,14 @@ export async function dashboard(
 }
 
 function appointmentOrder(appointment: Appointment) {
-  const status = ['Checked in', 'In consultation', 'Booked', 'Completed', 'Cancelled'].indexOf(
-    appointment.status,
-  );
+  const status = [
+    'Checked in',
+    'In consultation',
+    'Booked',
+    'Completed',
+    'No show',
+    'Cancelled',
+  ].indexOf(appointment.status);
   return status * 10_000 + Number(appointment.time.replace(':', ''));
 }
 
