@@ -70,37 +70,55 @@ export class PatientSharing {
   protected readonly recordKind = toSignal(this.grant.controls.recordKind.valueChanges, {
     initialValue: this.grant.controls.recordKind.value,
   });
-  protected readonly choices = computed(() => {
+  private readonly catalogue = computed(() => {
     const response = this.response();
     if (response.state !== 'ready') return [];
     const data = response.data;
-    switch (this.recordKind()) {
-      case 'Laboratory report':
-        return data.reports.map(({ id, version, test, accession }) => ({
-          id,
-          version,
-          label: test + ' · ' + accession,
-        }));
-      case 'Imaging report':
-        return data.imagingReports.map(({ id, version, study, publishedAt }) => ({
-          id,
-          version,
-          label: study + ' · ' + releaseDate(publishedAt),
-        }));
-      case 'Discharge summary':
-        return data.dischargeSummaries.map(({ admissionId, version, releasedAt }) => ({
-          id: admissionId,
-          version,
-          label: 'Discharge summary · ' + releaseDate(releasedAt),
-        }));
-      case 'Patient document':
-        return data.documents.map(({ id, version, title, format }) => ({
-          id,
-          version,
-          label: title + ' · ' + format,
-        }));
-    }
+    const entry = (kind: RecordReference['kind'], id: string, version: number, label: string) => ({
+      kind,
+      id,
+      version,
+      label,
+    });
+    return [
+      ...data.reports.map((r) =>
+        entry('Laboratory report', r.id, r.version, r.test + ' · ' + r.accession),
+      ),
+      ...data.imagingReports.map((r) =>
+        entry('Imaging report', r.id, r.version, r.study + ' · ' + releaseDate(r.publishedAt)),
+      ),
+      ...data.dischargeSummaries.map((r) =>
+        entry(
+          'Discharge summary',
+          r.admissionId,
+          r.version,
+          'Discharge summary · ' + releaseDate(r.releasedAt),
+        ),
+      ),
+      ...data.documents.map((r) =>
+        entry('Patient document', r.id, r.version, r.title + ' · ' + r.format),
+      ),
+    ];
   });
+  protected readonly choices = computed(() =>
+    this.catalogue().filter((item) => item.kind === this.recordKind()),
+  );
+  private readonly selection = toSignal(this.grant.controls.recordSelection.valueChanges, {
+    initialValue: '',
+  });
+  protected readonly others = computed(() => {
+    const chosen = this.selection().split('|')[0];
+    return chosen ? this.catalogue().filter((item) => item.id !== chosen) : [];
+  });
+  /** Extra records ticked for this consent, as `kind|id|version`. */
+  protected readonly extras = signal<ReadonlySet<string>>(new Set());
+
+  protected toggleExtra(value: string, on: boolean) {
+    const next = new Set(this.extras());
+    if (on) next.add(value);
+    else next.delete(value);
+    this.extras.set(next);
+  }
 
   protected async issue() {
     if (this.busy() || this.connector.invalid) return;
@@ -132,6 +150,7 @@ export class PatientSharing {
   protected open(request: RequestSummary, action: ConsentAction, dialog: HTMLDialogElement) {
     this.selected.set({ request, action });
     this.grant.reset();
+    this.extras.set(new Set());
     this.error.set('');
     dialog.showModal();
   }
@@ -151,7 +170,17 @@ export class PatientSharing {
         facility,
         target.request,
         target.action,
-        target.action === 'grant' ? { reportId, recordVersion, hours, recordKind } : undefined,
+        target.action === 'grant'
+          ? {
+              reportId,
+              recordVersion,
+              hours,
+              recordKind,
+              additional: [...this.extras()]
+                .filter((value) => value.split('|')[1] !== reportId)
+                .join('\n'),
+            }
+          : undefined,
       );
       this.notice.set(
         target.action === 'grant'

@@ -59,7 +59,12 @@
           <strong>{{ item.connector.recipient }}</strong>
           <p>{{ item.purpose }} · {{ item.createdAt | date: 'd MMM' : '+0530' }}</p>
           @if (item.recordKind) {
-            <p>{{ item.recordKind }}</p>
+            <p>
+              {{ item.recordKind }}
+              @if (item.additionalCount) {
+                and {{ item.additionalCount }} more
+              }
+            </p>
           }
           @if (item.expiresAt) {
             <p>Consent expires {{ item.expiresAt | date: 'd MMM, HH:mm' : '+0530' }} IST</p>
@@ -160,12 +165,29 @@
         @if (state.state === 'ready' && !choices().length) {
           <p class="subtle" role="status">There are no available records of this type.</p>
         }
+        @if (others().length) {
+          <fieldset class="values">
+            <legend>Also share (optional)</legend>
+            @for (record of others(); track record.id) {
+              @let value = record.kind + '|' + record.id + '|' + record.version;
+              <label class="tick"
+                ><input
+                  #tick
+                  type="checkbox"
+                  [checked]="extras().has(value)"
+                  (change)="toggleExtra(value, tick.checked)"
+                />
+                {{ record.kind }}: {{ record.label }}</label
+              >
+            }
+          </fieldset>
+        }
         <label for="consent-duration">Consent duration</label
         ><select id="consent-duration" formControlName="hours">
           <option value="24">24 hours</option>
           <option value="168">7 days</option>
         </select>
-        <p class="subtle">The recipient gets access to the selected record version.</p>
+        <p class="subtle">The recipient gets access to the selected record versions only.</p>
       } @else if (target.action === 'revoke') {
         <p>The recipient will lose access to the record immediately.</p>
       } @else {

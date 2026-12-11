@@ -63,6 +63,8 @@ export interface RecordReference {
 export interface ConsentGrant {
   requestId: string;
   record: RecordReference;
+  /** Further records the patient chose to share under the same consent. */
+  additional?: RecordReference[];
   expiresAt: number;
   revoked: boolean;
 }
@@ -91,9 +93,17 @@ export interface RequestSummary {
   createdAt: number;
   version: number;
   expiresAt?: number;
+  additionalCount?: number;
   reportId?: string;
   recordKind?: RecordReference['kind'];
   decision?: RequestStatus;
+}
+
+/** A further record shared under the same consent, shown as plain lines. */
+export interface SharedExtra {
+  kind: RecordReference['kind'];
+  title: string;
+  lines: string[];
 }
 
 export interface SharedReport {
@@ -136,7 +146,9 @@ export interface SharedDischargeSummary extends DischargeFields {
   expiresAt: number;
 }
 
-export type SharedRecord =
+export type SharedRecord = { also?: SharedExtra[] } & SharedRecordBody;
+
+type SharedRecordBody =
   | SharedReport
   | SharedDocument
   | SharedImagingReport

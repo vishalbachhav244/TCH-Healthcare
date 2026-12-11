@@ -2059,6 +2059,7 @@ export class Api {
       hours: string;
       recordKind: RecordReference['kind'];
       recordVersion: string;
+      additional?: string;
     },
   ) {
     return this.execute(

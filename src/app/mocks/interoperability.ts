@@ -5,6 +5,7 @@ import {
   requestPurposes,
   type AuditSummary,
   type ConsentGrant,
+  type SharedExtra,
   type Connector,
   type ConnectorSummary,
   type EffectiveStatus,
@@ -93,6 +94,7 @@ async function summarize(
     version: request.version,
     expiresAt: grant?.expiresAt,
     ...(grant ? { recordKind: grant.record.kind } : {}),
+    ...(grant?.additional ? { additionalCount: grant.additional.length } : {}),
     ...(includeSelection ? { reportId: grant?.record.id, decision: request.status } : {}),
   };
 }
@@ -500,6 +502,60 @@ async function releasedSource(
   }
 }
 
+/** One `kind|id|version` per line, each checked against what the facility has released. */
+async function extraReferences(
+  facility: Facility,
+  patientId: string,
+  value: unknown,
+  primary: string,
+) {
+  if (value === undefined || value === '') return [];
+  const lines = typeof value === 'string' ? value.split('\n') : [];
+  if (!lines.length || lines.length > 10) throw new ApiError(422, 'Choose up to ten more records.');
+  const references: RecordReference[] = [];
+  for (const line of lines) {
+    const [name, id, version] = line.split('|');
+    const kind = exchangeRecordKinds.find((option) => option === name);
+    const source = kind && id && (await releasedSource(facility, patientId, kind, id));
+    if (!kind || !source || String(source.version) !== version)
+      throw new ApiError(409, 'A selected record changed. Choose it again.');
+    if (id !== primary && !references.some((item) => item.id === id))
+      references.push({ kind, id, version: source.version });
+  }
+  return references;
+}
+
+/** Records that changed or were withdrawn since consent are left out. */
+async function extraRecords(facility: Facility, patientId: string, references: RecordReference[]) {
+  const records: SharedExtra[] = [];
+  for (const reference of references) {
+    const source = await releasedSource(facility, patientId, reference.kind, reference.id);
+    if (!source || source.version !== reference.version) continue;
+    const preview = source.preview;
+    if (preview.kind === 'Patient document')
+      records.push({ kind: preview.kind, title: preview.title, lines: preview.body });
+    else if (preview.kind === 'Imaging report')
+      records.push({
+        kind: preview.kind,
+        title: preview.study,
+        lines: [preview.note, 'Reviewed by ' + preview.reviewer],
+      });
+    else if (preview.kind === 'Discharge summary')
+      records.push({
+        kind: preview.kind,
+        title: preview.kind,
+        lines: [preview.course, preview.destination, preview.followUp],
+      });
+    else
+      records.push({
+        kind: 'Laboratory report',
+        title: preview.test,
+        lines: [preview.finding, 'Accession ' + preview.accession],
+      });
+  }
+  return records;
+}
+
 async function decide(
   session: Session,
   facility: Facility,
@@ -535,9 +591,11 @@ async function decide(
         409,
         'The selected record changed. Select it again before granting access.',
       );
+    const additional = await extraReferences(facility, request.patientId, input['additional'], id);
     await db.consentGrants.add({
       requestId: request.id,
       record: { kind, id, version: source.version },
+      ...(additional.length ? { additional } : {}),
       expiresAt: now + duration * 3_600_000,
       revoked: false,
     });
@@ -583,7 +641,12 @@ async function retrieve(session: Session, input: Record<string, unknown>, now: n
     );
     if (source && source.version === grant.record.version) {
       outcome = 'Released';
-      report = { ...source.preview, expiresAt: grant.expiresAt };
+      const also = await extraRecords(facility, request.patientId, grant.additional ?? []);
+      report = {
+        ...source.preview,
+        expiresAt: grant.expiresAt,
+        ...(also.length ? { also } : {}),
+      } as SharedRecord;
     } else outcome = 'Source mismatch';
   }
   await db.exchangeAudit.add({

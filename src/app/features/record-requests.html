@@ -204,6 +204,15 @@
           </p>
         }
       }
+      @for (extra of report.also ?? []; track $index) {
+        <section [attr.aria-label]="extra.title">
+          <h3>{{ extra.title }}</h3>
+          <p class="subtle">{{ extra.kind }}</p>
+          @for (line of extra.lines; track $index) {
+            <p>{{ line }}</p>
+          }
+        </section>
+      }
       <p class="subtle">
         Consent expires {{ report.expiresAt | date: 'd MMM y, HH:mm' : '+0530' }} IST.
       </p>

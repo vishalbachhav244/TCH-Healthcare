@@ -2149,11 +2149,15 @@ test('matches a record request, grants one report, and withdraws access live', a
   const option = report.locator('option', { hasText: 'LAB-SHARE-0147' });
   await expect(option).toHaveCount(1);
   await report.selectOption({ label: 'Complete blood count · LAB-SHARE-0147' });
+  const also = consent.getByRole('group', { name: 'Also share (optional)' }).getByRole('checkbox');
+  await also.first().check();
   await consent.getByRole('button', { name: 'Grant report access' }).click();
   await expect(page.getByText('Report access granted.')).toBeVisible();
   await recipient.getByRole('button', { name: 'View shared report' }).click();
   const shared = recipient.getByRole('dialog', { name: 'Shared report' });
   await expect(shared.getByText('LAB-SHARE-0147')).toBeVisible();
+  await expect(shared.locator('section')).toHaveCount(1);
+  await expect(page.getByText('Laboratory report and 1 more')).toBeVisible();
 
   const admin = await page.context().newPage();
   await signIn(admin, 'integration');

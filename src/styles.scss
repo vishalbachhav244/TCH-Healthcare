@@ -1640,3 +1640,10 @@ dialog::backdrop {
     inset: 0 0 auto;
   }
 }
+
+label.tick {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 44px;
+}
