@@ -10,6 +10,7 @@ export interface DoctorPatient {
   encounterId: string | null;
   lastSeen: string | null;
   today: string | null;
+  nextVisit: string | null;
   reason: string | null;
   allergies: string[];
   conditions: string[];
@@ -23,11 +24,16 @@ export interface DoctorVisit {
   status: Appointment['status'];
   channel: Appointment['channel'];
   reason: string | null;
+  patientId: string;
+  /** Latest consultation with this patient, used to open their record. */
+  encounterId: string | null;
+  /** What was written at this visit, once it has been. */
+  note: { assessment: string; plan: string; vitals: string } | null;
 }
 
 export interface DoctorSchedule {
   day: string;
-  week: { day: string; total: number }[];
+  days: { day: string; total: number }[];
   visits: DoctorVisit[];
 }
 

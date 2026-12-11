@@ -52,6 +52,7 @@ export interface Appointment {
   pass?: string;
   version?: number;
   followUpId?: string;
+  reason?: string;
 }
 
 export interface Ticket {

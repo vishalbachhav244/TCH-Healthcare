@@ -1,13 +1,24 @@
 import { DatePipe } from '@angular/common';
-import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import {
+  afterEveryRender,
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  ElementRef,
+  inject,
+  signal,
+} from '@angular/core';
+import { NgIcon } from '@ng-icons/core';
 import { Api } from '../core/api';
 import { facilityQuery } from '../core/query';
 import { SessionStore } from '../core/session';
 import { StatusTone } from '../design-system/format';
+import type { DoctorVisit } from '../domain/doctor-workspace';
 import { dayInIndia } from '../domain/operations';
+import { PatientGlancePanel } from './patient-glance';
 
 @Component({
-  imports: [DatePipe, StatusTone],
+  imports: [DatePipe, NgIcon, PatientGlancePanel, StatusTone],
   template: `
     <h1>Schedule</h1>
     @let state = data();
@@ -16,14 +27,16 @@ import { dayInIndia } from '../domain/operations';
     } @else if (state.state === 'error') {
       <p class="card" role="alert">{{ state.message }}</p>
     } @else {
-      <div class="week" role="group" aria-label="Next seven days">
-        @for (item of state.data.week; track item.day) {
+      <div class="week" role="group" aria-label="Days">
+        @for (item of state.data.days; track item.day) {
           <button
             type="button"
             [attr.aria-pressed]="item.day === state.data.day"
+            [attr.aria-current]="item.day === today ? 'date' : null"
+            [attr.data-day]="item.day"
             (click)="day.set(item.day)"
           >
-            <span>{{ item.day | date: 'EEE' }}</span>
+            <span>{{ item.day === today ? 'Today' : (item.day | date: 'EEE') }}</span>
             <strong>{{ item.day | date: 'd' }}</strong>
             <small>{{ item.total }}<span class="sr-only"> appointments</span></small>
           </button>
@@ -34,13 +47,15 @@ import { dayInIndia } from '../domain/operations';
         <h3>{{ part.label }}</h3>
         <ul class="card list" [attr.aria-label]="part.label">
           @for (visit of part.visits; track visit.appointmentId) {
-            <li class="row">
-              <span class="time">{{ visit.time }}</span>
-              <span class="main"
-                ><strong>{{ visit.patient }}</strong>
-                <small>{{ visit.reason ?? visit.channel }} · {{ visit.age }} years</small></span
-              >
-              <span [class]="visit.status | statusTone">{{ visit.status }}</span>
+            <li>
+              <button type="button" class="row" (click)="open(visit, record)">
+                <span class="time">{{ visit.time }}</span>
+                <span class="main"
+                  ><strong>{{ visit.patient }}</strong>
+                  <small>{{ visit.reason ?? visit.channel }} · {{ visit.age }} years</small></span
+                >
+                <span [class]="visit.status | statusTone">{{ visit.status }}</span>
+              </button>
             </li>
           }
         </ul>
@@ -48,6 +63,30 @@ import { dayInIndia } from '../domain/operations';
         <p class="card">No appointments on this day.</p>
       }
     }
+    <dialog #record aria-labelledby="visit-title" (close)="selected.set(undefined)">
+      <div class="dialog-head">
+        <h2 id="visit-title">{{ selected()?.patient }}</h2>
+        <button type="button" class="icon-button" aria-label="Close" (click)="record.close()">
+          <ng-icon name="close" />
+        </button>
+      </div>
+      @if (selected(); as visit) {
+        <div class="dialog-body">
+          <section class="card" aria-label="This visit">
+            <p class="meta">{{ visit.time }} · {{ visit.status }} · {{ visit.age }} years</p>
+            <strong>{{ visit.reason ?? visit.channel }}</strong>
+            @if (visit.note; as note) {
+              <p>{{ note.assessment }}</p>
+              <p class="meta">Plan: {{ note.plan }}</p>
+              <p class="meta">{{ note.vitals }}</p>
+            }
+          </section>
+          @if (visit.encounterId) {
+            <tc-patient-glance [encounterId]="visit.encounterId" />
+          }
+        </div>
+      }
+    </dialog>
   `,
   styleUrl: './doctor-screens.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -55,7 +94,26 @@ import { dayInIndia } from '../domain/operations';
 export class DoctorSchedulePage {
   private readonly api = inject(Api);
   private readonly store = inject(SessionStore);
-  protected readonly day = signal(dayInIndia());
+  protected readonly today = dayInIndia();
+  protected readonly day = signal(this.today);
+  protected readonly selected = signal<DoctorVisit | undefined>(undefined);
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
+  private centred = false;
+
+  constructor() {
+    // The strip starts 15 days back, so bring today into view once.
+    afterEveryRender(() => {
+      const current = this.host.nativeElement.querySelector('[aria-current="date"]');
+      if (this.centred || !current) return;
+      this.centred = true;
+      current.scrollIntoView({ inline: 'center', block: 'nearest' });
+    });
+  }
+
+  protected open(visit: DoctorVisit, dialog: HTMLDialogElement) {
+    this.selected.set(visit);
+    dialog.showModal();
+  }
   protected readonly data = facilityQuery(
     computed(() => ({
       token: this.store.session()?.token ?? '',

@@ -1291,7 +1291,7 @@ paths:
   /clinical/schedule:
     get:
       operationId: getOwnSchedule
-      summary: The signed-in clinician’s appointments for a day and the coming week.
+      summary: The signed-in clinician’s appointments for a day, with counts for 15 days either side.
       parameters:
         - $ref: '#/components/parameters/Facility'
         - name: day
@@ -1303,7 +1303,7 @@ paths:
           description: Success.
           content:
             application/json:
-              schema: { type: object, required: [day, week, visits] }
+              schema: { type: object, required: [day, days, visits] }
         '401': { $ref: '#/components/responses/Error401' }
         '403': { $ref: '#/components/responses/Error403' }
   /clinical/inbox:

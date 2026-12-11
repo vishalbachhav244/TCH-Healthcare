@@ -2007,7 +2007,8 @@ test('shares clinician availability across waitlist, scheduling and patient book
   page,
 }, testInfo) => {
   test.setTimeout(125_000);
-  const day = shiftDay(dayInIndia(), 1);
+  // Past the clinician's seeded bookings, so the whole day can be blocked.
+  const day = shiftDay(dayInIndia(), 20);
   const practitioner = 'mer-central-DR-1';
   await signIn(page, 'reception');
   await page.getByRole('main').getByRole('link', { name: 'Scheduling' }).click();

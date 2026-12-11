@@ -44,6 +44,7 @@ export async function doctorPatients(
       visits.sort((a, b) => b.appointment.day.localeCompare(a.appointment.day));
       const patient = visits[0].patient;
       const current = visits.find((row) => row.appointment.day === today);
+      const upcoming = visits.filter((row) => row.appointment.day > today).at(-1);
       const [history, brief] = await Promise.all([
         visibleHistory(facility, patient.id),
         current ? db.visitBriefs.get(current.appointment.id) : undefined,
@@ -61,7 +62,8 @@ export async function doctorPatients(
         lastSeen:
           visits.find((row) => row.appointment.status === 'Completed')?.appointment.day ?? null,
         today: current?.appointment.status ?? null,
-        reason: brief?.reason ?? null,
+        nextVisit: upcoming?.appointment.day ?? null,
+        reason: brief?.reason ?? current?.appointment.reason ?? null,
         allergies: labels('Allergies'),
         conditions: labels('Conditions'),
       };
@@ -78,29 +80,60 @@ export async function doctorSchedule(
   requested: string | null,
 ): Promise<DoctorSchedule> {
   const day = checkedDay(requested);
-  const appointments = await ownAppointments(facility, clinician(facility, session));
+  const practitionerId = clinician(facility, session);
+  const appointments = await ownAppointments(facility, practitionerId);
   const today = dayInIndia();
-  const week = Array.from({ length: 7 }, (_, i) => {
-    const date = shiftDay(today, i);
+  const days = Array.from({ length: 31 }, (_, i) => {
+    const date = shiftDay(today, i - 15);
     return { day: date, total: appointments.filter((row) => row.day === date).length };
   });
   const rows = await appointmentRows(
     facility,
     appointments.filter((row) => row.day === day),
   );
-  const briefs = await db.visitBriefs.bulkGet(rows.map((row) => row.appointment.id));
+  const ids = new Set(rows.map((row) => row.patient.id));
+  const encounters = await db.encounters
+    .where('facilityId')
+    .equals(facility.id)
+    .filter((row) => ids.has(row.patientId) && row.practitionerId === practitionerId)
+    .toArray();
+  encounters.sort((a, b) => a.startedAt - b.startedAt);
+  const latest = new Map(encounters.map((row) => [row.patientId, row.id]));
+  const [briefs, charts] = await Promise.all([
+    db.visitBriefs.bulkGet(rows.map((row) => row.appointment.id)),
+    db.outpatientCharts.bulkGet(rows.map((row) => row.encounter?.id ?? '')),
+  ]);
   const visits = rows
-    .map((row, i) => ({
-      appointmentId: row.appointment.id,
-      time: row.appointment.time,
-      patient: row.patient.name,
-      age: row.patient.age,
-      status: row.appointment.status,
-      channel: row.appointment.channel,
-      reason: briefs[i]?.reason ?? null,
-    }))
+    .map((row, i) => {
+      const chart = charts[i];
+      const { systolic, diastolic, pulse, temperature } = chart?.vitals ?? {};
+      return {
+        appointmentId: row.appointment.id,
+        patientId: row.patient.id,
+        encounterId: latest.get(row.patient.id) ?? null,
+        time: row.appointment.time,
+        patient: row.patient.name,
+        age: row.patient.age,
+        status: row.appointment.status,
+        channel: row.appointment.channel,
+        reason: briefs[i]?.reason ?? row.appointment.reason ?? null,
+        note: chart
+          ? {
+              assessment: chart.notes.assessment,
+              plan: chart.notes.plan,
+              vitals: [
+                systolic && `BP ${systolic}/${diastolic} mmHg`,
+                pulse && `pulse ${pulse}`,
+                temperature && `${temperature} °C`,
+              ]
+                .filter(Boolean)
+                .join(', '),
+            }
+          : null,
+      };
+    })
     .sort((a, b) => a.time.localeCompare(b.time));
-  return { day, week, visits };
+  return { day, days, visits };
 }
 
 export async function doctorInbox(facility: Facility, session: Session): Promise<DoctorInbox> {

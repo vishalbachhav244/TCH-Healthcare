@@ -331,3 +331,9 @@ The visual review covered the existing live desktop screens and the updated Chro
 - New mock endpoints: `clinical/patients`, `clinical/schedule`, `clinical/inbox`, `clinical/results/review` (Dexie version 42 stores reviews). Seeded follow-ups and coming-week bookings.
 - Checks: lint clean, 84 unit tests. Full browser run 51 of 53; a missing table in the review transaction and a seeded booking that blocked the clinician-leave test were fixed, and those tests passed on rerun with the doctor tests. axe on the new screens at 320, 390, 820 and 1440: no violations.
 - `node_modules` was found partly written (Angular CLI chunks missing) and was restored with `npm ci`; the lockfile is unchanged.
+
+## 11 December 2026: fifteen days either side
+
+- `mocks/clinic-history.ts` adds reason, vitals, notes, medicines and earlier visits for the demo clinician's last 15 days, two draft prescriptions to sign, and bookings for the next 15 days (Sundays off). Dexie version 43.
+- Schedule shows 31 days and opens a visit with its note and the patient's record. Patients shows the next or last visit.
+- Checks: lint clean, 84 unit tests, 52 of 53 browser tests; the one sideways-scroll failure on Schedule was fixed and passed on rerun.

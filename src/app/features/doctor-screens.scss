@@ -2,7 +2,8 @@
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   gap: 0.8rem;
-  max-width: 46rem;
+  width: min(100%, 46rem);
+  min-width: 0;
   margin-inline: auto;
 }
 h1,
@@ -149,9 +150,16 @@ small,
   box-shadow: 0 1px 4px rgb(0 0 0 / 14%);
 }
 .week {
-  display: grid;
-  grid-template-columns: repeat(7, minmax(0, 1fr));
+  display: flex;
   gap: 0.3rem;
+  overflow-x: auto;
+  padding-block: 2px;
+  scroll-snap-type: x proximity;
+}
+.week button {
+  flex: 0 0 3.2rem;
+  position: relative; /* keeps the hidden count text inside the strip */
+  scroll-snap-align: center;
 }
 .week button {
   display: grid;

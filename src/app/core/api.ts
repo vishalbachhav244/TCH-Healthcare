@@ -761,7 +761,7 @@ export class Api {
 
   doctorSchedule(token: string, facility: string, day: string) {
     return this.get('clinical/schedule', token, facility, { day }).pipe(
-      map((value) => objectShape<DoctorSchedule>(value, ['day', 'week', 'visits'])),
+      map((value) => objectShape<DoctorSchedule>(value, ['day', 'days', 'visits'])),
     );
   }
 

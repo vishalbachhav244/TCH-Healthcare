@@ -34,7 +34,16 @@ test('gives the clinician a five-tab phone app over their own patients', async (
 
   await tabs.getByRole('link', { name: 'Schedule' }).click();
   await expect(page.getByRole('list', { name: 'Morning' })).toContainText('Fever and sore throat');
-  await page.getByRole('group', { name: 'Next seven days' }).getByRole('button').nth(2).click();
+  const days = page.getByRole('group', { name: 'Days' }).getByRole('button');
+  await expect(days).toHaveCount(31);
+  // Two weeks back there are written notes to read.
+  await days.nth(1).click();
+  await page.getByRole('list', { name: 'Morning' }).getByRole('button').first().click();
+  const past = page.getByRole('dialog').getByRole('region', { name: 'This visit' });
+  await expect(past).toContainText('Plan:');
+  await page.getByRole('dialog').getByRole('button', { name: 'Close' }).click();
+  // And two weeks ahead there are bookings.
+  await days.nth(29).click();
   await expect(page.getByRole('list', { name: 'Afternoon' })).toContainText('Booked');
   await accessible();
 

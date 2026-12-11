@@ -1,3 +1,4 @@
+import { clinicHistory } from './clinic-history';
 import type { ResultReview } from '../domain/doctor-workspace';
 import type { VisitBrief } from '../domain/clinical-day';
 import { clinicDay } from './clinic-seed';
@@ -783,6 +784,42 @@ db.version(41)
 
 db.version(42).stores({ resultReviews: 'id' });
 
+async function addClinicHistory(
+  referenceDay: string,
+  table: <T>(name: string) => Dexie.Table<T, string>,
+) {
+  const own = (row: { facilityId: string; practitionerId: string }) =>
+    row.facilityId === patientFacility && row.practitionerId === patientFacility + '-DR-1';
+  const [appointments, encounters] = await Promise.all([
+    table<Appointment>('appointments').filter(own).toArray(),
+    table<Encounter>('encounters').filter(own).toArray(),
+  ]);
+  const history = clinicHistory(
+    referenceDay,
+    { appointments, encounters },
+    [...new Set(appointments.map((row) => row.patientId))].sort(),
+  );
+  await Promise.all([
+    table('appointments').bulkAdd(history.appointments),
+    table('encounters').bulkAdd(history.encounters),
+    table('tickets').bulkAdd(history.tickets),
+    table('outpatientCharts').bulkPut(history.charts),
+    table('visitBriefs').bulkPut(history.briefs),
+    table('healthHistory').bulkAdd(history.healthHistory),
+    table('prescriptions').bulkAdd(history.prescriptions),
+  ]);
+}
+
+db.version(43)
+  .stores({})
+  .upgrade(async (transaction) => {
+    const reference = await transaction
+      .table<{ key: string; value: string }>('metadata')
+      .get('referenceDay');
+    if (reference?.value === dayInIndia())
+      await addClinicHistory(reference.value, (name) => transaction.table(name));
+  });
+
 export function initialize() {
   return (initialization ??= db
     .transaction(
@@ -885,6 +922,7 @@ export function initialize() {
         ]);
         await seedPatientProfiles(transaction, referenceDay);
         await addClinicDay(referenceDay, (name) => transaction.table(name));
+        await addClinicHistory(referenceDay, (name) => transaction.table(name));
         await db.metadata.add({ key: 'referenceDay', value: referenceDay });
       },
     )

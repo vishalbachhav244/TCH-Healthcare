@@ -277,18 +277,5 @@ export function clinicDay(day: string, now: number) {
         );
     });
   });
-  [3, 2, 4, 1, 3].forEach((count, i) => {
-    for (let n = 0; n < count; n++)
-      appointments.push({
-        id: `${patientFacility}-CLINIC-N${i + 2}-${n + 1}`,
-        facilityId: patientFacility,
-        patientId: createPatient('meridian', cases[(i + n) % cases.length].patient).id,
-        practitionerId: doctor,
-        day: shiftDay(day, i + 2),
-        time: `16:${String(n * 15).padStart(2, '0')}`,
-        channel: 'Scheduled',
-        status: 'Booked',
-      });
-  });
   return { appointments, tickets, encounters, healthHistory, charts, briefs, followUps };
 }

@@ -49,8 +49,10 @@ const filters = ['All', 'Today', 'Allergies', 'Conditions'] as const;
               }
               @if (patient.today) {
                 <span class="pill">Today</span>
+              } @else if (patient.nextVisit) {
+                <small>Next {{ patient.nextVisit | date: 'd MMM' }}</small>
               } @else if (patient.lastSeen) {
-                <small>{{ patient.lastSeen | date: 'd MMM' }}</small>
+                <small>Seen {{ patient.lastSeen | date: 'd MMM' }}</small>
               }
               <ng-icon name="next" aria-hidden="true" />
             </button>

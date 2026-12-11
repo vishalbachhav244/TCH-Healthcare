@@ -119,7 +119,7 @@ export async function patientGlance(
   const [history, medications, signed, brief] = await Promise.all([
     visibleHistory(facility, encounter.patientId, encounterId),
     patientMedications(facility, encounter.patientId),
-    signedHistory(facility, encounter.patientId, Infinity, encounterId),
+    signedHistory(facility, encounter.patientId, Infinity),
     db.visitBriefs.get(encounter.appointmentId),
   ]);
   const allCharts = await db.outpatientCharts.bulkGet(signed.map((visit) => visit.id));
