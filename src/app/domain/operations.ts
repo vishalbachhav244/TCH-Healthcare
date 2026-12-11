@@ -31,6 +31,7 @@ export interface Patient {
   name: string;
   initials: string;
   age: number;
+  mobile?: string;
 }
 
 export interface Practitioner {

@@ -126,7 +126,7 @@
           /></a>
         }
         <details #profileMenu class="profile-menu">
-          <summary #profileMenuFocus class="initials" aria-label="Account menu">
+          <summary #profileMenuFocus class="initials" [attr.aria-label]="initials() + ', Account menu'">
             {{ initials() }}
           </summary>
           <div class="profile-dropdown">

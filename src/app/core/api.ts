@@ -1,3 +1,4 @@
+import type { FrontDesk } from '../domain/front-desk';
 import { HttpClient, HttpErrorResponse, HttpHeaders } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { firstValueFrom, map } from 'rxjs';
@@ -768,6 +769,12 @@ export class Api {
   doctorInbox(token: string, facility: string) {
     return this.get('clinical/inbox', token, facility).pipe(
       map((value) => objectShape<DoctorInbox>(value, ['results', 'unsigned', 'followUps'])),
+    );
+  }
+
+  frontDesk(token: string, facility: string) {
+    return this.get('reception/desk', token, facility).pipe(
+      map((value) => objectShape<FrontDesk>(value, ['totals', 'arrivals', 'doctors'])),
     );
   }
 

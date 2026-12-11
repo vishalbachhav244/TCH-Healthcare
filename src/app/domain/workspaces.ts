@@ -1,4 +1,5 @@
 export type Resource =
+  | 'front-desk'
   | 'platform'
   | 'subscriptions'
   | 'platform-operations'
@@ -324,6 +325,7 @@ export const navigation = [
     workspace: 'D07',
   },
   { title: 'Quality & compliance', resource: 'quality', icon: 'shield', workspace: 'D08' },
+  { title: 'Front desk', resource: 'front-desk', icon: 'layout', workspace: 'D10' },
   { title: 'Appointments', resource: 'appointments', icon: 'calendar', workspace: 'D10' },
   { title: 'Scheduling', resource: 'scheduling', icon: 'clock', workspace: 'D10' },
   { title: 'Patients', resource: 'patients', icon: 'users', workspace: 'D09' },

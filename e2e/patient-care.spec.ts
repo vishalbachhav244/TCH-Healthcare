@@ -92,7 +92,7 @@ test('patient dock opens care workflows with keyboard focus and restores records
   await page.goBack();
   await expect(page.getByRole('heading', { name: 'Health history', level: 1 })).toBeVisible();
 
-  const accountMenu = page.locator('summary[aria-label="Account menu"]');
+  const accountMenu = page.locator('summary[aria-label$="Account menu"]');
   await accountMenu.press('Enter');
   await page.getByRole('button', { name: 'Install TrueCare', exact: true }).click();
   const install = page.getByRole('dialog', { name: 'Install TrueCare' });

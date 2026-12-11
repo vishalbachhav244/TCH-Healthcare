@@ -43,6 +43,7 @@ import { automationCommand } from './automation';
 import { documentCommand } from './patient-documents';
 import { bookFamilyVisit, changeFamilyAccess, issueFamilyPass } from './family-access';
 import { checkInAppointment } from './arrival';
+import { deskArrival, walkIn } from './front-desk';
 import { requireDiscovery } from './public-care';
 import { checkedDay } from './queries';
 import type { PortalPaymentAttempt } from '../domain/portal';
@@ -170,6 +171,30 @@ export async function command(
             throw new ApiError(409, 'This registration code is already assigned to a patient.');
           await db.patients.add(patient);
           changed = event(facility, 'PatientRegistered', patient.id);
+          break;
+        }
+        case 'reception/arrive': {
+          const facility = scope(session, facilityRecord, 'D10', 'appointments');
+          const result = await deskArrival(facility, payload);
+          changed = {
+            ...event(facility, 'PatientCheckedIn', result.appointmentId),
+            actor: session.account,
+          };
+          break;
+        }
+        case 'reception/walk-in': {
+          const facility = scope(session, facilityRecord, 'D10', 'appointments');
+          const result = await walkIn(facility, payload);
+          if (result.isNew)
+            await db.events.add({
+              ...event(facility, 'PatientRegistered', result.patientId),
+              actor: session.account,
+              id: crypto.randomUUID(),
+            });
+          changed = {
+            ...event(facility, 'PatientCheckedIn', result.appointmentId),
+            actor: session.account,
+          };
           break;
         }
         case 'appointments':

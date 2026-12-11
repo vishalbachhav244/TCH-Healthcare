@@ -24,6 +24,7 @@ import { navigation } from '../domain/workspaces';
 
 /** Tab labels have to fit one fifth of a phone screen. */
 const shortLabels: Record<string, string> = {
+  'front-desk': 'Desk',
   appointments: 'Bookings',
   scheduling: 'Schedule',
   queue: 'Queue',

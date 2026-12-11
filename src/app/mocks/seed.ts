@@ -144,7 +144,7 @@ const doctors = [
 ];
 
 export function createPatient(tenantId: string, index: number): Patient {
-  const first = firstNames[index % firstNames.length];
+  const first = firstNames[(index + Math.floor(index / firstNames.length)) % firstNames.length];
   const last = surnames[(Math.floor(index / firstNames.length) + index * 3) % surnames.length];
   return {
     id: `TC-${tenantId.toUpperCase()}-${String(index + 1001).padStart(5, '0')}`,

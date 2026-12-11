@@ -1,3 +1,4 @@
+import { frontDesk } from './front-desk';
 import { doctorInbox, doctorPatients, doctorSchedule } from './doctor-workspace';
 import { clinicalDay, patientGlance } from './clinical-day';
 import type { HttpRequest } from '@angular/common/http';
@@ -443,6 +444,8 @@ export async function handle(request: HttpRequest<unknown>): Promise<unknown> {
       );
     case 'clinical/patients':
       return doctorPatients(scope(session, facilityRecord, 'D13', 'clinical'), session);
+    case 'reception/desk':
+      return frontDesk(scope(session, facilityRecord, 'D10', 'appointments'));
     case 'clinical/schedule':
       return doctorSchedule(
         scope(session, facilityRecord, 'D13', 'clinical'),

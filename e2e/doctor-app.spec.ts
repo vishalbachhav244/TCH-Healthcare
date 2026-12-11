@@ -23,9 +23,9 @@ test('gives the clinician a five-tab phone app over their own patients', async (
   };
 
   await tabs.getByRole('link', { name: 'Patients' }).click();
-  await page.getByRole('searchbox', { name: 'Search my patients' }).fill('Suman Rao');
-  await page.getByRole('button', { name: /Suman Rao/ }).click();
-  const record = page.getByRole('dialog', { name: 'Suman Rao' });
+  await page.getByRole('searchbox', { name: 'Search my patients' }).fill('Ishita Rao');
+  await page.getByRole('button', { name: /Ishita Rao/ }).click();
+  const record = page.getByRole('dialog', { name: 'Ishita Rao' });
   await expect(record.getByRole('region', { name: 'Patient at a glance' })).toContainText(
     'Penicillin',
   );

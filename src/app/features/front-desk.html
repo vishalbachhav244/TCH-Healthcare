@@ -1,0 +1,226 @@
+@let state = data();
+<section class="page-intro">
+  <div>
+    <p class="eyebrow"><span></span> PATIENT ACCESS</p>
+    <h1>Front desk</h1>
+    <p>Check patients in, add walk-ins and see which doctor is free.</p>
+  </div>
+  <div class="page-actions">
+    @if (store.allowed('appointments')) {
+      <a class="button secondary" routerLink="/work/appointments"
+        ><ng-icon name="calendar" /> Appointments</a
+      >
+    }
+    @if (store.writeAllowed('appointments')) {
+      <button class="button primary" type="button" (click)="openWalkIn()">
+        <ng-icon name="plus" /> Walk-in
+      </button>
+    }
+  </div>
+</section>
+
+@if (notice()) {
+  <p class="inline-notice success" role="status">{{ notice() }}</p>
+}
+@if (error()) {
+  <p class="field-error" role="alert">{{ error() }}</p>
+}
+
+@if (state.state === 'loading') {
+  <p class="state-panel" role="status">Loading the front desk…</p>
+} @else if (state.state === 'error') {
+  <div class="state-panel">
+    <p role="alert">{{ state.message }}</p>
+    <button type="button" class="button secondary" (click)="reload.set(reload() + 1)">Retry</button>
+  </div>
+} @else {
+  <dl class="totals">
+    <div>
+      <dt>Yet to arrive</dt>
+      <dd>{{ state.data.totals.arriving }}</dd>
+    </div>
+    <div>
+      <dt>Waiting</dt>
+      <dd>{{ state.data.totals.waiting }}</dd>
+    </div>
+    <div>
+      <dt>With a doctor</dt>
+      <dd>{{ state.data.totals.consulting }}</dd>
+    </div>
+    <div>
+      <dt>Seen today</dt>
+      <dd>{{ state.data.totals.completed }}</dd>
+    </div>
+  </dl>
+
+  <div class="columns">
+    <section class="panel" aria-labelledby="arrivals-title">
+      <header>
+        <h2 id="arrivals-title">Expected today</h2>
+        <input
+          type="search"
+          aria-label="Find an expected patient"
+          placeholder="Name, ID or doctor"
+          [value]="filter()"
+          (input)="filter.set($any($event.target).value)"
+        />
+      </header>
+      @if (arrivals().length) {
+        <ul>
+          @for (row of arrivals(); track row.appointmentId) {
+            <li>
+              <time>{{ row.time }}</time>
+              <span class="main">
+                <strong>{{ row.patient }}</strong>
+                <small>{{ row.patientId }} · {{ row.age }} years</small>
+              </span>
+              <span class="doctor">
+                <strong>{{ row.clinician }}</strong>
+                <small>{{ row.specialty }}</small>
+              </span>
+              @if (store.writeAllowed('appointments')) {
+                <button
+                  type="button"
+                  class="button secondary"
+                  [disabled]="!!busy()"
+                  [attr.aria-label]="'Check in ' + row.patient"
+                  (click)="arrive(row)"
+                >
+                  Check in
+                </button>
+              }
+            </li>
+          }
+        </ul>
+      } @else {
+        <p class="empty">
+          {{ filter() ? 'No expected patient matches.' : 'Everyone expected today has arrived.' }}
+        </p>
+      }
+    </section>
+
+    <section class="panel" aria-labelledby="doctors-title">
+      <header>
+        <h2 id="doctors-title">Doctors now</h2>
+      </header>
+      <ul class="doctors">
+        @for (doctor of state.data.doctors; track doctor.id) {
+          <li>
+            <span class="main">
+              <strong>{{ doctor.name }}</strong>
+              <small>{{ doctor.specialty }} · {{ doctor.done }} seen</small>
+            </span>
+            <span class="queue">
+              @if (doctor.onLeave) {
+                <small class="away">Unavailable</small>
+              } @else {
+                <strong>{{ doctor.waiting }} waiting</strong>
+                <small>{{ doctor.serving ? 'Token ' + doctor.serving : 'Free' }}</small>
+              }
+            </span>
+            @if (!doctor.onLeave && store.writeAllowed('appointments')) {
+              <button
+                type="button"
+                class="icon-button"
+                [attr.aria-label]="'Add walk-in for ' + doctor.name"
+                (click)="openWalkIn(doctor.id)"
+              >
+                <ng-icon name="plus" />
+              </button>
+            }
+          </li>
+        }
+      </ul>
+    </section>
+  </div>
+}
+
+<dialog #walkIn aria-labelledby="walk-in-title">
+  <div class="dialog-head">
+    <h2 id="walk-in-title">Walk-in patient</h2>
+    <button type="button" class="icon-button" aria-label="Close" (click)="walkIn.close()">
+      <ng-icon name="close" />
+    </button>
+  </div>
+  <form
+    class="dialog-body fields"
+    [formGroup]="form"
+    (submit)="$event.preventDefault(); submitWalkIn()"
+  >
+    @if (chosen(); as patient) {
+      <p class="picked">
+        <span
+          ><strong>{{ patient.name }}</strong>
+          <small>{{ patient.id }} · {{ patient.age }} years</small></span
+        >
+        <button type="button" class="text-button" (click)="choose(undefined)">Change</button>
+      </p>
+    } @else if (!registering()) {
+      <label for="walk-in-search">Find the patient</label>
+      <input
+        id="walk-in-search"
+        type="search"
+        autocomplete="off"
+        placeholder="Name or patient ID"
+        [formControl]="lookup"
+      />
+      @let found = matches();
+      @if (lookup.value.trim().length > 1 && found.state === 'ready') {
+        <ul class="results">
+          @for (patient of found.data.patients.slice(0, 5); track patient.id) {
+            <li>
+              <button type="button" (click)="choose(patient)">
+                <strong>{{ patient.name }}</strong>
+                <small>{{ patient.id }} · {{ patient.age }} years</small>
+              </button>
+            </li>
+          } @empty {
+            <li class="empty">No patient found.</li>
+          }
+        </ul>
+      }
+      <button type="button" class="text-button" (click)="registering.set(true)">
+        Register a new patient
+      </button>
+    } @else {
+      <label for="walk-in-name">Full name</label>
+      <input id="walk-in-name" formControlName="name" autocomplete="off" />
+      <div class="pair">
+        <label
+          >Age
+          <input formControlName="age" inputmode="numeric" autocomplete="off" />
+        </label>
+        <label
+          >Mobile number
+          <input formControlName="mobile" inputmode="tel" autocomplete="off" />
+        </label>
+      </div>
+      <label class="check"
+        ><input type="checkbox" formControlName="confirmNew" /> I have checked this is not an
+        existing patient</label
+      >
+      <button type="button" class="text-button" (click)="registering.set(false)">
+        Search existing patients instead
+      </button>
+    }
+
+    <label for="walk-in-doctor">Doctor</label>
+    <select id="walk-in-doctor" formControlName="practitionerId">
+      <option value="">Choose a doctor</option>
+      @if (state.state === 'ready') {
+        @for (doctor of state.data.doctors; track doctor.id) {
+          <option [value]="doctor.id" [disabled]="doctor.onLeave">
+            {{ doctor.name }} · {{ doctor.specialty }} · {{ doctor.waiting }} waiting
+          </option>
+        }
+      }
+    </select>
+    <label for="walk-in-reason">Reason for visit</label>
+    <input id="walk-in-reason" formControlName="reason" maxlength="80" autocomplete="off" />
+
+    @if (formError()) {
+      <p class="field-error" role="alert">{{ formError() }}</p>
+    }
+    <button type="submit" class="button primary" [disabled]="!!busy()">Add to queue</button>
+  </form>
+</dialog>

@@ -98,15 +98,18 @@ export class DoctorSchedulePage {
   protected readonly day = signal(this.today);
   protected readonly selected = signal<DoctorVisit | undefined>(undefined);
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
-  private centred = false;
+  private centred = '';
 
   constructor() {
-    // The strip starts 15 days back, so bring today into view once.
+    // The strip starts 15 days back, so keep the chosen day in view.
     afterEveryRender(() => {
-      const current = this.host.nativeElement.querySelector('[aria-current="date"]');
-      if (this.centred || !current) return;
-      this.centred = true;
-      current.scrollIntoView({ inline: 'center', block: 'nearest' });
+      const chosen = this.host.nativeElement.querySelector<HTMLElement>(
+        '.week [aria-pressed="true"]',
+      );
+      const day = chosen?.dataset['day'] ?? '';
+      if (!chosen || day === this.centred) return;
+      this.centred = day;
+      chosen.scrollIntoView({ inline: 'center', block: 'nearest' });
     });
   }
 

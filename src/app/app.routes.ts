@@ -167,6 +167,13 @@ export const routes: Routes = [
         title: 'Quality & Compliance · TrueCare',
       },
       {
+        path: 'front-desk',
+        data: { resource: 'front-desk' },
+        canActivate: [workspaceAccess],
+        loadComponent: () => import('./features/front-desk').then((m) => m.FrontDeskPage),
+        title: 'Front desk · TrueCare',
+      },
+      {
         path: 'appointments',
         data: { resource: 'appointments' },
         canActivate: [workspaceAccess],
