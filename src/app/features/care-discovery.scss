@@ -1,6 +1,6 @@
 .directory-intro {
-  background: #e7f1ed;
-  border: 1px solid #d4e7de;
+  background: var(--tint-green);
+  border: 1px solid var(--line);
   border-radius: var(--radius);
   padding: clamp(20px, 4vw, 42px);
   margin-bottom: 24px;
@@ -43,7 +43,7 @@
   width: 100%;
   border: 1px solid transparent;
   border-radius: 8px;
-  background: white;
+  background: var(--surface);
   color: var(--ink);
   padding: 11px 8px;
   text-align: start;
@@ -51,8 +51,8 @@
 
 .facility-card button:hover,
 .facility-card button[aria-pressed='true'] {
-  background: #edf5f1;
-  border-color: #d0e5db;
+  background: var(--tint-green);
+  border-color: var(--line);
 }
 
 .facility-card small {

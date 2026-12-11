@@ -1,4 +1,5 @@
 import {
+  afterEveryRender,
   ChangeDetectionStrategy,
   Component,
   computed,
@@ -14,12 +15,24 @@ import { filter, map } from 'rxjs';
 import { NgIcon } from '@ng-icons/core';
 import { CdkTrapFocus } from '@angular/cdk/a11y';
 import { SessionStore } from '../core/session';
+import { appearances, AppearancePreference } from '../design-system/appearance';
+import { labelStackedTables } from '../design-system/ios';
 import { Brand } from '../design-system/brand';
 import { navigation } from '../domain/workspaces';
+
+/** Tab labels have to fit one fifth of a phone screen. */
+const shortLabels: Record<string, string> = {
+  appointments: 'Bookings',
+  scheduling: 'Schedule',
+  queue: 'Queue',
+  clinical: 'Clinic',
+  billing: 'Billing',
+};
 
 @Component({
   imports: [Brand, CdkTrapFocus, NgIcon, RouterLink, RouterLinkActive, RouterOutlet],
   templateUrl: './shell.html',
+  host: { '(window:scroll)': 'onScroll()' },
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class Shell {
@@ -50,7 +63,14 @@ export class Shell {
       .map((word) => word[0])
       .join(''),
   );
+  protected readonly appearance = inject(AppearancePreference);
+  protected readonly appearances = appearances;
   protected readonly menu = signal(false);
+  protected readonly scrolled = signal(false);
+  protected readonly screenTitle = signal('');
+  protected readonly tabEntries = computed(() => this.store.entries().slice(0, 4));
+  private readonly main = viewChild<ElementRef<HTMLElement>>('main');
+  private menuOpener?: HTMLElement;
   protected readonly patientLayout = computed(() => this.store.initialRoute() === 'portal');
   protected readonly portalWorkspace = computed(
     () => this.patientLayout() && this.currentUrl().split(/[?#]/)[0] === '/work/portal',
@@ -63,6 +83,10 @@ export class Shell {
   private readonly menuToggle = viewChild<ElementRef<HTMLButtonElement>>('menuToggle');
 
   constructor() {
+    afterEveryRender(() => {
+      const main = this.main()?.nativeElement;
+      if (main && !this.patientLayout()) labelStackedTables(main);
+    });
     effect(() => {
       if (!this.store.session()) {
         void this.router.navigateByUrl('/sign-in', { replaceUrl: true });
@@ -83,6 +107,25 @@ export class Shell {
   protected closeMenu() {
     if (!this.menu()) return;
     this.menu.set(false);
-    this.menuToggle()?.nativeElement.focus();
+    (this.menuOpener ?? this.menuToggle()?.nativeElement)?.focus();
+    this.menuOpener = undefined;
+  }
+
+  protected tabLabel(entry: { resource: string; title: string }) {
+    return shortLabels[entry.resource] ?? entry.title.split(' ')[0];
+  }
+
+  protected openMenu(opener: HTMLElement) {
+    this.menuOpener = opener;
+    this.menu.set(true);
+  }
+
+  protected onScroll() {
+    const scrolled = window.scrollY > 52;
+    if (scrolled)
+      this.screenTitle.set(
+        this.main()?.nativeElement.querySelector('h1')?.textContent?.trim() ?? '',
+      );
+    this.scrolled.set(scrolled);
   }
 }

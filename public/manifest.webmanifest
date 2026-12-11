@@ -6,8 +6,8 @@
   "scope": "/",
   "display": "standalone",
   "description": "Appointments, medical records, care updates and bills in TrueCare.",
-  "background_color": "#f0f2f8",
-  "theme_color": "#f0f2f8",
+  "background_color": "#f2f2f7",
+  "theme_color": "#f2f2f7",
   "icons": [
     { "src": "/truecare.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" },
     { "src": "/truecare-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },

@@ -10,6 +10,7 @@ import { facilityQuery } from '../core/query';
 import { readAppointmentPass } from '../core/qr-pass';
 import { SessionStore } from '../core/session';
 import { StatusTone } from '../design-system/format';
+import { Ring } from '../design-system/ring';
 import { dayInIndia, observations, shiftDay, type AppointmentRow } from '../domain/operations';
 import { labCatalogue } from '../domain/diagnostics';
 import type { FollowUpSummary } from '../domain/continuity';
@@ -100,6 +101,7 @@ const dailyMetrics: Record<WorklistKind, readonly DailyMetric[]> = {
     LivePassCamera,
     NgIcon,
     ReactiveFormsModule,
+    Ring,
     RouterLink,
     StatusTone,
   ],
@@ -203,6 +205,29 @@ export class AccessWorklist {
     ({ token, facility, day, status, offset, q }) =>
       this.api.appointments(this.kind, token, facility, { day, status, offset, q }),
   );
+
+  /** Who needs attention now, taken from the rows on screen. */
+  protected readonly focus = computed(() => {
+    const state = this.result();
+    if (this.kind === 'appointments' || state.state !== 'ready' || this.day() !== this.today)
+      return undefined;
+    const order = ['In consultation', 'Called', 'Waiting'];
+    const rows = state.data.items
+      .filter((row) => row.ticket && order.includes(row.ticket.status))
+      .sort(
+        (a, b) =>
+          order.indexOf(a.ticket!.status) - order.indexOf(b.ticket!.status) ||
+          a.ticket!.number - b.ticket!.number,
+      );
+    if (!rows.length) return undefined;
+    if (this.kind === 'queue' && rows[0].ticket!.status === 'Waiting') return undefined;
+    return this.kind === 'queue'
+      ? {
+          label: 'Now serving',
+          rows: rows.filter((row) => row.ticket!.status !== 'Waiting').slice(0, 3),
+        }
+      : { label: 'Up next', rows: rows.slice(0, 1) };
+  });
 
   protected selectStatus(status: string) {
     if (status && !this.statuses.includes(status)) return;

@@ -4,25 +4,24 @@
 .portal-shell {
   color-scheme: light;
   min-height: 100dvh;
-  font-family:
-    -apple-system, BlinkMacSystemFont, 'Segoe UI Variable', 'Segoe UI', system-ui, sans-serif;
+  font-family: var(--font-system);
   font-size: 1rem;
   line-height: 1.42;
   color: var(--ink);
   background: var(--background);
-  --ink: #151622;
-  --muted: #515362;
-  --line: #dddde7;
-  --background: #eeeef5;
+  --ink: #000;
+  --muted: #55555c;
+  --line: #e3e3e8;
+  --background: #f2f2f7;
   --surface: #fff;
-  --teal: #2941a7;
-  --teal-hover: #223579;
+  --teal: #0062cc;
+  --teal-hover: #004fa6;
   --patient-on-accent: #fff;
-  --patient-accent-subtle: #e1e4fa;
-  --patient-control: #f1f2fb;
-  --patient-dock: #f5f5fa;
-  --patient-edge: #dce1ee;
-  --patient-elevation: 0 1px 2px #1829500a, 0 7px 22px #25386509;
+  --patient-accent-subtle: #e3f0ff;
+  --patient-control: #f0f0f4;
+  --patient-dock: #f9f9f9d9;
+  --patient-edge: transparent;
+  --patient-elevation: 0 1px 2px #0000000a;
   --patient-feature: #202d54;
   --patient-feature-ink: #f8faff;
   --patient-feature-muted: #d8e1fc;
@@ -278,49 +277,61 @@
     }
   }
 }
+@mixin patient-dark {
+  color-scheme: dark;
+  --ink: #fff;
+  --muted: #b4b4bb;
+  --line: #38383c;
+  --background: #000;
+  --surface: #1c1c1e;
+  --teal: #5aaeff;
+  --teal-hover: #8cc6ff;
+  --patient-on-accent: #001a33;
+  --patient-accent-subtle: #10304f;
+  --patient-control: #2c2c2e;
+  --patient-dock: #161618db;
+  --patient-edge: transparent;
+  --patient-elevation: none;
+  --patient-feature: #29385f;
+  --patient-feature-ink: #f8faff;
+  --patient-feature-muted: #dde6ff;
+  --patient-feature-tile: #43527c;
+  --patient-overlay: #020408b3;
+  --patient-pink: #ffc1d5;
+  --patient-pink-tint: #352331;
+  --patient-orange: #ffa66f;
+  --patient-orange-tint: #3e291d;
+  --patient-heart: #ff8cad;
+  --patient-blue: #8ebaff;
+  --patient-blue-tint: #212e48;
+  --patient-oxygen-tint: #173735;
+  --patient-violet: #dcc7ff;
+  --patient-violet-tint: #332742;
+  --patient-amber: #ffd8a6;
+  --patient-amber-tint: #382b21;
+  --patient-indigo: #ced6ff;
+  --patient-indigo-tint: #282e49;
+  --patient-bill: #d2dc91;
+  --patient-status: #46d7cb;
+  --patient-status-on: #102020;
+  --patient-metric: #c3baff;
+}
+@mixin patient-queue-dark {
+  --patient-dock: var(--background);
+  --patient-selected: var(--patient-status);
+  --patient-accent-subtle: #1d3839;
+}
 @media (prefers-color-scheme: dark) {
-  .portal-shell {
-    color-scheme: dark;
-    --ink: #f6f6f8;
-    --muted: #cacacf;
-    --line: #3a3a42;
-    --background: #101014;
-    --surface: #222227;
-    --teal: #b2c4ff;
-    --teal-hover: #d5e0ff;
-    --patient-on-accent: #172141;
-    --patient-accent-subtle: #2c3659;
-    --patient-control: #262b39;
-    --patient-dock: #19191e;
-    --patient-edge: #343b4c;
-    --patient-elevation: 0 3px 15px #0003;
-    --patient-feature: #29385f;
-    --patient-feature-ink: #f8faff;
-    --patient-feature-muted: #dde6ff;
-    --patient-feature-tile: #43527c;
-    --patient-overlay: #020408b3;
-    --patient-pink: #ffc1d5;
-    --patient-pink-tint: #352331;
-    --patient-orange: #ffa66f;
-    --patient-orange-tint: #3e291d;
-    --patient-heart: #ff8cad;
-    --patient-blue: #8ebaff;
-    --patient-blue-tint: #212e48;
-    --patient-oxygen-tint: #173735;
-    --patient-violet: #dcc7ff;
-    --patient-violet-tint: #332742;
-    --patient-amber: #ffd8a6;
-    --patient-amber-tint: #382b21;
-    --patient-indigo: #ced6ff;
-    --patient-indigo-tint: #282e49;
-    --patient-bill: #d2dc91;
-    --patient-status: #46d7cb;
-    --patient-status-on: #102020;
-    --patient-metric: #c3baff;
+  :root:not([data-theme='light']) .portal-shell {
+    @include patient-dark;
   }
-  .portal-queue {
-    --patient-dock: var(--background);
-    --patient-selected: var(--patient-status);
-    --patient-accent-subtle: #1d3839;
+  :root:not([data-theme='light']) .portal-queue {
+    @include patient-queue-dark;
   }
+}
+:root[data-theme='dark'] .portal-shell {
+  @include patient-dark;
+}
+:root[data-theme='dark'] .portal-queue {
+  @include patient-queue-dark;
 }

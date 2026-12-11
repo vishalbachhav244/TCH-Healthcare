@@ -13,6 +13,7 @@ import {
   ReactiveFormsModule,
   Validators,
 } from '@angular/forms';
+import { Ring } from '../design-system/ring';
 import { NgIcon } from '@ng-icons/core';
 import { Api, errorMessage } from '../core/api';
 import { facilityQuery } from '../core/query';
@@ -22,7 +23,7 @@ import { dayInIndia, invoiceStatus, type InvoiceRow } from '../domain/operations
 import { InpatientBilling } from './inpatient-billing';
 
 @Component({
-  imports: [InpatientBilling, NgIcon, ReactiveFormsModule, Rupees, StatusTone],
+  imports: [Ring, InpatientBilling, NgIcon, ReactiveFormsModule, Rupees, StatusTone],
   templateUrl: './billing.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })

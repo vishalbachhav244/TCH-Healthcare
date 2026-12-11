@@ -44,6 +44,7 @@ import {
 import { PatientTimeline } from './patient-timeline';
 import { LivePassCamera } from './live-pass-camera';
 import { readAppointmentPass } from '../core/qr-pass';
+import { CareToday } from './care-today';
 import { LaboratoryPanel } from './lab-panel';
 import { PatientProfileCard } from './patient-profile-card';
 import { PatientTrends } from './patient-trends';
@@ -168,6 +169,7 @@ const recordLinks = [
     PatientNotifications,
     PatientTimeline,
     LivePassCamera,
+    CareToday,
     LaboratoryPanel,
     PatientProfileCard,
     PatientTrends,

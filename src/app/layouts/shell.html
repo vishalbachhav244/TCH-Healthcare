@@ -68,7 +68,7 @@
     ></button>
   }
   <div class="shell-content">
-    <header class="topbar">
+    <header class="topbar" [class.scrolled]="scrolled()">
       @if (patientLayout() && !portalWorkspace()) {
         <a class="patient-wordmark" routerLink="/work/portal" aria-label="TrueCare home"
           >TrueCare</a
@@ -121,6 +121,21 @@
           </summary>
           <div class="profile-dropdown">
             <strong>{{ store.session()?.name }}</strong>
+            <fieldset class="appearance">
+              <legend>Appearance</legend>
+              @for (option of appearances; track option) {
+                <label>
+                  <input
+                    class="sr-only"
+                    type="radio"
+                    name="appearance"
+                    [checked]="appearance.value() === option"
+                    (change)="appearance.set(option)"
+                  />
+                  <span>{{ option }}</span>
+                </label>
+              }
+            </fieldset>
             @if (patientLayout()) {
               <a
                 class="text-button"
@@ -150,7 +165,32 @@
         </details>
       </div>
     </header>
-    <main id="main-content" tabindex="-1" class="page"><router-outlet /></main>
+    @if (patientLayout() && scrolled()) {
+      <div class="collapsed-title" aria-hidden="true">{{ screenTitle() }}</div>
+    }
+    <main #main id="main-content" tabindex="-1" class="page"><router-outlet /></main>
+    @if (!patientLayout()) {
+      <nav class="tab-bar" aria-label="Primary">
+        @for (entry of tabEntries(); track entry.resource) {
+          <a
+            [routerLink]="['/work', entry.resource]"
+            routerLinkActive="active"
+            ariaCurrentWhenActive="page"
+          >
+            <ng-icon [name]="entry.icon" aria-hidden="true" /><span>{{ tabLabel(entry) }}</span>
+          </a>
+        }
+        <button
+          #moreTab
+          type="button"
+          aria-controls="workspace-navigation"
+          [attr.aria-expanded]="menu()"
+          (click)="openMenu(moreTab)"
+        >
+          <ng-icon name="more" aria-hidden="true" /><span>More</span>
+        </button>
+      </nav>
+    }
     <dialog #installation aria-labelledby="install-title" (close)="profileMenuFocus.focus()">
       <div class="dialog-head">
         <h2 id="install-title">Install TrueCare</h2>

@@ -182,6 +182,20 @@
               </button>
             }
           </section>
+          <tc-care-today
+            class="summary-plan"
+            [medications]="response.data.medications"
+            [day]="today"
+            [visitTime]="
+              visit && !visit.ticket && visit.appointment.day === today
+                ? ((visit.appointment.day + 'T' + visit.appointment.time + 'Z'
+                    | date: 'h:mm a' : 'UTC') ?? '')
+                : ''
+            "
+            [balanceDue]="outstanding() > 0"
+            (openVisit)="go('visits')"
+            (openBills)="go('billing')"
+          />
           <button class="text-button summary-book" type="button" (click)="open(visitDialog)">
             Book a visit
           </button>

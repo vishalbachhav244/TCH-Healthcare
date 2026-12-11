@@ -2466,13 +2466,13 @@ test('overview renders, filters, persists alert acknowledgement and exports thro
     (await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21aa']).analyze())
       .violations,
   ).toEqual([]);
-  await page.getByRole('button', { name: 'Open navigation' }).click();
+  await page.getByRole('button', { name: 'More' }).click();
   await expect(
     page.locator('.sidebar').getByRole('button', { name: 'Close navigation' }),
   ).toBeFocused();
   await page.keyboard.press('Escape');
-  await expect(page.getByRole('button', { name: 'Open navigation' })).toBeFocused();
-  await page.getByRole('button', { name: 'Open navigation' }).press('Enter');
+  await expect(page.getByRole('button', { name: 'More' })).toBeFocused();
+  await page.getByRole('button', { name: 'More' }).press('Enter');
   await page
     .getByRole('navigation', { name: 'Workspace' })
     .getByRole('link', { name: 'Bed management' })

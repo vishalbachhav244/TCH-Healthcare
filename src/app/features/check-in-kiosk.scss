@@ -32,7 +32,7 @@
 .kiosk-panel input::file-selector-button {
   font: inherit;
   color: var(--ink);
-  background: #edf5f1;
+  background: var(--tint-green);
   border: 0;
   padding: 6px 10px;
   margin-right: 8px;
@@ -48,7 +48,7 @@
   max-width: 15rem;
   padding: 10px;
   color: var(--teal-hover);
-  background: #e7f1ed;
+  background: var(--tint-green);
   border-radius: var(--radius);
   font-weight: 650;
 }

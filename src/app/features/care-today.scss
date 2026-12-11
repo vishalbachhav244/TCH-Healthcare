@@ -1,0 +1,89 @@
+.care-today {
+  padding: 1.15rem;
+  border-radius: 1.75rem;
+  color: #fff;
+  background: linear-gradient(150deg, #0a56bd, #0a3d8f 55%, #112a63);
+  box-shadow: 0 14px 34px #0a2f6b33;
+}
+header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 1rem;
+}
+h2 {
+  font-size: 1.75rem;
+  margin: 0.1rem 0;
+}
+tc-ring {
+  --ring-color: #7df0c4;
+}
+ul {
+  display: grid;
+  gap: 0.5rem;
+  margin: 0.9rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+button {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  width: 100%;
+  min-height: 3.5rem;
+  padding: 0.6rem 0.8rem;
+  border: 0;
+  border-radius: 1.1rem;
+  background: #ffffff1f;
+  color: inherit;
+  text-align: start;
+}
+button:focus-visible {
+  outline-color: #fff;
+}
+strong,
+small {
+  display: block;
+}
+small {
+  color: #e6e9ff;
+}
+.check {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 2rem;
+  height: 2rem;
+  border-radius: 50%;
+  border: 2px solid #fff;
+  color: transparent;
+}
+.check.upcoming {
+  border-color: transparent;
+  background: #ffffff2b;
+  color: #fff;
+}
+[aria-pressed='true'] .check {
+  border-color: #7df0c4;
+  background: #7df0c4;
+  color: #04321f;
+}
+[aria-pressed='true'] strong {
+  text-decoration: line-through;
+}
+@media (prefers-reduced-motion: no-preference) {
+  button {
+    transition: transform 0.35s var(--spring);
+  }
+  button:active {
+    transform: scale(0.97);
+  }
+  [aria-pressed='true'] .check {
+    animation: pop 0.45s var(--spring);
+  }
+}
+@keyframes pop {
+  from {
+    scale: 0.5;
+  }
+}

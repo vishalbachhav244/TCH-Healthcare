@@ -53,6 +53,16 @@
     <button class="button secondary" (click)="reload.set(reload() + 1)">Retry</button>
   </div>
 } @else {
+  @if (totals().total) {
+    <section class="focus-card collection" aria-label="Collection progress">
+      <tc-ring [done]="totals().total - totals().due" [total]="totals().total" />
+      <div>
+        <p>Collected so far</p>
+        <strong>{{ totals().total - totals().due | rupees }}</strong>
+        <small>of the total invoiced on this day</small>
+      </div>
+    </section>
+  }
   <div class="metric-grid compact">
     <article class="panel metric">
       <p>Invoices issued</p>

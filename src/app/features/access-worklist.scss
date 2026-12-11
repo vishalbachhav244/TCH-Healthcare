@@ -26,8 +26,8 @@
   align-items: center;
   padding: 0.9rem 1rem;
   min-height: 6.2rem;
-  border: 1px solid var(--line);
-  border-radius: 1rem;
+  border: 1px solid transparent;
+  border-radius: var(--radius);
   background: var(--surface);
   color: var(--ink);
   text-align: start;
@@ -36,16 +36,16 @@
   --metric-tint: var(--accent-soft);
 }
 .worklist-metric[data-tone='amber'] {
-  --metric-color: #8a450f;
-  --metric-tint: #fff1df;
+  --metric-color: var(--c-amber);
+  --metric-tint: var(--tint-amber);
 }
 .worklist-metric[data-tone='green'] {
-  --metric-color: #006e64;
-  --metric-tint: #e2f4ef;
+  --metric-color: var(--c-green);
+  --metric-tint: var(--tint-green);
 }
 .worklist-metric[data-tone='violet'] {
-  --metric-color: #6342a0;
-  --metric-tint: #f1ebfb;
+  --metric-color: var(--c-violet);
+  --metric-tint: var(--tint-violet);
 }
 .worklist-metric ng-icon {
   display: grid;

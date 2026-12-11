@@ -1,0 +1,685 @@
+// iOS Health-style design layer. Loaded last so it governs every workspace.
+:root {
+  --font-system: -apple-system, BlinkMacSystemFont, 'Inter Variable', Inter, 'Segoe UI', sans-serif;
+  --ink: #000;
+  --muted: #55555c;
+  --line: #e3e3e8;
+  --background: #f2f2f7;
+  --surface: #fff;
+  --fill: #f0f0f4;
+  --fill-strong: #e4e4ea;
+  --teal: #0062cc;
+  --teal-hover: #004fa6;
+  --on-accent: #fff;
+  --accent-soft: #e3f0ff;
+  --overlay: #00000066;
+  --bar: #f9f9f9d9;
+  --c-red: #c3002f;
+  --c-amber: #8f4700;
+  --c-green: #176b2c;
+  --c-blue: #0062cc;
+  --c-violet: #6b3fb0;
+  --tint-red: #ffe8ec;
+  --tint-amber: #fff0da;
+  --tint-green: #e3f6e8;
+  --tint-blue: #e3f0ff;
+  --tint-violet: #f1eaff;
+  --radius: 20px;
+  --shadow: 0 1px 2px #0000000a;
+  --motion-ease: cubic-bezier(0.32, 0.72, 0, 1);
+  // Critically damped spring with a slight overshoot.
+  --spring: linear(
+    0,
+    0.009,
+    0.035 2.1%,
+    0.141 4.4%,
+    0.723 12.9%,
+    0.938 16.7%,
+    1.017,
+    1.077,
+    1.121,
+    1.149 24.3%,
+    1.159,
+    1.163,
+    1.161,
+    1.154 29.9%,
+    1.129 32.8%,
+    1.051 39.6%,
+    1.017 43.1%,
+    0.991,
+    0.977 51%,
+    0.974 53.8%,
+    0.975 57.1%,
+    0.997 69.8%,
+    1.003 76.9%,
+    1.004 83.8%,
+    1
+  );
+}
+
+@mixin dark-tokens {
+  color-scheme: dark;
+  --ink: #fff;
+  --muted: #b4b4bb;
+  --line: #38383c;
+  --background: #000;
+  --surface: #1c1c1e;
+  --fill: #2c2c2e;
+  --fill-strong: #3a3a3c;
+  --teal: #5aaeff;
+  --teal-hover: #8cc6ff;
+  --on-accent: #001a33;
+  --accent-soft: #10304f;
+  --overlay: #000000a6;
+  --bar: #161618db;
+  --c-red: #ff8093;
+  --c-amber: #ffb35c;
+  --c-green: #4cd964;
+  --c-blue: #5aaeff;
+  --c-violet: #c7a4ff;
+  --tint-red: #3d1a22;
+  --tint-amber: #3a2a12;
+  --tint-green: #12331c;
+  --tint-blue: #10304f;
+  --tint-violet: #2d2145;
+  --shadow: none;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) {
+    @include dark-tokens;
+  }
+}
+:root[data-theme='dark'] {
+  @include dark-tokens;
+}
+
+:root {
+  font-family: var(--font-system);
+  font-optical-sizing: auto;
+  font-feature-settings: 'cv11', 'ss01';
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+  font-size: 15px;
+  color: var(--ink);
+  background: var(--background);
+  -webkit-tap-highlight-color: transparent;
+}
+body {
+  background: var(--background);
+  overscroll-behavior-y: none;
+}
+
+// Type
+.page-intro h1 {
+  font-size: 2.27rem;
+  font-weight: 750;
+  letter-spacing: -0.022em;
+}
+h2 {
+  font-size: 1.33rem;
+  font-weight: 700;
+  letter-spacing: -0.018em;
+}
+.eyebrow {
+  font-size: 0.87rem;
+  letter-spacing: 0;
+  text-transform: capitalize;
+  color: var(--muted);
+}
+.eyebrow span {
+  display: none;
+}
+
+// Controls
+.button,
+.icon-button,
+.text-button {
+  min-height: 44px;
+}
+.button {
+  padding-inline: 18px;
+  border-radius: 999px;
+  font-size: 1rem;
+}
+.secondary {
+  background: var(--fill);
+  border-color: transparent;
+  color: var(--teal);
+}
+.secondary:hover:not(:disabled),
+.icon-button:hover:not(:disabled),
+.text-button:hover:not(:disabled) {
+  background: var(--fill-strong);
+}
+.primary {
+  color: var(--on-accent);
+}
+.text-button {
+  border-radius: 999px;
+  padding-inline: 10px;
+  font-size: 0.93rem;
+  color: var(--teal);
+}
+.icon-button {
+  width: 44px;
+  min-width: 44px;
+  border-radius: 50%;
+  color: var(--teal);
+}
+input,
+select,
+textarea {
+  color: var(--ink);
+}
+.fields input,
+.fields select,
+.fields textarea,
+.sign-in-form input {
+  background: var(--fill);
+  border-color: transparent;
+  border-radius: 12px;
+  min-height: 46px;
+  font-size: max(16px, 1rem);
+}
+.fields textarea {
+  border: 0;
+  padding: 10px;
+}
+.date-filter,
+.select-control,
+.search-field,
+.facility-select {
+  background: var(--fill-strong);
+  border: 0;
+  border-radius: 12px;
+  color: var(--muted);
+  min-height: 44px;
+}
+.facility-select {
+  border-radius: 999px;
+}
+option {
+  background: var(--surface);
+  color: var(--ink);
+}
+
+// Grouped cards
+.panel {
+  border: 0;
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+}
+.metric strong {
+  font-weight: 700;
+  letter-spacing: -0.03em;
+}
+.metric p {
+  font-size: 0.93rem;
+}
+th {
+  background: transparent;
+  font-size: 0.8rem;
+}
+th,
+td {
+  border-color: var(--line);
+}
+td {
+  color: var(--ink);
+  font-size: 0.93rem;
+}
+td small,
+.identity small {
+  font-size: 0.8rem;
+}
+tbody tr:hover td {
+  background: var(--fill);
+}
+.status {
+  font-size: 0.8rem;
+  padding: 4px 10px;
+}
+.table-initials {
+  width: 36px;
+  height: 36px;
+  font-size: 0.8rem;
+}
+
+// Segmented control
+.view-controls {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 2px;
+  padding: 3px;
+  border-radius: 12px;
+  background: var(--fill-strong);
+}
+.view-controls .button {
+  border: 0;
+  border-radius: 9px;
+  background: transparent;
+  color: var(--ink);
+}
+.view-controls [aria-pressed='true'] {
+  background: var(--surface);
+  color: var(--ink);
+  box-shadow: 0 2px 8px #0000001f;
+}
+
+// Navigation chrome
+.sidebar {
+  background: var(--surface);
+  border: 0;
+}
+.sidebar nav a {
+  min-height: 44px;
+  border-radius: 12px;
+  color: var(--ink);
+  font-size: 1rem;
+}
+.sidebar nav a ng-icon {
+  color: var(--teal);
+}
+.sidebar nav a:hover,
+.facility-tile {
+  background: var(--fill);
+  border: 0;
+}
+.sidebar nav a.active::before {
+  content: none;
+}
+.topbar {
+  position: sticky;
+  top: 0;
+  z-index: 4;
+  background: var(--bar);
+  border-bottom: 0.5px solid var(--line);
+  backdrop-filter: saturate(180%) blur(20px);
+  -webkit-backdrop-filter: saturate(180%) blur(20px);
+}
+.profile-dropdown {
+  background: var(--surface);
+  border-radius: 14px;
+  box-shadow: 0 10px 40px #0000002e;
+}
+.initials {
+  width: 38px;
+  height: 38px;
+  font-size: 0.87rem;
+}
+.profile-menu summary.initials {
+  width: 44px;
+  height: 44px;
+}
+.tab-bar,
+.collapsed-title {
+  display: none;
+}
+
+// Sheets and alerts
+dialog {
+  border: 0;
+  border-radius: 26px;
+  background: var(--surface);
+}
+dialog::backdrop {
+  background: var(--overlay);
+}
+.dialog-head {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  background: var(--surface);
+  border-bottom: 0.5px solid var(--line);
+}
+.dialog-head h2 {
+  font-size: 1.13rem;
+}
+
+// Progress ring
+.ring {
+  --value: 0;
+  --ring-color: var(--teal);
+  position: relative;
+  display: inline-grid;
+  place-items: center;
+  width: 4.5rem;
+  height: 4.5rem;
+  flex: none;
+}
+.ring svg {
+  position: absolute;
+  inset: 0;
+  rotate: -90deg;
+}
+.ring circle {
+  fill: none;
+  stroke-width: 11;
+  stroke: color-mix(in srgb, var(--ring-color) 20%, transparent);
+}
+.ring circle + circle {
+  stroke: var(--ring-color);
+  stroke-linecap: round;
+  stroke-dasharray: 100 100;
+  stroke-dashoffset: calc(100 - var(--value) * 100);
+}
+.ring strong {
+  font-size: 1rem;
+  font-variant-numeric: tabular-nums;
+}
+
+@media (max-width: 760px) {
+  .app-shell:not(.portal-shell) .shell-content {
+    padding-bottom: calc(92px + env(safe-area-inset-bottom));
+  }
+  .topbar {
+    height: calc(54px + env(safe-area-inset-top));
+    padding-top: env(safe-area-inset-top);
+    padding-inline: max(8px, env(safe-area-inset-left)) max(12px, env(safe-area-inset-right));
+  }
+  .app-shell:not(.portal-shell) .topbar:not(.scrolled) {
+    background: var(--background);
+    border-color: transparent;
+    backdrop-filter: none;
+  }
+  .breadcrumbs strong {
+    font-size: 1.06rem;
+    color: var(--ink);
+    opacity: 0;
+  }
+  .topbar.scrolled .breadcrumbs strong {
+    opacity: 1;
+  }
+  // The tab bar's More button replaces the menu button on phones.
+  .breadcrumbs .mobile-only,
+  .breadcrumbs .breadcrumb-root {
+    display: none;
+  }
+  .page {
+    padding: 8px max(16px, env(safe-area-inset-right)) 28px max(16px, env(safe-area-inset-left));
+  }
+  .sidebar {
+    top: auto;
+    right: 0;
+    width: 100%;
+    height: auto;
+    max-height: 85dvh;
+    border-radius: 26px 26px 0 0;
+    padding-bottom: max(13px, env(safe-area-inset-bottom));
+  }
+  .nav-scrim {
+    background: var(--overlay);
+  }
+
+  // Floating translucent tab bar
+  .tab-bar {
+    position: fixed;
+    z-index: 4;
+    left: max(10px, env(safe-area-inset-left));
+    right: max(10px, env(safe-area-inset-right));
+    bottom: max(10px, env(safe-area-inset-bottom));
+    max-width: 34rem;
+    margin-inline: auto;
+    display: grid;
+    grid-auto-flow: column;
+    grid-auto-columns: minmax(0, 1fr);
+    gap: 2px;
+    padding: 5px;
+    border: 0.5px solid var(--line);
+    border-radius: 32px;
+    background: var(--bar);
+    box-shadow: 0 8px 30px #0000002e;
+    backdrop-filter: saturate(180%) blur(22px);
+    -webkit-backdrop-filter: saturate(180%) blur(22px);
+  }
+  .tab-bar :is(a, button) {
+    display: grid;
+    justify-items: center;
+    align-content: center;
+    gap: 2px;
+    min-height: 52px;
+    min-width: 0;
+    padding: 0 2px;
+    border: 0;
+    border-radius: 27px;
+    background: transparent;
+    color: var(--muted);
+    font-size: 0.72rem;
+    font-weight: 600;
+  }
+  .tab-bar ng-icon {
+    font-size: 1.45rem;
+  }
+  .tab-bar span {
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .tab-bar .active {
+    background: var(--fill-strong);
+    color: var(--teal);
+  }
+
+  // Tables become grouped inset lists. Header text is copied to data-label by the shell.
+  table[data-stack] {
+    display: block;
+  }
+  table[data-stack] thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  table[data-stack] tbody {
+    display: block;
+  }
+  table[data-stack] tr {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    column-gap: 12px;
+    row-gap: 6px;
+    padding: 14px 16px;
+    border-bottom: 0.5px solid var(--line);
+  }
+  table[data-stack] tbody tr:last-child {
+    border-bottom: 0;
+  }
+  table[data-stack] td {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 5px;
+    padding: 0;
+    border: 0;
+    white-space: normal;
+    background: transparent;
+  }
+  table[data-stack] td:first-child {
+    flex-basis: 100%;
+    padding: 0;
+    font-size: 1.06rem;
+  }
+  table[data-stack] td:not(:first-child, [data-label='Status'], [data-label='Action'])::before {
+    content: attr(data-label);
+    color: var(--muted);
+    font-size: 0.8rem;
+  }
+  table[data-stack] td[data-label='Action'] {
+    flex-basis: 100%;
+    gap: 8px;
+  }
+  table[data-stack] td[data-label='Action'] .text-button {
+    flex: 1;
+    background: var(--fill);
+    padding-inline: 14px;
+  }
+  table[data-stack] td small {
+    display: inline;
+  }
+  table[data-stack] td:first-child small {
+    display: block;
+  }
+
+  // Bottom sheets with a grabber
+  dialog {
+    margin: auto 0 0;
+    width: 100%;
+    max-width: none;
+    max-height: 92dvh;
+    border-radius: 26px 26px 0 0;
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+  .dialog-head {
+    padding-top: 20px;
+    touch-action: none;
+  }
+  .dialog-head::before {
+    content: '';
+    position: absolute;
+    top: 7px;
+    left: calc(50% - 18px);
+    width: 36px;
+    height: 5px;
+    border-radius: 3px;
+    background: var(--fill-strong);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .button,
+  .text-button,
+  .icon-button,
+  .tab-bar :is(a, button),
+  button.metric,
+  .alert-row {
+    transition: transform 0.35s var(--spring);
+  }
+  :is(.button, .text-button, .icon-button, button.metric):active:not(:disabled),
+  .tab-bar :is(a, button):active {
+    transform: scale(0.95);
+    transition-duration: 0.08s;
+  }
+  .breadcrumbs strong {
+    transition: opacity 0.2s ease;
+  }
+  // Push-style page entrance
+  main > router-outlet + * {
+    display: block;
+    animation: slide-in 0.45s var(--motion-ease) backwards;
+  }
+  dialog[open] {
+    animation: dialog-in 0.5s var(--spring);
+  }
+  dialog[open]::backdrop {
+    animation: fade-in 0.25s ease;
+  }
+  .ring circle + circle {
+    transition: stroke-dashoffset 0.9s var(--motion-ease);
+    animation: ring-in 1s var(--motion-ease);
+  }
+  .state-panel,
+  .inline-notice {
+    animation: fade-in 0.3s ease;
+  }
+}
+@media (max-width: 760px) and (prefers-reduced-motion: no-preference) {
+  dialog[open],
+  .portal-shell dialog[open] {
+    animation: sheet-up 0.55s var(--spring);
+  }
+  .sidebar-open {
+    animation: sheet-up 0.45s var(--spring);
+  }
+}
+@keyframes slide-in {
+  from {
+    translate: 16px 0;
+  }
+}
+@keyframes dialog-in {
+  from {
+    opacity: 0;
+    scale: 0.92;
+  }
+}
+@keyframes sheet-up {
+  from {
+    translate: 0 100%;
+  }
+}
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes ring-in {
+  from {
+    stroke-dashoffset: 100;
+  }
+}
+@media (prefers-reduced-transparency: reduce) {
+  .topbar,
+  .tab-bar {
+    background: var(--surface);
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+  }
+}
+@media (prefers-contrast: more) {
+  :root {
+    --muted: var(--ink);
+    --line: currentColor;
+  }
+}
+
+// Patient portal: floating dock and a collapsed title once the large title scrolls away.
+.app-shell.portal-shell .patient-tabs {
+  inset: auto max(10px, env(safe-area-inset-right)) max(10px, env(safe-area-inset-bottom))
+    max(10px, env(safe-area-inset-left));
+  padding: 5px;
+  border: 0.5px solid var(--line);
+  border-radius: 34px;
+  background: var(--patient-dock);
+  box-shadow: 0 8px 30px #0000002e;
+  backdrop-filter: saturate(180%) blur(22px);
+  -webkit-backdrop-filter: saturate(180%) blur(22px);
+}
+.app-shell.portal-shell .patient-tabs a {
+  min-block-size: 56px;
+  border-radius: 28px;
+}
+.app-shell.portal-shell .patient-tabs [aria-current] {
+  background: var(--fill-strong);
+  color: var(--teal);
+}
+.app-shell.portal-shell .patient-tabs .dock-icon {
+  min-block-size: 1.7rem;
+  background: transparent;
+}
+.app-shell.portal-shell .collapsed-title {
+  display: grid;
+  place-items: center;
+  position: fixed;
+  z-index: 5;
+  inset: 0 0 auto;
+  height: calc(50px + env(safe-area-inset-top));
+  padding-top: env(safe-area-inset-top);
+  border-bottom: 0.5px solid var(--line);
+  background: var(--bar);
+  backdrop-filter: saturate(180%) blur(20px);
+  -webkit-backdrop-filter: saturate(180%) blur(20px);
+  font-weight: 650;
+  font-size: 1.06rem;
+  pointer-events: none;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .app-shell.portal-shell .collapsed-title {
+    animation: fade-in 0.2s ease;
+  }
+  .app-shell.portal-shell .patient-tabs a:active {
+    transform: scale(0.94);
+  }
+}

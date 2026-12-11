@@ -48,6 +48,16 @@
         }}</time>
       }
     </div>
+    @if (summary.state === 'ready') {
+      @if (kind === 'clinical') {
+        <tc-ring
+          [done]="summary.data.completed"
+          [total]="summary.data.checkedIn + summary.data.inConsultation + summary.data.completed"
+        />
+      } @else if (kind === 'appointments') {
+        <tc-ring [done]="summary.data.arrivals" [total]="summary.data.appointments" />
+      }
+    }
     @if (kind === 'appointments' && store.allowed('queue')) {
       <a class="text-button" routerLink="/work/queue" [queryParams]="{ day: day() }"
         >View queue <ng-icon name="next" aria-hidden="true"
@@ -103,6 +113,23 @@
 <p class="sr-only" role="status">{{ message() }}</p>
 @if (failure()) {
   <p class="inline-notice" role="alert">{{ failure() }}</p>
+}
+@if (focus(); as focus) {
+  <section class="focus-card" [attr.aria-label]="focus.label">
+    <p>{{ focus.label }}</p>
+    @for (row of focus.rows; track row.appointment.id) {
+      <div class="focus-row">
+        <span class="focus-token" aria-hidden="true">{{ row.ticket?.number }}</span>
+        <span>
+          <strong>{{ kind === 'queue' ? row.practitioner.specialty : row.patient.name }}</strong>
+          <small>{{
+            kind === 'queue' ? row.practitioner.name : 'Token ' + row.ticket?.number
+          }}</small>
+        </span>
+        <span class="focus-state">{{ row.ticket?.status }}</span>
+      </div>
+    }
+  </section>
 }
 <section class="panel table-panel" aria-label="Worklist">
   <div class="filter-bar">
