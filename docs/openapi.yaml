@@ -12755,6 +12755,9 @@ components:
         reports:
           type: boolean
           description: Include published laboratory and imaging report updates in the inbox.
+        bills:
+          type: boolean
+          description: Include new bill and payment updates in the inbox. Defaults to on.
         version:
           type: integer
           minimum: 0
@@ -12770,7 +12773,7 @@ components:
           type: string
         target:
           type: string
-          enum: [visits, records]
+          enum: [visits, records, billing]
         occurredAt:
           type: integer
           description: Epoch milliseconds of the source event.

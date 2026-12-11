@@ -59,6 +59,7 @@ export class PatientNotificationPreferences {
   protected readonly form = inject(NonNullableFormBuilder).group({
     appointments: true,
     reports: true,
+    bills: true,
   });
 
   protected guardCancel(event: Event) {
@@ -71,15 +72,17 @@ export class PatientNotificationPreferences {
     this.error.set('');
     this.state.set('loading');
     try {
-      const { appointments, reports, version } = await this.api.patientNotificationPreferences(
-        scope.token,
-        scope.facility,
-      );
+      const {
+        appointments,
+        reports,
+        bills = true,
+        version,
+      } = await this.api.patientNotificationPreferences(scope.token, scope.facility);
       if (request !== this.request || !dialog.open) return;
       if (scope !== this.scope()) throw new Error('Facility changed');
       this.loadedScope = scope;
       this.version = version;
-      this.form.reset({ appointments, reports });
+      this.form.reset({ appointments, reports, bills });
       this.state.set('ready');
     } catch (error) {
       if (request !== this.request || !dialog.open) return;

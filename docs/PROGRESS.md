@@ -398,3 +398,7 @@ The visual review covered the existing live desktop screens and the updated Chro
 ## 12 December 2026: CRM callers who are not registered
 
 - A CRM coordinator can capture an enquiry from a caller with a name and a 10-digit mobile number, without a patient record. The enquiry can be assigned and contacted like any other, but it cannot be booked until a coordinator links a registered patient, which also checks for a duplicate open enquiry for that specialty.
+
+## 12 December 2026: bill and payment notifications
+
+- Patients now get a "New bill available" update when an invoice is issued and a "Payment received" update when a payment is recorded. Both link to Bills and can be switched off with a new "Bills and payments" preference. Older saved preferences count as on.

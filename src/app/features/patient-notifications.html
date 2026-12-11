@@ -56,7 +56,14 @@
         <li>
           <article [attr.aria-label]="row.title">
             <span class="square-icon teal" aria-hidden="true"
-              ><ng-icon [name]="row.target === 'visits' ? 'calendar' : 'clipboard'"
+              ><ng-icon
+                [name]="
+                  row.target === 'visits'
+                    ? 'calendar'
+                    : row.target === 'billing'
+                      ? 'receipt'
+                      : 'clipboard'
+                "
             /></span>
             <div>
               <strong [id]="'notification-' + row.id">{{ row.title }}</strong>
@@ -67,7 +74,13 @@
             </div>
             <div class="inbox-actions">
               <button class="button secondary" type="button" (click)="viewOpened.emit(row.target)">
-                {{ row.target === 'visits' ? 'View appointments' : 'View reports' }}
+                {{
+                  row.target === 'visits'
+                    ? 'View appointments'
+                    : row.target === 'billing'
+                      ? 'View bills'
+                      : 'View reports'
+                }}
               </button>
               @if (row.readAt === undefined) {
                 <button

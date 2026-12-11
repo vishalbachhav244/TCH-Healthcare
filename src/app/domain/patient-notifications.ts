@@ -1,4 +1,4 @@
-export type PatientNotificationTarget = 'visits' | 'records';
+export type PatientNotificationTarget = 'visits' | 'records' | 'billing';
 
 export interface PatientNotification {
   id: string;
@@ -20,6 +20,8 @@ export type PatientNotificationRead = { action: 'read'; id: string } | { action:
 export interface PatientNotificationPreferences {
   appointments: boolean;
   reports: boolean;
+  /** Bills and payments. Saved records from before this setting existed count as on. */
+  bills?: boolean;
   version: number;
 }
 

@@ -100,6 +100,71 @@ it('projects only owned events and persists idempotent read receipts across sess
   );
 });
 
+it('shows bill and payment updates only to the patient who owns them and lets them switch the category off', async () => {
+  const [patient, other] = await Promise.all([login('patient'), login('family')]);
+  const patientId = patient.patientId!;
+  const encounter = await db.encounters
+    .where('facilityId')
+    .equals(facility)
+    .filter((row) => row.patientId === patientId)
+    .first();
+  const invoiceId = crypto.randomUUID();
+  const paymentId = crypto.randomUUID();
+  const day = dayInIndia();
+  await db.invoices.add({
+    id: invoiceId,
+    patientId,
+    encounterId: encounter!.id,
+    facilityId: facility,
+    day,
+    lines: [{ code: 'TEST', description: 'Test charge', unitMinor: 5000, quantity: 1 }],
+  } as never);
+  await db.payments.add({ id: paymentId, invoiceId, day, amountMinor: 5000 });
+  const base = { facilityId: facility, occurredAt: Date.now(), actor: 'cashier' };
+  await db.events.bulkAdd([
+    { ...base, id: crypto.randomUUID(), type: 'InvoiceCreated', entityId: invoiceId },
+    { ...base, id: crypto.randomUUID(), type: 'PaymentRecorded', entityId: paymentId },
+  ]);
+  const titles = (rows: PatientNotification[]) =>
+    rows.filter((row) => row.target === 'billing').map((row) => row.title);
+  expect(titles(await inbox(patient)).sort()).toEqual(['New bill available', 'Payment received']);
+  expect(titles(await inbox(other))).toEqual([]);
+  const current = (await get(prefsPath, patient)) as {
+    appointments: boolean;
+    reports: boolean;
+    version: number;
+  };
+  await send(
+    'PATCH',
+    prefsPath,
+    {
+      appointments: current.appointments,
+      reports: current.reports,
+      bills: false,
+      version: current.version,
+    },
+    patient,
+  );
+  expect(titles(await inbox(patient))).toEqual([]);
+  await send(
+    'PATCH',
+    prefsPath,
+    {
+      appointments: current.appointments,
+      reports: current.reports,
+      bills: true,
+      version: current.version + 1,
+    },
+    patient,
+  );
+  expect(titles(await inbox(patient))).toHaveLength(2);
+  // Leave the shared demo data as it was for the tests that follow.
+  await db.events.filter((row) => [invoiceId, paymentId].includes(row.entityId)).delete();
+  await db.payments.delete(paymentId);
+  await db.invoices.delete(invoiceId);
+  await db.patientNotificationPreferences.delete([facility, patientId]);
+});
+
 it('validates and versions notification preferences within the patient and facility scope', async () => {
   const [patient, other, staff] = await Promise.all([
     login('patient'),
@@ -118,7 +183,7 @@ it('validates and versions notification preferences within the patient and facil
   const [owned] = await inbox(patient);
   const [firstRead] = await mark(patient, { action: 'read', id: owned.id });
   expect(firstRead).toEqual(expect.objectContaining({ id: owned.id, readAt: expect.any(Number) }));
-  const defaults = { appointments: true, reports: true, version: 0 };
+  const defaults = { appointments: true, reports: true, bills: true, version: 0 };
   const change = { ...defaults, appointments: false };
   await expect(get(prefsPath, patient)).resolves.toEqual(defaults);
   await expect(get(prefsPath)).rejects.toMatchObject({ status: 401 });

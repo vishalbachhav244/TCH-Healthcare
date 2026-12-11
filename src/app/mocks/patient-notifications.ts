@@ -27,24 +27,26 @@ async function savedPreferences(
   const {
     appointments = true,
     reports = true,
+    bills = true,
     version = 0,
   } = (await db.patientNotificationPreferences.get([facilityId, patientId])) ?? {};
-  return { appointments, reports, version };
+  return { appointments, reports, bills, version };
 }
 
 function preferencesRequest(value: unknown): PatientNotificationPreferences {
   if (!value || typeof value !== 'object' || Array.isArray(value))
     throw new ApiError(422, 'Choose which care updates to show.');
-  const { appointments, reports, version } = value as Record<string, unknown>;
+  const { appointments, reports, bills = true, version } = value as Record<string, unknown>;
   if (
     typeof appointments !== 'boolean' ||
     typeof reports !== 'boolean' ||
+    typeof bills !== 'boolean' ||
     typeof version !== 'number' ||
     !Number.isSafeInteger(version) ||
     version < 0
   )
     throw new ApiError(422, 'Choose which care updates to show.');
-  return { appointments, reports, version };
+  return { appointments, reports, bills, version };
 }
 
 export function notificationPreferences(
@@ -84,6 +86,8 @@ const sources = {
   FollowUpWithdrawn: ['Follow-up withdrawn', 'visits', 'followUps'],
   LabResultPublished: ['Laboratory report available', 'records', 'labOrders'],
   ImagingReportPublished: ['Imaging report available', 'records', 'imagingOrders'],
+  InvoiceCreated: ['New bill available', 'billing', 'invoices'],
+  PaymentRecorded: ['Payment received', 'billing', 'payments'],
 } as const satisfies Partial<
   Record<EventType, readonly [string, PatientNotification['target'], string]>
 >;
@@ -119,6 +123,8 @@ export function patientNotifications(
       db.followUps,
       db.labOrders,
       db.imagingOrders,
+      db.invoices,
+      db.payments,
       db.encounters,
       db.events,
       db.patientNotificationReceipts,
@@ -129,7 +135,7 @@ export function patientNotifications(
       const update = change ? notificationReadRequest(change.body) : undefined;
       const preferences = await savedPreferences(facilityId, patientId);
 
-      const [appointments, followUps, labOrders, imagingOrders, events, receipts] =
+      const [appointments, followUps, labOrders, imagingOrders, invoices, events, receipts] =
         await Promise.all([
           db.appointments
             .where('facilityId')
@@ -146,6 +152,11 @@ export function patientNotifications(
             .filter((row) => row.facilityId === facilityId && row.status === 'Published')
             .primaryKeys(),
           releasedImaging(facility, patientId),
+          db.invoices
+            .where('facilityId')
+            .equals(facilityId)
+            .filter((row) => row.patientId === patientId)
+            .primaryKeys(),
           db.events
             .where('facilityId')
             .equals(facilityId)
@@ -161,13 +172,22 @@ export function patientNotifications(
         followUps: new Set(followUps),
         labOrders: new Set(labOrders),
         imagingOrders: new Set(imagingOrders.map((order) => order.id)),
+        invoices: new Set(invoices),
+        payments: new Set(
+          (await db.payments.where('invoiceId').anyOf(invoices).primaryKeys()) as string[],
+        ),
       };
       const read = new Map(receipts.map(({ notificationId, readAt }) => [notificationId, readAt]));
       const notices = events
         .flatMap(({ id, type, entityId, occurredAt }) => {
           if (!isNotificationEvent(type)) return [];
           const [title, target, source] = sources[type];
-          const enabled = target === 'visits' ? preferences.appointments : preferences.reports;
+          const enabled =
+            target === 'visits'
+              ? preferences.appointments
+              : target === 'records'
+                ? preferences.reports
+                : preferences.bills !== false;
           return enabled && owned[source].has(entityId)
             ? [{ id, title, target, occurredAt, readAt: read.get(id) }]
             : [];
