@@ -290,3 +290,7 @@ export async function invoiceRows(facility: Facility, day: string) {
     })
     .sort((a, b) => b.balanceMinor - a.balanceMinor);
 }
+
+export function appointmentRows(facility: Facility, appointments: Appointment[]) {
+  return hydrate(facility, appointments, true);
+}

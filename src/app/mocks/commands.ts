@@ -424,6 +424,23 @@ export async function command(
           changed = event(facility, 'OutpatientChartSaved', encounterId);
           break;
         }
+        case 'clinical/call': {
+          const facility = scope(session, facilityRecord, 'D13', 'clinical');
+          const appointment = await appointmentAt(facility, field(payload, 'appointmentId'));
+          if (appointment.practitionerId !== session.facilityAccess[facility.id].practitionerId)
+            throw new ApiError(403, 'Only the assigned clinician can call this patient.');
+          const ticket = await db.tickets.where('appointmentId').equals(appointment.id).first();
+          if (appointment.day !== dayInIndia() || !ticket || ticket.status !== 'Waiting')
+            throw new ApiError(409, 'Only a waiting patient can be called.');
+          const now = Date.now();
+          await db.tickets.update(ticket.id, {
+            status: 'Called',
+            calledAt: ticket.calledAt ?? now,
+            lastCalledAt: now,
+          });
+          changed = event(facility, 'QueueTicketCalled', ticket.id);
+          break;
+        }
         case 'clinical/start':
         case 'clinical/complete': {
           const facility = scope(session, facilityRecord, 'D13', 'clinical');

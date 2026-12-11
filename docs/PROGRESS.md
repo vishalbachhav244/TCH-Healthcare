@@ -302,3 +302,11 @@ The visual review covered the existing live desktop screens and the updated Chro
 - Added the responsive design system, local variable font, reduced-motion behavior and an evaluation-only asset service worker.
 - Reconciled the 36 dashboard IDs, documented the routes and published the current API contract.
 - The [test report](TEST_REPORT.md) contains commands and results. The [implementation status](FRONTEND_IMPLEMENTATION_STATUS.md) identifies the next work and major gaps.
+
+## 11 December 2026: doctor workspace
+
+- `/work/clinical` now shows the next patient (call, begin, continue) and a "Needs you" list of ready results, unsigned visits and draft prescriptions. Results stay listed for three days because there is no read marker yet.
+- The consultation is one screen: the day's patients, the visit, and the patient's record. Phones switch between "Consultation" and "Patient". "Sign and call next" signs and calls the next waiting token.
+- New mock endpoints: `GET /clinical/day`, `GET /clinical/glance`, `POST /clinical/call` (`docs/openapi.yaml`).
+- Checks: 84 unit tests passed; full browser run 50 passed and 1 failed (patient health history contrast measured during a fade-in; passed when rerun alone); new `e2e/doctor-day.spec.ts` passed.
+- Not built: note autosave, favourite orders, repeat last prescription, triage vitals and reason for visit. Not checked on a physical iPhone.

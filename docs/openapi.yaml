@@ -1214,6 +1214,66 @@ paths:
         '403': { $ref: '#/components/responses/Error403' }
         '404': { $ref: '#/components/responses/Error404' }
         '409': { $ref: '#/components/responses/Error409' }
+  /clinical/day:
+    get:
+      operationId: getClinicalDay
+      summary: The signed-in clinician’s waiting patients and work needing attention.
+      parameters:
+        - $ref: '#/components/parameters/Facility'
+      responses:
+        '200':
+          description: Success.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [queue, tasks]
+        '401': { $ref: '#/components/responses/Error401' }
+        '403': { $ref: '#/components/responses/Error403' }
+  /clinical/glance:
+    get:
+      operationId: getPatientGlance
+      summary: Allergies, conditions, medicines, vitals and last visit for an assigned encounter.
+      parameters:
+        - $ref: '#/components/parameters/Facility'
+        - name: encounterId
+          in: query
+          required: true
+          schema: { type: string }
+      responses:
+        '200':
+          description: Success.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [allergies, conditions, medications, vitals, lastVisit]
+        '401': { $ref: '#/components/responses/Error401' }
+        '403': { $ref: '#/components/responses/Error403' }
+  /clinical/call:
+    post:
+      operationId: callOwnPatient
+      summary: Call one of the signed-in clinician’s own waiting patients.
+      parameters:
+        - $ref: '#/components/parameters/Facility'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [appointmentId]
+              properties:
+                appointmentId: { type: string }
+      responses:
+        '201':
+          description: Success.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Command' }
+        '401': { $ref: '#/components/responses/Error401' }
+        '403': { $ref: '#/components/responses/Error403' }
+        '409': { $ref: '#/components/responses/Error409' }
   /clinical/chart:
     get:
       operationId: getOutpatientChart

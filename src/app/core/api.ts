@@ -24,6 +24,7 @@ import type {
   WardBloodRequest,
 } from '../domain/blood-bank';
 import type { PatientPortal, PortalPaymentAttempt, PortalPaymentReceipt } from '../domain/portal';
+import type { ClinicalDay, PatientGlance } from '../domain/clinical-day';
 import type { PatientProfileView } from '../domain/patient-profile';
 import type { TimelineEvent } from '../domain/timeline';
 import type {
@@ -736,6 +737,18 @@ export class Api {
   ) {
     return this.get(path, token, facility, { q }).pipe(
       map((value) => objectShape<AccessOptions>(value, ['patients', 'practitioners'])),
+    );
+  }
+
+  clinicalDay(token: string, facility: string) {
+    return this.get('clinical/day', token, facility).pipe(
+      map((value) => objectShape<ClinicalDay>(value, ['queue', 'tasks'])),
+    );
+  }
+
+  patientGlance(token: string, facility: string, encounterId: string) {
+    return this.get('clinical/glance', token, facility, { encounterId }).pipe(
+      map((value) => objectShape<PatientGlance>(value, ['allergies', 'medications', 'vitals'])),
     );
   }
 

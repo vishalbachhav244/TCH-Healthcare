@@ -1,0 +1,95 @@
+import { ChangeDetectionStrategy, Component, computed, input, output } from '@angular/core';
+import { NgIcon } from '@ng-icons/core';
+import type { ClinicalDay } from '../domain/clinical-day';
+import type { AppointmentRow } from '../domain/operations';
+
+/** The clinician's next patient and the work waiting for their signature or review. */
+@Component({
+  selector: 'tc-doctor-day',
+  imports: [NgIcon],
+  template: `
+    @if (next(); as row) {
+      <section class="next-patient" aria-label="Next patient">
+        <span class="token" aria-hidden="true">{{ row.ticket?.number }}</span>
+        <div class="who">
+          <p class="label">
+            {{ row.ticket?.status === 'In consultation' ? 'In your room' : 'Next patient' }}
+          </p>
+          <p class="name">{{ row.patient.name }}</p>
+          <p class="meta">
+            Age {{ row.patient.age }} · Token {{ row.ticket?.number }}
+            @if (row.ticket?.status !== 'In consultation') {
+              · Waiting {{ waited(row) }}
+            }
+          </p>
+        </div>
+        @switch (row.ticket?.status) {
+          @case ('Waiting') {
+            <button
+              type="button"
+              class="button primary"
+              [disabled]="busy()"
+              (click)="call.emit(row)"
+            >
+              Call patient
+            </button>
+          }
+          @case ('Called') {
+            <button
+              type="button"
+              class="button primary"
+              [disabled]="busy()"
+              (click)="start.emit(row)"
+            >
+              Begin visit
+            </button>
+          }
+          @case ('In consultation') {
+            <button type="button" class="button primary" (click)="open.emit(row)">
+              Continue visit
+            </button>
+          }
+        }
+      </section>
+    } @else {
+      <section class="next-patient quiet" aria-label="Next patient">
+        <ng-icon name="check" aria-hidden="true" />
+        <div class="who">
+          <p class="name">No one is waiting</p>
+          <p class="meta">Checked-in patients appear here in token order.</p>
+        </div>
+      </section>
+    }
+    <section class="tray" aria-label="Needs you">
+      <h3>
+        Needs you <span>{{ day().tasks.length }}</span>
+      </h3>
+      @for (task of day().tasks; track task.kind + task.id) {
+        <button type="button" class="task" (click)="open.emit(task.row)">
+          <span
+            ><strong>{{ task.kind }}</strong
+            ><small>{{ task.row.patient.name }} · {{ task.detail }}</small></span
+          >
+          <ng-icon name="next" aria-hidden="true" />
+        </button>
+      } @empty {
+        <p class="meta">No results, signatures or notes are waiting.</p>
+      }
+    </section>
+  `,
+  styleUrl: './doctor-day.scss',
+  changeDetection: ChangeDetectionStrategy.OnPush,
+})
+export class DoctorDay {
+  readonly day = input.required<ClinicalDay>();
+  readonly busy = input(false);
+  readonly call = output<AppointmentRow>();
+  readonly start = output<AppointmentRow>();
+  readonly open = output<AppointmentRow>();
+  protected readonly next = computed(() => this.day().queue[0]);
+
+  protected waited(row: AppointmentRow) {
+    const minutes = Math.max(0, Math.round((Date.now() - (row.ticket?.arrivedAt ?? 0)) / 60_000));
+    return minutes < 60 ? `${minutes} min` : `${Math.floor(minutes / 60)} h ${minutes % 60} min`;
+  }
+}

@@ -2662,7 +2662,6 @@ test('registers, books, checks in and settles consultation charges through insur
   await page.getByRole('button', { name: 'Start consultation' }).click();
   await page.getByRole('button', { name: 'Review consultation' }).click();
   const visit = page.getByRole('dialog', { name: 'Consultation' });
-  await visit.getByText('Visit chart', { exact: true }).click();
   await visit.getByRole('button', { name: 'Edit chart' }).click();
   await visit.getByLabel('Chief concern').fill('Synthetic follow-up concern');
   await visit.getByLabel('Assessment', { exact: true }).fill('Reviewed in evaluation visit');
@@ -2675,7 +2674,6 @@ test('registers, books, checks in and settles consultation charges through insur
   await page.reload();
   await page.getByRole('searchbox', { name: 'Search appointments' }).fill(id);
   await page.getByRole('button', { name: 'Review consultation' }).click();
-  await visit.getByText('Visit chart', { exact: true }).click();
   await expect(visit.getByText('Synthetic follow-up concern', { exact: true })).toBeVisible();
   await expect(visit.getByText('36.7 °C')).toBeVisible();
   await visit.getByLabel('Medication', { exact: true }).selectOption('saline');

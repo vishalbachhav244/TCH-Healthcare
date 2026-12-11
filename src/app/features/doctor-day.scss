@@ -1,0 +1,96 @@
+:host {
+  display: grid;
+  grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
+  align-items: start;
+  gap: 0.8rem;
+  margin-block-end: 0.8rem;
+}
+section {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+}
+.next-patient {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 1rem;
+  padding: 1.1rem;
+  border-inline-start: 4px solid var(--teal);
+}
+.token {
+  display: grid;
+  place-items: center;
+  inline-size: 3.5rem;
+  block-size: 3.5rem;
+  border-radius: 0.8rem;
+  background: var(--accent-soft);
+  color: var(--teal);
+  font-size: 1.5rem;
+  font-weight: 750;
+}
+.who {
+  flex: 1 1 12rem;
+  min-width: 0;
+}
+p {
+  margin: 0;
+}
+.label,
+.meta,
+small {
+  color: var(--muted);
+  font-size: 0.87rem;
+}
+.name {
+  font-size: 1.35rem;
+  font-weight: 700;
+}
+.tray {
+  padding: 0.8rem 0.4rem;
+}
+h3 {
+  margin: 0 0.6rem 0.3rem;
+  font-size: 1rem;
+}
+h3 span {
+  color: var(--muted);
+}
+.tray > p {
+  padding-inline: 0.6rem;
+}
+.task {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  width: 100%;
+  min-height: 48px;
+  padding: 0.35rem 0.6rem;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--ink);
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+.task:hover {
+  background: var(--fill);
+}
+.task strong,
+.task small {
+  display: block;
+}
+@media (max-width: 760px) {
+  :host {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  section {
+    border: 0;
+    border-radius: 1.25rem;
+  }
+  .next-patient .button {
+    flex: 1 1 100%;
+  }
+}

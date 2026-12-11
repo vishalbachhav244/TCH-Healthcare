@@ -114,6 +114,18 @@
 @if (failure()) {
   <p class="inline-notice" role="alert">{{ failure() }}</p>
 }
+@if (kind === 'clinical' && day() === today) {
+  @let doctor = clinicalDay();
+  @if (doctor.state === 'ready') {
+    <tc-doctor-day
+      [day]="doctor.data"
+      [busy]="busy()"
+      (call)="callPatient($event)"
+      (start)="beginVisit($event, consultationDialog)"
+      (open)="openConsultation($event, consultationDialog)"
+    />
+  }
+}
 @if (focus(); as focus) {
   <section class="focus-card" [attr.aria-label]="focus.label">
     <p>{{ focus.label }}</p>
@@ -121,10 +133,8 @@
       <div class="focus-row">
         <span class="focus-token" aria-hidden="true">{{ row.ticket?.number }}</span>
         <span>
-          <strong>{{ kind === 'queue' ? row.practitioner.specialty : row.patient.name }}</strong>
-          <small>{{
-            kind === 'queue' ? row.practitioner.name : 'Token ' + row.ticket?.number
-          }}</small>
+          <strong>{{ row.practitioner.specialty }}</strong>
+          <small>{{ row.practitioner.name }}</small>
         </span>
         <span class="focus-state">{{ row.ticket?.status }}</span>
       </div>
@@ -195,7 +205,9 @@
         <thead>
           <tr>
             <th scope="col">Patient</th>
-            <th scope="col">Clinician</th>
+            @if (kind !== 'clinical') {
+              <th scope="col">Clinician</th>
+            }
             <th scope="col">{{ kind === 'appointments' ? 'Time' : 'Token' }}</th>
             <th scope="col">Status</th>
             @if (store.writeAllowed(kind)) {
@@ -215,10 +227,12 @@
                   </div>
                 </div>
               </td>
-              <td>
-                <strong>{{ row.practitioner.name }}</strong
-                ><small>{{ row.practitioner.specialty }}</small>
-              </td>
+              @if (kind !== 'clinical') {
+                <td>
+                  <strong>{{ row.practitioner.name }}</strong
+                  ><small>{{ row.practitioner.specialty }}</small>
+                </td>
+              }
               <td>
                 {{ kind === 'appointments' ? row.appointment.time : row.ticket?.number }}
                 @if (kind === 'appointments' && row.appointment.followUpId) {
@@ -666,6 +680,7 @@
 </dialog>
 
 <dialog
+  class="consultation-dialog"
   #consultationDialog
   class="consultation-dialog"
   aria-labelledby="consultation-heading"
@@ -683,91 +698,147 @@
     </button>
   </div>
   @if (active(); as row) {
-    <div class="dialog-body">
-      <div class="identity">
-        <span class="table-initials">{{ row.patient.initials }}</span>
-        <div>
-          <strong>{{ row.patient.name }}</strong
-          ><small>{{ row.patient.id }} · Age {{ row.patient.age }}</small>
-        </div>
-      </div>
-      @if (row.encounter; as encounter) {
-        <tc-outpatient-chart [encounterId]="encounter.id" [(editing)]="editingChart" />
-        <tc-clinical-measurement-trends [encounterId]="encounter.id" />
-        <tc-consultation-continuity [encounter]="encounter" />
-        <details class="clinical-orders">
-          <summary>Longitudinal patient record</summary>
-          <tc-patient-timeline [encounterId]="encounter.id" />
-        </details>
-        <tc-health-history [encounterId]="encounter.id" />
-        <div class="clinical-orders"><tc-clinical-prescriptions [encounter]="encounter" /></div>
-        <div class="clinical-orders"><tc-consultation-imaging [encounter]="encounter" /></div>
-        <section class="clinical-orders" aria-labelledby="consultation-lab-heading">
-          <h3 id="consultation-lab-heading">Laboratory orders</h3>
-          @let labs = labOrders();
-          @if (labs.state === 'loading') {
-            <p role="status">Loading laboratory orders…</p>
-          } @else if (labs.state === 'error') {
-            <p role="alert">{{ labs.message }}</p>
-          } @else {
-            @for (order of labs.data; track order.id) {
-              <article class="document-identity">
-                <strong>{{ order.test }}</strong>
-                <p>
-                  <span [class]="order.status | statusTone">{{ order.status }}</span>
-                  <small> · {{ order.changedAt | date: 'd MMM y, HH:mm' : '+0530' }} IST</small>
-                </p>
-                @if (order.finding) {
-                  <p>{{ order.finding }}</p>
-                }
-              </article>
-            } @empty {
-              <p class="subtle">No laboratory orders for this consultation.</p>
-            }
+    <div class="view-controls pane-switch" role="group" aria-label="Consultation view">
+      <button
+        type="button"
+        class="button secondary"
+        [attr.aria-pressed]="pane() === 'note'"
+        (click)="pane.set('note')"
+      >
+        Consultation
+      </button>
+      <button
+        type="button"
+        class="button secondary"
+        [attr.aria-pressed]="pane() === 'patient'"
+        (click)="pane.set('patient')"
+      >
+        Patient
+      </button>
+    </div>
+    <div class="dialog-body consultation" [attr.data-pane]="pane()">
+      <nav class="day-rail" aria-label="Today's patients">
+        @let doctor = clinicalDay();
+        @if (doctor.state === 'ready') {
+          <h3>My day</h3>
+          @for (item of doctor.data.queue; track item.appointment.id) {
+            <button
+              type="button"
+              [attr.aria-current]="item.appointment.id === row.appointment.id || null"
+              [disabled]="!item.encounter || editingChart()"
+              (click)="openConsultation(item, consultationDialog)"
+            >
+              <span>{{ item.ticket?.number }}</span>
+              <span
+                >{{ item.patient.name }}<small>{{ item.ticket?.status }}</small></span
+              >
+            </button>
+          } @empty {
+            <p class="subtle">No one is waiting.</p>
           }
-        </section>
-      }
-      @if (row.encounter?.signedAt; as signed) {
-        <p>{{ row.encounter?.observation }}</p>
-        <small>Signed {{ signed | date: 'd MMM y, HH:mm' : '+0530' }} IST</small>
-        @if (row.encounter; as encounter) {
-          <tc-clinical-visit-documents [encounterId]="encounter.id" />
         }
-      } @else {
-        <div class="clinical-orders fields">
-          <label for="laboratory-test">Laboratory order</label>
-          <select id="laboratory-test" [formControl]="selectedTest">
-            <option value="">Select a test</option>
-            @for (test of labCatalogue; track test) {
-              <option>{{ test }}</option>
-            }
-          </select>
-          <button class="button secondary" type="button" [disabled]="busy()" (click)="orderLab()">
-            Order test
-          </button>
-          @if (clinicalFeedback()) {
-            <p class="subtle" role="status">{{ clinicalFeedback() }}</p>
-          }
+      </nav>
+      <div class="visit">
+        <div class="identity">
+          <span class="table-initials">{{ row.patient.initials }}</span>
+          <div>
+            <strong>{{ row.patient.name }}</strong
+            ><small>{{ row.patient.id }} · Age {{ row.patient.age }}</small>
+          </div>
         </div>
-        <form class="fields" (submit)="$event.preventDefault(); complete(consultationDialog)">
-          <label for="observation">Consultation observation</label>
-          <select id="observation" [formControl]="observation" required>
-            <option value="">Select an observation</option>
-            @for (note of observations; track note) {
-              <option [value]="note">{{ note }}</option>
+        @for (encounter of row.encounter ? [row.encounter] : []; track encounter.id) {
+          <tc-outpatient-chart [encounterId]="encounter.id" [(editing)]="editingChart" />
+          <div class="clinical-orders"><tc-clinical-prescriptions [encounter]="encounter" /></div>
+          <div class="clinical-orders"><tc-consultation-imaging [encounter]="encounter" /></div>
+          <section class="clinical-orders" aria-labelledby="consultation-lab-heading">
+            <h3 id="consultation-lab-heading">Laboratory orders</h3>
+            @let labs = labOrders();
+            @if (labs.state === 'loading') {
+              <p role="status">Loading laboratory orders…</p>
+            } @else if (labs.state === 'error') {
+              <p role="alert">{{ labs.message }}</p>
+            } @else {
+              @for (order of labs.data; track order.id) {
+                <article class="document-identity">
+                  <strong>{{ order.test }}</strong>
+                  <p>
+                    <span [class]="order.status | statusTone">{{ order.status }}</span>
+                    <small> · {{ order.changedAt | date: 'd MMM y, HH:mm' : '+0530' }} IST</small>
+                  </p>
+                  @if (order.finding) {
+                    <p>{{ order.finding }}</p>
+                  }
+                </article>
+              } @empty {
+                <p class="subtle">No laboratory orders for this consultation.</p>
+              }
             }
-          </select>
-          @if (dialogFailure()) {
-            <p class="field-error" role="alert">{{ dialogFailure() }}</p>
+          </section>
+          <tc-consultation-continuity [encounter]="encounter" />
+        }
+        @if (row.encounter?.signedAt; as signed) {
+          <p>{{ row.encounter?.observation }}</p>
+          <small>Signed {{ signed | date: 'd MMM y, HH:mm' : '+0530' }} IST</small>
+          @if (row.encounter; as encounter) {
+            <tc-clinical-visit-documents [encounterId]="encounter.id" />
           }
-          @if (editingChart()) {
-            <p class="subtle">Save or cancel the chart edits before signing.</p>
-          }
-          <button class="button primary" type="submit" [disabled]="busy() || editingChart()">
-            Sign and complete
-          </button>
-        </form>
-      }
+        } @else {
+          <div class="clinical-orders fields">
+            <label for="laboratory-test">Laboratory order</label>
+            <select id="laboratory-test" [formControl]="selectedTest">
+              <option value="">Select a test</option>
+              @for (test of labCatalogue; track test) {
+                <option>{{ test }}</option>
+              }
+            </select>
+            <button class="button secondary" type="button" [disabled]="busy()" (click)="orderLab()">
+              Order test
+            </button>
+            @if (clinicalFeedback()) {
+              <p class="subtle" role="status">{{ clinicalFeedback() }}</p>
+            }
+          </div>
+          <form class="fields" (submit)="$event.preventDefault(); complete(consultationDialog)">
+            <label for="observation">Consultation observation</label>
+            <select id="observation" [formControl]="observation" required>
+              <option value="">Select an observation</option>
+              @for (note of observations; track note) {
+                <option [value]="note">{{ note }}</option>
+              }
+            </select>
+            @if (dialogFailure()) {
+              <p class="field-error" role="alert">{{ dialogFailure() }}</p>
+            }
+            @if (editingChart()) {
+              <p class="subtle">Save or cancel the chart edits before signing.</p>
+            }
+            <div class="sign-bar">
+              <button class="button primary" type="submit" [disabled]="busy() || editingChart()">
+                Sign and complete
+              </button>
+              <button
+                class="button secondary"
+                type="button"
+                [disabled]="busy() || editingChart()"
+                (click)="complete(consultationDialog, true)"
+              >
+                Sign and call next
+              </button>
+            </div>
+          </form>
+        }
+      </div>
+      <aside class="chart-side" aria-label="Patient record">
+        @for (encounter of row.encounter ? [row.encounter] : []; track encounter.id) {
+          <tc-patient-glance [encounterId]="encounter.id" />
+          <tc-health-history [encounterId]="encounter.id" />
+          <tc-clinical-measurement-trends [encounterId]="encounter.id" />
+          <details class="clinical-orders">
+            <summary>Longitudinal patient record</summary>
+            <tc-patient-timeline [encounterId]="encounter.id" />
+          </details>
+        }
+      </aside>
     </div>
   }
 </dialog>

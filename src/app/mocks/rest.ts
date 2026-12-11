@@ -1,3 +1,4 @@
+import { clinicalDay, patientGlance } from './clinical-day';
 import type { HttpRequest } from '@angular/common/http';
 import { isConsultationInvoice, type Facility } from '../domain/operations';
 import { notifyFacility, notifySessionChanges } from '../core/events';
@@ -438,6 +439,16 @@ export async function handle(request: HttpRequest<unknown>): Promise<unknown> {
         scope(session, facilityRecord, 'D11'),
         checkedDay(params.get('day')),
         'queue',
+      );
+    case 'clinical/day': {
+      const facility = scope(session, facilityRecord, 'D13', 'clinical');
+      return clinicalDay(facility, session);
+    }
+    case 'clinical/glance':
+      return patientGlance(
+        scope(session, facilityRecord, 'D13', 'clinical'),
+        session,
+        params.get('encounterId') ?? '',
       );
     case 'clinical/summary': {
       const facility = scope(session, facilityRecord, 'D13');

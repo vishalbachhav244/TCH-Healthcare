@@ -116,3 +116,114 @@ button.worklist-metric:hover,
     font-size: 0.8rem;
   }
 }
+
+.consultation-dialog {
+  width: min(100vw - 24px, 1480px);
+  max-width: none;
+  height: min(100dvh - 24px, 960px);
+  max-height: none;
+}
+.consultation-dialog[open] {
+  display: flex;
+  flex-direction: column;
+}
+.consultation {
+  display: grid;
+  grid-template-columns: 13rem minmax(0, 1fr) 20rem;
+  align-items: start;
+  gap: 1rem;
+  flex: 1;
+  min-height: 0;
+  max-height: none;
+  overflow: hidden;
+  background: var(--background);
+}
+.day-rail,
+.visit,
+.chart-side {
+  display: grid;
+  align-content: start;
+  gap: 0.8rem;
+  min-width: 0;
+  height: 100%;
+  overflow: auto;
+}
+.day-rail {
+  gap: 4px;
+}
+.day-rail h3 {
+  margin: 0 0 0.3rem;
+}
+.day-rail button {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  min-height: 48px;
+  padding: 0.3rem 0.5rem;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--ink);
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+.day-rail button > span:first-child {
+  min-width: 2rem;
+  font-weight: 750;
+  color: var(--teal);
+}
+.day-rail button:disabled {
+  cursor: default;
+}
+.day-rail button[aria-current] {
+  background: var(--accent-soft);
+}
+.day-rail small {
+  display: block;
+  color: var(--muted);
+}
+.sign-bar {
+  position: sticky;
+  bottom: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+  padding-block: 0.7rem;
+  background: var(--background);
+}
+.pane-switch {
+  display: none;
+}
+@media (max-width: 1100px) {
+  .consultation {
+    grid-template-columns: minmax(0, 1fr) 17rem;
+  }
+  .day-rail {
+    display: none;
+  }
+}
+@media (max-width: 760px) {
+  .consultation-dialog {
+    width: 100%;
+    height: 94dvh;
+  }
+  .pane-switch {
+    display: flex;
+    width: auto;
+    margin: 0.5rem 1rem 0;
+  }
+  .pane-switch .button {
+    flex: 1;
+  }
+  .consultation {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .consultation[data-pane='note'] .chart-side,
+  .consultation[data-pane='patient'] .visit {
+    display: none;
+  }
+  .sign-bar .button {
+    flex: 1;
+  }
+}

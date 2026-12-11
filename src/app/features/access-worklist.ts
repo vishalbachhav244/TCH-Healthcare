@@ -3,7 +3,7 @@ import { DatePipe } from '@angular/common';
 import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { toSignal } from '@angular/core/rxjs-interop';
-import { debounceTime } from 'rxjs';
+import { debounceTime, firstValueFrom } from 'rxjs';
 import { NgIcon } from '@ng-icons/core';
 import { Api, errorMessage } from '../core/api';
 import { facilityQuery } from '../core/query';
@@ -24,6 +24,8 @@ import { ClinicalPrescriptions } from './clinical-prescriptions';
 import { ClinicalVisitDocuments } from './clinical-visit-documents';
 import { ConsultationImaging } from './consultation-imaging';
 import { ConsultationContinuity } from './consultation-continuity';
+import { DoctorDay } from './doctor-day';
+import { PatientGlancePanel } from './patient-glance';
 import { OutpatientChartPanel } from './outpatient-chart';
 import { PatientTimeline } from './patient-timeline';
 import { LivePassCamera } from './live-pass-camera';
@@ -95,6 +97,8 @@ const dailyMetrics: Record<WorklistKind, readonly DailyMetric[]> = {
 
 @Component({
   imports: [
+    DoctorDay,
+    PatientGlancePanel,
     ClinicalMeasurementTrends,
     ClinicalPrescriptions,
     ClinicalVisitDocuments,
@@ -213,10 +217,23 @@ export class AccessWorklist {
       this.api.appointments(this.kind, token, facility, { day, status, offset, q }),
   );
 
+  protected readonly clinicalDay = facilityQuery(
+    computed(() => ({
+      ...this.scope(),
+      facility: this.kind === 'clinical' ? this.scope().facility : '',
+      refresh: this.refresh(),
+    })),
+    ({ token, facility }) => this.api.clinicalDay(token, facility),
+    undefined,
+    true,
+  );
+  /** Phones show one side of the consultation at a time. */
+  protected readonly pane = signal<'note' | 'patient'>('note');
+
   /** Who needs attention now, taken from the rows on screen. */
   protected readonly focus = computed(() => {
     const state = this.result();
-    if (this.kind === 'appointments' || state.state !== 'ready' || this.day() !== this.today)
+    if (this.kind !== 'queue' || state.state !== 'ready' || this.day() !== this.today)
       return undefined;
     const order = ['In consultation', 'Called', 'Waiting'];
     const rows = state.data.items
@@ -227,13 +244,11 @@ export class AccessWorklist {
           a.ticket!.number - b.ticket!.number,
       );
     if (!rows.length) return undefined;
-    if (this.kind === 'queue' && rows[0].ticket!.status === 'Waiting') return undefined;
-    return this.kind === 'queue'
-      ? {
-          label: 'Now serving',
-          rows: rows.filter((row) => row.ticket!.status !== 'Waiting').slice(0, 3),
-        }
-      : { label: 'Up next', rows: rows.slice(0, 1) };
+    if (rows[0].ticket!.status === 'Waiting') return undefined;
+    return {
+      label: 'Now serving',
+      rows: rows.filter((row) => row.ticket!.status !== 'Waiting').slice(0, 3),
+    };
   });
 
   protected selectStatus(status: string) {
@@ -503,11 +518,25 @@ export class AccessWorklist {
 
   protected openConsultation(row: AppointmentRow, dialog: HTMLDialogElement) {
     this.active.set(row);
+    this.pane.set('note');
     this.observation.reset(row.encounter?.observation ?? '');
     this.dialogFailure.set('');
     this.clinicalFeedback.set('');
     this.selectedTest.reset();
-    dialog.showModal();
+    if (!dialog.open) dialog.showModal();
+  }
+
+  protected callPatient(row: AppointmentRow) {
+    return this.action('clinical/call', row);
+  }
+
+  /** Starts the visit and opens it, so beginning takes one action. */
+  protected async beginVisit(row: AppointmentRow, dialog: HTMLDialogElement) {
+    if (!(await this.action('clinical/start', row))) return;
+    const { token, facility } = this.scope();
+    const day = await firstValueFrom(this.api.clinicalDay(token, facility));
+    const started = day.queue.find((item) => item.appointment.id === row.appointment.id);
+    if (started) this.openConsultation(started, dialog);
   }
 
   protected async orderLab() {
@@ -530,7 +559,7 @@ export class AccessWorklist {
     }
   }
 
-  protected async complete(dialog: HTMLDialogElement) {
+  protected async complete(dialog: HTMLDialogElement, callNext = false) {
     if (this.editingChart()) return;
     const active = this.active();
     if (!active || this.observation.invalid) {
@@ -544,8 +573,20 @@ export class AccessWorklist {
         'Encounter signed and completed.',
         true,
       )
-    )
+    ) {
       dialog.close();
+      if (callNext) await this.callNext(active.appointment.id);
+    }
+  }
+
+  private async callNext(finished: string) {
+    const { token, facility } = this.scope();
+    const day = await firstValueFrom(this.api.clinicalDay(token, facility));
+    const next = day.queue.find(
+      (row) => row.appointment.id !== finished && row.ticket?.status === 'Waiting',
+    );
+    if (next) await this.callPatient(next);
+    else this.message.set('Encounter signed. No one else is waiting.');
   }
 
   protected action(path: string, row: AppointmentRow) {
@@ -555,6 +596,7 @@ export class AccessWorklist {
       'queue/skip': 'Token skipped.',
       'queue/requeue': 'Token returned to the waiting queue.',
       'clinical/start': 'Consultation started.',
+      'clinical/call': 'Patient called.',
     };
     return this.execute(
       path,
