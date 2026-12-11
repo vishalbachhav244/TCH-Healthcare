@@ -3,6 +3,7 @@ import {
   labCatalogue,
   labFindings,
   labStages,
+  withResults,
   type ConsultationLabOrder,
   type LabOrder,
   type LabRow,
@@ -59,10 +60,30 @@ export async function listLaboratory(facility: Facility, params: URLSearchParams
       )
     )
       return [];
-    return [{ order, patient }];
+    return [
+      {
+        order,
+        patient,
+        ...(order.status === 'Processing' && order.collectedAt !== undefined
+          ? {
+              template: syntheticLabPanel(order.test, labFindings[0], order.collectedAt)
+                .measurements,
+            }
+          : {}),
+      },
+    ];
   });
   const offset = Math.max(0, Number(params.get('offset')) || 0);
   return { statuses, total: matches.length, items: matches.slice(offset, offset + 12) };
+}
+
+/** One value per line, in the order of the measurements. */
+function enteredResults(payload: Record<string, unknown>, count: number) {
+  if (payload['results'] === undefined) return undefined;
+  const values = typeof payload['results'] === 'string' ? payload['results'].split('\n') : [];
+  if (values.length !== count || values.some((value) => !value.trim() || value.length > 40))
+    throw new ApiError(422, 'Enter every measured value.');
+  return values.map((value) => value.trim());
 }
 
 export async function laboratoryCommand(
@@ -116,6 +137,33 @@ export async function laboratoryCommand(
   if (order?.facilityId !== facility.id) throw new ApiError(404, 'Order not found.');
   if (payload['version'] !== String(order.version))
     throw new ApiError(409, 'The worklist changed. Reload and try again.');
+  if (path === 'laboratory/amend') {
+    if (!session.facilityAccess[facility.id].writes.includes('laboratory/review'))
+      throw new ApiError(403, 'Only a laboratory reviewer can amend a report.');
+    if (order.status !== 'Published' || !order.panel)
+      throw new ApiError(409, 'Only a published report with measurements can be amended.');
+    const reason = typeof payload['reason'] === 'string' ? payload['reason'].trim() : '';
+    if (!reason || reason.length > 200)
+      throw new ApiError(422, 'Enter the reason for the amendment, up to 200 characters.');
+    const previous = order.panel.measurements.map((row) => row.result);
+    const results = enteredResults(payload, previous.length);
+    if (!results || results.every((value, i) => value === previous[i]))
+      throw new ApiError(422, 'Change at least one value before amending.');
+    const panel = withResults(order.panel, results);
+    panel.amendment = { at: time, by: session.name, reason, previous };
+    await db.labOrders.update(order.id, {
+      panel,
+      finding:
+        labFindings[
+          panel.measurements.every((row) => row.interpretation === 'Within range') ? 0 : 1
+        ],
+      version: order.version + 1,
+      changedAt: time,
+    });
+    // The ordering clinician has to look at the corrected report again.
+    await db.resultReviews.delete(order.id);
+    return publish('LabResultAmended', order.id);
+  }
   const status = labStages[labStages.indexOf(order.status) + 1];
   if (!status) throw new ApiError(409, 'This order is already published.');
   if (
@@ -135,6 +183,14 @@ export async function laboratoryCommand(
     if (!next.finding) throw new ApiError(422, 'Select the recorded result.');
     if (order.collectedAt !== undefined)
       next.panel = syntheticLabPanel(order.test, next.finding, order.collectedAt);
+    const results = next.panel && enteredResults(payload, next.panel.measurements.length);
+    if (next.panel && results) {
+      next.panel = withResults(next.panel, results);
+      next.finding =
+        labFindings[
+          next.panel.measurements.every((row) => row.interpretation === 'Within range') ? 0 : 1
+        ];
+    }
   }
   if (status === 'Authorised') next.authorisedBy = session.account;
   if (status === 'Published') {

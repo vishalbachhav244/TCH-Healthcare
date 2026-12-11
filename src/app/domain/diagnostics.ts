@@ -33,6 +33,37 @@ export interface LabPanel {
   specimen: string;
   collectedAt: number;
   measurements: LabMeasurement[];
+  /** Set when a published report was corrected. The earlier values are kept. */
+  amendment?: { at: number; by: string; reason: string; previous: string[] };
+}
+
+/** Compares an entered value with the sample reference text. A demo rule, not clinical advice. */
+export function interpretResult(
+  result: string,
+  reference: string,
+): LabMeasurement['interpretation'] {
+  const value = parseFloat(result);
+  const range = reference.match(/^([\d.]+)–([\d.]+)/);
+  if (Number.isFinite(value)) {
+    if (range) return value < +range[1] ? 'Low' : value > +range[2] ? 'High' : 'Within range';
+    const below = reference.match(/^Below ([\d.]+)/);
+    if (below) return value < +below[1] ? 'Within range' : 'High';
+    const atLeast = reference.match(/^([\d.]+).* or above/);
+    if (atLeast) return value >= +atLeast[1] ? 'Within range' : 'Low';
+  }
+  return result.toLowerCase() === reference.toLowerCase() ? 'Within range' : 'Review';
+}
+
+/** Applies entered values, keeping each unit from the sample reference. */
+export function withResults(panel: LabPanel, results: readonly string[]): LabPanel {
+  return {
+    ...panel,
+    measurements: panel.measurements.map((row, i) => ({
+      ...row,
+      result: results[i],
+      interpretation: interpretResult(results[i], row.reference),
+    })),
+  };
 }
 
 export interface LabOrder {
@@ -55,6 +86,8 @@ export interface LabOrder {
 export interface LabRow {
   order: LabOrder;
   patient: Patient;
+  /** Measurements to fill in while a result is being entered. */
+  template?: LabMeasurement[];
 }
 
 export type ConsultationLabOrder = Pick<

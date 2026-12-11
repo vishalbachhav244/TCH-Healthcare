@@ -1464,6 +1464,23 @@ paths:
         '403': { $ref: '#/components/responses/Error403' }
         '409': { description: The record is no longer in a state that allows this. }
         '422': { description: The request is invalid. }
+  /laboratory/amend:
+    post:
+      operationId: amendLaboratoryReport
+      summary: Correct a published report, keeping the earlier values.
+      parameters:
+        - $ref: '#/components/parameters/Facility'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, required: [orderId, version, reason, results] }
+      responses:
+        '200':
+          description: Success.
+        '403': { $ref: '#/components/responses/Error403' }
+        '409': { description: The report changed or is not published. }
+        '422': { description: The request is invalid. }
   /clinical/schedule:
     get:
       operationId: getOwnSchedule

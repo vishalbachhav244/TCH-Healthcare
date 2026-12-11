@@ -152,10 +152,47 @@
             }
           </select>
         }
+        @if (row.order.status === 'Processing' && values().length) {
+          <fieldset class="values">
+            <legend>Measured values (change only what differs from the sample)</legend>
+            @for (item of values(); track item.name; let i = $index) {
+              <label
+                >{{ item.name }} <small>{{ item.reference }}</small
+                ><input [value]="item.result" (input)="setValue(i, $any($event.target).value)"
+              /></label>
+            }
+          </fieldset>
+        }
         @if (failure()) {
           <p class="field-error" role="alert">{{ failure() }}</p>
         }
         <button class="button primary" type="submit" [disabled]="busy()">{{ label }}</button>
+      }
+      @if (row.order.status === 'Published' && values().length) {
+        <details>
+          <summary>Amend this report</summary>
+          <fieldset class="values">
+            <legend>Corrected values</legend>
+            @for (item of values(); track item.name; let i = $index) {
+              <label
+                >{{ item.name }} <small>{{ item.reference }}</small
+                ><input [value]="item.result" (input)="setValue(i, $any($event.target).value)"
+              /></label>
+            }
+          </fieldset>
+          <label>Reason for amendment<input [formControl]="reason" maxlength="200" /></label>
+          @if (failure()) {
+            <p class="field-error" role="alert">{{ failure() }}</p>
+          }
+          <button
+            class="button primary"
+            type="button"
+            [disabled]="busy()"
+            (click)="amend(orderDialog)"
+          >
+            Publish amendment
+          </button>
+        </details>
       }
     </form>
   }

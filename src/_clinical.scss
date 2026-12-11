@@ -181,3 +181,21 @@ html[data-experience='clinical'] {
     transform: none;
   }
 }
+
+fieldset.values {
+  display: grid;
+  gap: 0.5rem;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+
+  label {
+    display: grid;
+    gap: 0.25rem;
+  }
+
+  small {
+    color: var(--muted);
+  }
+}

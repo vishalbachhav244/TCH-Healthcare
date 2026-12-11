@@ -308,6 +308,7 @@ export type EventType =
   | 'LabStageChanged'
   | 'LabResultAuthorized'
   | 'LabResultPublished'
+  | 'LabResultAmended'
   | 'ImagingOrdered'
   | 'ImagingUpdated'
   | 'ImagingReportPublished'

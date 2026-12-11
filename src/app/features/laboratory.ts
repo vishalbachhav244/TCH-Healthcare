@@ -37,6 +37,9 @@ export class Laboratory {
   protected readonly search = new FormControl('', { nonNullable: true });
   protected readonly finding = new FormControl('', { nonNullable: true });
   protected readonly findings = labFindings;
+  protected readonly reason = new FormControl('', { nonNullable: true });
+  /** Values being entered or corrected, one per measurement. */
+  protected readonly values = signal<{ name: string; reference: string; result: string }[]>([]);
   private readonly searchValue = toSignal(this.search.valueChanges.pipe(debounceTime(220)), {
     initialValue: '',
   });
@@ -63,7 +66,33 @@ export class Laboratory {
     this.selected.set(row);
     this.failure.set('');
     this.finding.reset();
+    this.reason.reset();
+    const source =
+      row.order.status === 'Processing'
+        ? row.template
+        : row.order.status === 'Published' && this.canAmend()
+          ? row.order.panel?.measurements
+          : undefined;
+    this.values.set((source ?? []).map((item) => ({ ...item })));
+    this.edited = false;
     dialog.showModal();
+  }
+
+  private edited = false;
+
+  protected canAmend() {
+    return this.store.canPerform('laboratory/review');
+  }
+
+  protected setValue(index: number, result: string) {
+    this.edited = true;
+    this.values.update((rows) => rows.map((row, i) => (i === index ? { ...row, result } : row)));
+  }
+
+  protected async amend(dialog: HTMLDialogElement) {
+    const row = this.selected();
+    if (!row || this.busy()) return;
+    await this.send(dialog, 'laboratory/amend', row, { reason: this.reason.value });
   }
 
   protected async advance(dialog: HTMLDialogElement) {
@@ -73,15 +102,31 @@ export class Laboratory {
       this.failure.set('Select a result before saving.');
       return;
     }
+    await this.send(dialog, 'laboratory/advance', row, { finding: this.finding.value });
+  }
+
+  private async send(
+    dialog: HTMLDialogElement,
+    path: string,
+    row: LabRow,
+    body: Record<string, string>,
+  ) {
     const { token, facility } = this.params();
     this.failure.set('');
     this.feedback.set('');
     this.busy.set(true);
     try {
-      await this.api.execute('laboratory/advance', token, facility, {
+      await this.api.execute(path, token, facility, {
         orderId: row.order.id,
         version: String(row.order.version),
-        finding: this.finding.value,
+        ...body,
+        ...(this.edited
+          ? {
+              results: this.values()
+                .map((item) => item.result)
+                .join('\n'),
+            }
+          : {}),
       });
       this.feedback.set('Laboratory worklist updated.');
       dialog.close();

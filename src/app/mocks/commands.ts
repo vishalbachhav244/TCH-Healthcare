@@ -1032,6 +1032,7 @@ export async function command(
           );
           break;
         case 'laboratory/advance':
+        case 'laboratory/amend':
           changed = await laboratoryCommand(
             path,
             scope(session, facilityRecord, 'D20'),

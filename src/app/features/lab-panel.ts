@@ -12,6 +12,12 @@ import type { LabPanel } from '../domain/diagnostics';
         {{ panel().specimen }} · Collected
         {{ panel().collectedAt | date: 'd MMM y, HH:mm' : '+0530' }} IST
       </p>
+      @if (panel().amendment; as amendment) {
+        <p class="amended">
+          <strong>Amended report.</strong> {{ amendment.reason }} · {{ amendment.by }},
+          {{ amendment.at | date: 'd MMM, HH:mm' : '+0530' }} IST
+        </p>
+      }
       <table>
         <caption class="sr-only">
           Laboratory measurements
@@ -46,6 +52,10 @@ import type { LabPanel } from '../domain/diagnostics';
       margin: 0;
       color: var(--ink);
       font-size: 1.08rem;
+    }
+    .amended {
+      margin-block: 0 0.75rem;
+      font-size: 0.94rem;
     }
     .specimen {
       margin-block: 0.25rem 0.75rem;
