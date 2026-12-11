@@ -377,3 +377,7 @@ The visual review covered the existing live desktop screens and the updated Chro
 ## 11 December 2026: bed turnaround and invoice search
 
 - Hospital support shows average bed turnaround for the last 30 days and who started each task. The invoice list has a name or ID search, a status filter and paging.
+
+## 11 December 2026: corrective actions on quality cases
+
+- The coordinator who owns a quality case adds corrective actions with due dates and marks them done. Overdue actions are marked, and a case cannot be resolved while an action is open.

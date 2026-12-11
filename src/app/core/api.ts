@@ -1841,8 +1841,9 @@ export class Api {
     token: string,
     facility: string,
     item: Pick<QualityCase, 'id' | 'version'>,
-    action: 'claim' | 'resolve',
+    action: 'claim' | 'resolve' | 'add-action' | 'complete-action',
     disposition?: Disposition,
+    extra: Record<string, string> = {},
   ) {
     return this.execute(
       'quality/cases/status',
@@ -1853,6 +1854,7 @@ export class Api {
         version: String(item.version),
         action,
         ...(disposition ? { disposition } : {}),
+        ...extra,
       },
       'PATCH',
     );

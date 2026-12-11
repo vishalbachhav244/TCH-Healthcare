@@ -8,7 +8,13 @@ import {
   type QualityCase,
   type QualityView,
 } from '../domain/governance';
-import { shiftDay, type DomainEvent, type Facility, type Session } from '../domain/operations';
+import {
+  shiftDay,
+  type DomainEvent,
+  type Facility,
+  type Session,
+  dayInIndia,
+} from '../domain/operations';
 import { ApiError } from './access';
 import { db } from './database';
 import { checkedDay } from './queries';
@@ -194,9 +200,42 @@ export async function governanceCommand(
     });
     return event('QualityCaseClaimed', item.id);
   }
+  if (
+    (body['action'] === 'add-action' || body['action'] === 'complete-action') &&
+    item.status === 'Investigating'
+  ) {
+    if (item.owner !== session.account)
+      throw new ApiError(403, 'Only the assigned coordinator can manage corrective actions.');
+    const actions = item.actions ?? [];
+    if (body['action'] === 'add-action') {
+      const text = typeof body['text'] === 'string' ? body['text'].trim() : '';
+      const dueDay = typeof body['dueDay'] === 'string' ? body['dueDay'] : '';
+      if (text.length < 4 || text.length > 120)
+        throw new ApiError(422, 'Describe the action in 4 to 120 characters.');
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(dueDay) || dueDay < dayInIndia())
+        throw new ApiError(422, 'Choose a due date that is today or later.');
+      if (actions.length >= 10) throw new ApiError(409, 'A case can have up to ten actions.');
+      await db.qualityCases.update(item.id, {
+        actions: [...actions, { id: crypto.randomUUID(), text, dueDay }],
+        version: item.version + 1,
+      });
+      return event('QualityActionAdded', item.id);
+    }
+    const target = actions.find((entry) => entry.id === body['actionId']);
+    if (!target || target.doneAt) throw new ApiError(409, 'This action is already complete.');
+    await db.qualityCases.update(item.id, {
+      actions: actions.map((entry) =>
+        entry.id === target.id ? { ...entry, doneAt: now, doneBy: session.account } : entry,
+      ),
+      version: item.version + 1,
+    });
+    return event('QualityActionCompleted', item.id);
+  }
   if (body['action'] === 'resolve' && item.status === 'Investigating') {
     if (item.owner !== session.account)
       throw new ApiError(403, 'Only the assigned coordinator can resolve this case.');
+    if (item.actions?.some((entry) => !entry.doneAt))
+      throw new ApiError(409, 'Complete the corrective actions before resolving this case.');
     const disposition = dispositions.find((value) => value === body['disposition']);
     if (!disposition) throw new ApiError(422, 'Select a resolution.');
     await db.qualityCases.update(item.id, {

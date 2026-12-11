@@ -2256,7 +2256,17 @@ test('refers a diagnostic result and resolves the quality case across roles', as
   await expect(referred).toContainText('Investigating');
   await referredCase.getByRole('button', { name: 'View case' }).click();
   await expect(details.getByRole('button', { name: 'Resolve case' })).toBeDisabled();
+  await details.getByLabel('New action').fill('Call the patient about repeat testing');
+  await details
+    .getByLabel('Due date')
+    .fill(new Date(Date.now() + 3 * 86_400_000).toISOString().slice(0, 10));
+  await details.getByRole('button', { name: 'Add action' }).click();
+  await expect(details.getByText('Call the patient about repeat testing')).toBeVisible();
   await details.getByLabel('Resolution').selectOption('Follow-up scheduled');
+  await details.getByRole('button', { name: 'Resolve case' }).click();
+  await expect(details.getByRole('alert')).toContainText('Complete the corrective actions');
+  await details.getByRole('button', { name: /Mark done: Call the patient/ }).click();
+  await expect(details.getByText(/^\s*Done /)).toBeVisible();
   await details.getByRole('button', { name: 'Resolve case' }).click();
   await expect(referred).toContainText('Resolved');
   await coordinator.reload();

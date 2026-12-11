@@ -273,6 +273,8 @@ export type EventType =
   | 'ResultReviewed'
   | 'TriageRecorded'
   | 'AddendumAdded'
+  | 'QualityActionAdded'
+  | 'QualityActionCompleted'
   | 'InpatientChargeAdded'
   | 'MissedVisitFollowedUp'
   | 'BackgroundRecorded'

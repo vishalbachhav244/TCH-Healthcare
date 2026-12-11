@@ -18,6 +18,15 @@ export interface ClinicalReview {
   caseId?: string;
 }
 
+export interface CorrectiveAction {
+  id: string;
+  text: string;
+  /** Due date in India, as YYYY-MM-DD. */
+  dueDay: string;
+  doneAt?: number;
+  doneBy?: string;
+}
+
 export interface QualityCase {
   id: string;
   facilityId: string;
@@ -29,6 +38,7 @@ export interface QualityCase {
   version: number;
   createdAt: number;
   owner?: string;
+  actions?: CorrectiveAction[];
   timeline: {
     status: QualityCase['status'];
     at: number;

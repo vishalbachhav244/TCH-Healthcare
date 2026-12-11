@@ -1,3 +1,4 @@
+import { dayInIndia } from '../domain/operations';
 import { DatePipe, SlicePipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
@@ -42,6 +43,13 @@ export class QualityRegister {
   protected readonly error = signal('');
   protected readonly busy = signal(false);
   protected readonly selected = signal<QualityView | undefined>(undefined);
+  /** The open case as last loaded, so actions added in the dialog show at once. */
+  protected readonly current = computed(
+    () => this.rows().find((row) => row.id === this.selected()?.id) ?? this.selected(),
+  );
+  protected readonly actionText = this.forms.control('', Validators.required);
+  protected readonly actionDue = this.forms.control('', Validators.required);
+  protected readonly today = dayInIndia();
   private readonly scope = computed(() => ({
     facility: this.store.facility()?.id ?? '',
     token: this.store.session()?.token ?? '',
@@ -97,8 +105,44 @@ export class QualityRegister {
     }
   }
 
+  protected async addAction() {
+    const row = this.current();
+    if (!row || this.actionText.invalid || this.actionDue.invalid) return;
+    const text = this.actionText.value;
+    const dueDay = this.actionDue.value;
+    if (
+      await this.save(
+        (token, facility) =>
+          this.api.updateQualityCase(token, facility, row, 'add-action', undefined, {
+            text,
+            dueDay,
+          }),
+        'Corrective action added.',
+      )
+    ) {
+      this.actionText.reset('');
+      this.actionDue.reset('');
+      this.reload.update((value) => value + 1);
+    }
+  }
+
+  protected async finishAction(actionId: string) {
+    const row = this.current();
+    if (!row) return;
+    if (
+      await this.save(
+        (token, facility) =>
+          this.api.updateQualityCase(token, facility, row, 'complete-action', undefined, {
+            actionId,
+          }),
+        'Corrective action completed.',
+      )
+    )
+      this.reload.update((value) => value + 1);
+  }
+
   protected async update(dialog: HTMLDialogElement, action: 'claim' | 'resolve') {
-    const row = this.selected();
+    const row = this.current();
     const disposition = this.resolution.value || undefined;
     if (!row || (action === 'resolve' && !disposition)) return;
     const notice = action === 'claim' ? 'Quality case assigned to you.' : 'Quality case resolved.';

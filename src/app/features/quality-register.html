@@ -178,7 +178,7 @@
       <ng-icon name="close" />
     </button>
   </div>
-  @if (selected(); as item) {
+  @if (current(); as item) {
     <div class="dialog-body fields">
       <h3>{{ item.title }}</h3>
       <p>{{ item.category }} · {{ item.priority }} priority · {{ item.status }}</p>
@@ -194,6 +194,54 @@
           </li>
         }
       </ol>
+      @if (item.actions?.length || (item.status === 'Investigating' && item.ownedByCurrentUser)) {
+        <h4>Corrective actions</h4>
+        <ul class="actions-list">
+          @for (entry of item.actions ?? []; track entry.id) {
+            <li>
+              <span>
+                {{ entry.text }}
+                <small>
+                  @if (entry.doneAt) {
+                    Done {{ entry.doneAt | date: 'd MMM' : '+0530' }}
+                  } @else if (entry.dueDay < today) {
+                    Overdue, was due {{ entry.dueDay + 'T12:00:00Z' | date: 'd MMM' : 'UTC' }}
+                  } @else {
+                    Due {{ entry.dueDay + 'T12:00:00Z' | date: 'd MMM' : 'UTC' }}
+                  }
+                </small>
+              </span>
+              @if (!entry.doneAt && item.status === 'Investigating' && item.ownedByCurrentUser) {
+                <button
+                  type="button"
+                  class="text-button"
+                  [disabled]="busy()"
+                  [attr.aria-label]="'Mark done: ' + entry.text"
+                  (click)="finishAction(entry.id)"
+                >
+                  Mark done
+                </button>
+              }
+            </li>
+          } @empty {
+            <li><small>No corrective actions yet.</small></li>
+          }
+        </ul>
+        @if (item.status === 'Investigating' && item.ownedByCurrentUser) {
+          <label for="quality-action-text">New action</label>
+          <input id="quality-action-text" [formControl]="actionText" maxlength="120" />
+          <label for="quality-action-due">Due date</label>
+          <input id="quality-action-due" type="date" [min]="today" [formControl]="actionDue" />
+          <button
+            type="button"
+            class="button secondary"
+            [disabled]="actionText.invalid || actionDue.invalid || busy()"
+            (click)="addAction()"
+          >
+            Add action
+          </button>
+        }
+      }
       @if (error()) {
         <p role="alert" class="field-error">{{ error() }}</p>
       }
