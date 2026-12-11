@@ -3,6 +3,7 @@ import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 import { RouterOutlet } from '@angular/router';
 import { AppearancePreference } from './design-system/appearance';
 import { enableSheetDrag } from './design-system/ios';
+import { replayNoticeOnChange } from './design-system/notices';
 
 @Component({
   selector: 'app-root',
@@ -13,6 +14,8 @@ import { enableSheetDrag } from './design-system/ios';
 export class App {
   constructor() {
     inject(AppearancePreference);
-    enableSheetDrag(inject(DOCUMENT));
+    const document = inject(DOCUMENT);
+    enableSheetDrag(document);
+    replayNoticeOnChange(document);
   }
 }

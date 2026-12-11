@@ -956,15 +956,30 @@ test('rosters staff and records attendance across reload', async ({ page }, test
   const selectStaff = () => editor.getByLabel('Staff member').selectOption('wardnurse:mer-central');
   await selectStaff();
   await editor.getByRole('button', { name: 'Save shift' }).click();
-  const shift = page.getByRole('row', { name: /Neha Pillai/ });
+  const shift = page.getByRole('row', { name: /Neha Pillai.*08:00–16:00/ });
   await expect(shift).toContainText('Scheduled');
   await schedule.click();
   await selectStaff();
   await editor.getByLabel('Starts at').selectOption('08:30');
   await editor.getByRole('button', { name: 'Save shift' }).click();
-  await expect(editor.getByRole('alert')).toHaveText(
-    'This staff member already has an overlapping shift.',
+  await expect(editor.getByRole('alert')).toContainText(
+    'This staff member already has an overlapping shift on',
   );
+  await editor.getByLabel('Starts at').selectOption('16:00');
+  await editor.getByLabel('Ends at').selectOption('20:00');
+  await editor.getByLabel('Repeat for').selectOption('3 days');
+  await editor.getByRole('button', { name: 'Save shift' }).click();
+  await expect(page.getByText('Shifts added to the roster for 3 days.')).toBeVisible();
+  await expect(page.getByRole('row', { name: /Neha Pillai.*16:00–20:00/ })).toHaveCount(1);
+  await page.getByLabel('Roster date').fill(shiftDay(dayInIndia(), 2));
+  await expect(page.getByRole('row', { name: /Neha Pillai.*16:00–20:00/ })).toHaveCount(1);
+  await page.getByLabel('Roster date').fill(dayInIndia());
+  await schedule.click();
+  await selectStaff();
+  await editor.getByLabel('Starts at').selectOption('17:00');
+  await editor.getByLabel('Ends at').selectOption('19:00');
+  await editor.getByRole('button', { name: 'Save shift' }).click();
+  await expect(editor.getByRole('alert')).toContainText('overlapping shift');
   await page.keyboard.press('Escape');
   await shift.getByRole('button', { name: 'Check in' }).click();
   await page.getByRole('button', { name: 'Confirm check-in' }).click();
@@ -1421,8 +1436,12 @@ test('hands an emergency patient through ICU step-down and theatre recovery', as
   await expect(assess).toBeFocused();
   await assess.click();
   await assessment.getByLabel('Clinician-assigned priority').selectOption('Urgent');
+  await assessment.getByLabel('Oxygen saturation (%)').fill('88');
   await assessment.getByRole('button', { name: 'Save assessment' }).click();
   await expect(emergency).toContainText('Under care');
+  await expect(emergency).toContainText('Oxygen saturation 88');
+  await expect(emergency).toContainText('Outside the usual range: Oxygen saturation low');
+  await expect(emergency).toContainText('1 reading');
   await emergency.getByRole('button', { name: 'Request admission' }).click();
   await page
     .getByRole('dialog', { name: 'Request inpatient admission' })

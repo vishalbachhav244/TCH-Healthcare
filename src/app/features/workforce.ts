@@ -49,6 +49,7 @@ export class Workforce {
     day: [this.today],
     startsAt: ['08:00'],
     endsAt: ['16:00'],
+    repeatDays: ['1'],
   });
   private readonly scope = computed(() => ({
     token: this.store.session()?.token ?? '',
@@ -109,6 +110,7 @@ export class Workforce {
       day: this.day() >= this.today && this.day() <= this.lastDay ? this.day() : this.today,
       startsAt: '08:00',
       endsAt: '16:00',
+      repeatDays: '1',
     });
     dialog.showModal();
   }
@@ -122,19 +124,25 @@ export class Workforce {
     const { token, facility } = this.scope();
     try {
       if (edit.kind === 'schedule') {
-        const fields = this.form.getRawValue();
+        const { repeatDays, ...fields } = this.form.getRawValue();
         const member = this.value()?.members.find((item) => item.id === fields.membershipId);
         if (!member || !fields.day || fields.startsAt >= fields.endsAt) {
           this.error.set('Choose an active staff member, a date and an end time after the start.');
           return;
         }
-        await this.api.scheduleShift(token, facility, {
-          ...fields,
-          membershipVersion: member.version,
-        });
+        await this.api.scheduleShift(
+          token,
+          facility,
+          { ...fields, membershipVersion: member.version },
+          Number(repeatDays),
+        );
         this.day.set(fields.day);
         this.show('roster');
-        this.notice.set('Shift added to the roster.');
+        this.notice.set(
+          Number(repeatDays) > 1
+            ? 'Shifts added to the roster for ' + repeatDays + ' days.'
+            : 'Shift added to the roster.',
+        );
       } else {
         await this.api.recordAttendance(token, facility, edit.row, edit.kind);
         this.notice.set(attendance[edit.kind].notice);

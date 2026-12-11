@@ -1,5 +1,7 @@
 import type { Admission, Patient } from './operations';
 
+import type { Vitals } from './ward-care';
+
 export type AcuteWorkspace = 'emergency' | 'critical-care' | 'operation-theatre';
 export const arrivalModes = ['Walk-in', 'Ambulance', 'Facility referral'] as const;
 export const clinicalPriorities = ['Immediate', 'Urgent', 'Standard'] as const;
@@ -28,6 +30,8 @@ export interface EmergencyCase {
   priority?: (typeof clinicalPriorities)[number];
   assessedBy?: string;
   admissionId?: string;
+  /** Bedside readings taken while the patient is in the department, oldest first. */
+  observations?: { at: number; by: string; vitals: Vitals }[];
   version: number;
 }
 

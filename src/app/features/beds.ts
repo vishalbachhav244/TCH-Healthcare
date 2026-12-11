@@ -32,6 +32,13 @@ export class Beds {
   protected readonly selectedBed = new FormControl('', { nonNullable: true });
   protected readonly busy = signal(false);
   protected readonly feedback = signal('');
+  /** Changes with every message, so a new banner animates in even if one is still showing. */
+  protected readonly feedbackKey = signal(0);
+
+  private say(text: string) {
+    this.feedbackKey.update((value) => value + 1);
+    this.feedback.set(text);
+  }
   protected readonly failure = signal('');
   protected readonly dialogFailure = signal('');
   protected readonly task = signal<'request' | 'allocate' | 'discharge' | 'team' | undefined>(
@@ -160,7 +167,7 @@ export class Beds {
   }
 
   protected teamSaved(dialog: HTMLDialogElement) {
-    this.feedback.set('Care team assigned.');
+    this.say('Care team assigned.');
     dialog.close();
   }
 
@@ -178,7 +185,7 @@ export class Beds {
     const { token, facility } = this.scope();
     try {
       await this.api.execute(path, token, facility, body);
-      this.feedback.set(message);
+      this.say(message);
       dialog?.close();
       if (path === 'admissions') {
         this.mode.set('admissions');

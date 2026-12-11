@@ -12,7 +12,9 @@
   }
 </section>
 @if (feedback()) {
-  <p class="inline-notice success" role="status">{{ feedback() }}</p>
+  @for (key of [feedbackKey()]; track key) {
+    <p class="inline-notice success" role="status">{{ feedback() }}</p>
+  }
 }
 @if (failure()) {
   <p class="inline-notice" role="alert">{{ failure() }}</p>

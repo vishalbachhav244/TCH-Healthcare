@@ -867,13 +867,23 @@ export class Api {
     visit: Pick<EmergencyRow, 'id' | 'version'>,
     change:
       | { action: 'admit' | 'close' }
-      | { action: 'assess'; priority: NonNullable<EmergencyCase['priority']> },
+      | {
+          action: 'assess';
+          priority: NonNullable<EmergencyCase['priority']>;
+          vitals?: Record<string, string>;
+        },
   ) {
     return this.execute(
       'emergency/visits/status',
       token,
       facility,
-      { caseId: visit.id, version: String(visit.version), ...change },
+      {
+        caseId: visit.id,
+        version: String(visit.version),
+        ...(change.action === 'assess'
+          ? { action: change.action, priority: change.priority, ...change.vitals }
+          : { action: change.action }),
+      },
       'PATCH',
     );
   }
@@ -1411,9 +1421,10 @@ export class Api {
     );
   }
 
-  scheduleShift(token: string, facility: string, fields: ShiftFields) {
+  scheduleShift(token: string, facility: string, fields: ShiftFields, repeatDays = 1) {
     return this.execute('workforce/shifts', token, facility, {
       ...fields,
+      repeatDays: String(repeatDays),
       membershipVersion: String(fields.membershipVersion),
     });
   }

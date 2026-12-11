@@ -27,6 +27,7 @@ import {
   type TheatreRow,
 } from '../domain/acute-care';
 import { dayInIndia, shiftDay } from '../domain/operations';
+import { vitalFields, vitalFlags } from '../domain/ward-care';
 
 type Editor =
   | { mode: 'arrival' | 'booking' }
@@ -105,6 +106,11 @@ export class AcuteWorkspacePage {
   protected readonly notice = signal('');
   protected readonly error = signal('');
   protected readonly editor = signal<Editor | undefined>(undefined);
+  protected readonly vitalFields = vitalFields;
+  protected readonly flagsOf = vitalFlags;
+  protected readonly vitals = this.forms.group(
+    Object.fromEntries(vitalFields.map((field) => [field.key, this.forms.control('')])),
+  );
   protected readonly status = this.forms.control('');
   protected readonly search = this.forms.control('');
   protected readonly patientSearch = this.forms.control('');
@@ -306,6 +312,7 @@ export class AcuteWorkspacePage {
     this.arrival.reset();
     this.priority.reset(editor.mode === 'assess' ? (editor.visit.priority ?? '') : '');
     this.review.reset();
+    this.vitals.reset();
     this.booking.reset({ day: this.day() < this.today ? this.today : this.day() });
     dialog.showModal();
   }
@@ -333,6 +340,9 @@ export class AcuteWorkspacePage {
             this.api.updateEmergencyVisit(token, facility, entry.visit, {
               action: 'assess',
               priority,
+              vitals: Object.fromEntries(
+                Object.entries(this.vitals.getRawValue()).filter(([, value]) => value.trim()),
+              ),
             }),
           'Clinician assessment recorded.',
         );

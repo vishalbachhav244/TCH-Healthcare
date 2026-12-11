@@ -381,3 +381,8 @@ The visual review covered the existing live desktop screens and the updated Chro
 ## 11 December 2026: corrective actions on quality cases
 
 - The coordinator who owns a quality case adds corrective actions with due dates and marks them done. Overdue actions are marked, and a case cannot be resolved while an action is open.
+
+## 12 December 2026: recurring shifts and emergency readings
+
+- A roster shift can repeat for up to 14 days, and the whole repeat is refused if any day overlaps an existing shift. Emergency assessments take optional bedside readings, kept as a dated list and flagged when outside the usual range.
+- Fixed a bug found by the full run: a success banner that replaced one still on screen stayed hidden, because its fade had already finished. Banners now replay their animation when the text changes.

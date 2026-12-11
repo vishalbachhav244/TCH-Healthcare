@@ -129,6 +129,23 @@
                       @if (row.assessedBy) {
                         <small>{{ row.assessedBy }}</small>
                       }
+                      @if (row.observations?.at(-1); as last) {
+                        <small
+                          >Latest readings
+                          @for (field of vitalFields; track field.key) {
+                            @if (last.vitals[field.key] !== undefined) {
+                              · {{ field.label.split(' (')[0] }} {{ last.vitals[field.key] }}
+                            }
+                          }
+                          ({{ row.observations?.length }}
+                          {{ row.observations?.length === 1 ? 'reading' : 'readings' }})</small
+                        >
+                        @if (flagsOf(last.vitals).length) {
+                          <small class="field-error"
+                            >Outside the usual range: {{ flagsOf(last.vitals).join(', ') }}</small
+                          >
+                        }
+                      }
                     </td>
                     <td>
                       <span [class]="emergencyStatus(row) | statusTone">{{
@@ -428,6 +445,17 @@
             }
           </select>
           <p class="subtle">Record the priority selected by the assessing clinician.</p>
+          <fieldset class="values">
+            <legend>Readings (optional)</legend>
+            <div [formGroup]="vitals" class="vitals-grid">
+              @for (field of vitalFields; track field.key) {
+                <label
+                  >{{ field.label }}
+                  <input [formControlName]="field.key" inputmode="decimal" autocomplete="off" />
+                </label>
+              }
+            </div>
+          </fieldset>
         }
         @case ('admit') {
           <p>

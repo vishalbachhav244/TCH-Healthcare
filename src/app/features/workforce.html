@@ -228,6 +228,14 @@
             <option>{{ time }}</option>
           }
         </select>
+        <label for="shift-repeat">Repeat for</label>
+        <select id="shift-repeat" formControlName="repeatDays">
+          @for (count of [1, 2, 3, 5, 7, 14]; track count) {
+            <option [value]="'' + count">
+              {{ count === 1 ? 'This day only' : count + ' days' }}
+            </option>
+          }
+        </select>
         <p class="subtle">Times are in IST. Use 24:00 for midnight at the end of the shift date.</p>
       } @else {
         <p>

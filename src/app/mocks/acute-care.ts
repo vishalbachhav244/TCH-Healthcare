@@ -11,6 +11,7 @@ import {
   type EmergencyCase,
   type TheatreCase,
 } from '../domain/acute-care';
+import { parseVitals } from '../domain/ward-care';
 import {
   dayInIndia,
   type DomainEvent,
@@ -58,7 +59,10 @@ export async function emergencyView(facility: Facility): Promise<AcuteView> {
   return {
     kind: 'emergency',
     cases: cases.flatMap(
-      ({ facilityId: _, patientId, admissionId: _admission, assessedBy, ...visit }, i) => {
+      (
+        { facilityId: _, patientId, admissionId: _admission, assessedBy, observations, ...visit },
+        i,
+      ) => {
         const patient = patients[i];
         if (patient?.tenantId !== facility.tenantId) return [];
         const admission = admissions[i];
@@ -71,6 +75,14 @@ export async function emergencyView(facility: Facility): Promise<AcuteView> {
             ...visit,
             patient: summary(patient),
             assessedBy: assessedBy ? accountNames[assessedBy] : undefined,
+            ...(observations
+              ? {
+                  observations: observations.map((entry) => ({
+                    ...entry,
+                    by: accountNames[entry.by] ?? entry.by,
+                  })),
+                }
+              : {}),
             admissionStatus,
           },
         ];
@@ -229,8 +241,18 @@ export async function emergencyCommand(
   ) {
     const priority = clinicalPriorities.find((value) => value === body['priority']);
     if (!priority) throw new ApiError(422, 'Record the clinician-assigned priority.');
+    const vitals = parseVitals(body);
+    if (typeof vitals === 'string') throw new ApiError(422, vitals);
     await db.emergencyCases.update(record.id, {
       ...next,
+      ...(Object.keys(vitals).length
+        ? {
+            observations: [
+              ...(record.observations ?? []),
+              { at: now, by: session.account, vitals },
+            ],
+          }
+        : {}),
       status: 'Under care',
       priority,
       assessedBy: session.account,

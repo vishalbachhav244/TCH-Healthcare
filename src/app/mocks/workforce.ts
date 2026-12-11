@@ -88,35 +88,51 @@ export async function workforceCommand(
         422,
         'Choose a shift within the next 90 days and an end time after the start.',
       );
-    const clash = await db.staffShifts
-      .where('[account+day]')
-      .equals([member.account, day])
-      .filter(
-        (row) =>
-          row.status !== 'Cancelled' &&
-          row.status !== 'Absent' &&
-          start < row.endsAt &&
-          row.startsAt < end,
-      )
-      .first();
-    if (clash) throw new ApiError(409, 'This staff member already has an overlapping shift.');
-    const id = crypto.randomUUID();
-    await db.staffShifts.add({
-      id,
-      facilityId: facility.id,
-      membershipId: member.id,
-      membershipVersion: member.version,
-      account: member.account,
-      name: accountNames[member.account],
-      role: member.role,
-      day,
-      startsAt: start,
-      endsAt: end,
-      status: 'Scheduled',
-      version: 1,
-      changedAt: now,
-      changedBy: session.account,
-    });
+    const repeat = body['repeatDays'] === undefined ? 1 : Number(body['repeatDays']);
+    if (!Number.isInteger(repeat) || repeat < 1 || repeat > 14)
+      throw new ApiError(422, 'Repeat for between 1 and 14 days.');
+    const days = Array.from({ length: repeat }, (_, i) => shiftDay(day, i));
+    if (days.at(-1)! > shiftDay(today, 90))
+      throw new ApiError(422, 'The repeat runs past the 90 days that can be scheduled.');
+    let id = '';
+    for (const repeatDay of days) {
+      const clash = await db.staffShifts
+        .where('[account+day]')
+        .equals([member.account, repeatDay])
+        .filter(
+          (row) =>
+            row.status !== 'Cancelled' &&
+            row.status !== 'Absent' &&
+            start < row.endsAt &&
+            row.startsAt < end,
+        )
+        .first();
+      if (clash)
+        throw new ApiError(
+          409,
+          'This staff member already has an overlapping shift on ' + repeatDay + '.',
+        );
+    }
+    for (const repeatDay of days) {
+      const shiftId = crypto.randomUUID();
+      id ||= shiftId;
+      await db.staffShifts.add({
+        id: shiftId,
+        facilityId: facility.id,
+        membershipId: member.id,
+        membershipVersion: member.version,
+        account: member.account,
+        name: accountNames[member.account],
+        role: member.role,
+        day: repeatDay,
+        startsAt: start,
+        endsAt: end,
+        status: 'Scheduled',
+        version: 1,
+        changedAt: now,
+        changedBy: session.account,
+      });
+    }
     return {
       type: 'StaffShiftScheduled',
       entityId: id,
