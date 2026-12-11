@@ -52,3 +52,18 @@ test('checks patients in and takes a new walk-in through to the queue', async ({
     ).toBe(true);
   }
 });
+
+test('works through a missed appointment', async ({ page }) => {
+  await page.goto('/sign-in');
+  await page.getByLabel(/account/i).fill('reception');
+  await page.getByLabel('Password').fill('Pass@2027');
+  await page.getByRole('button', { name: 'Sign in', exact: true }).click();
+  await page.waitForURL(/work\/front-desk/, { timeout: 40_000 });
+  const missed = page.getByRole('region', { name: 'Missed appointments' });
+  await expect(missed.getByRole('listitem').first()).toBeVisible();
+  const before = await missed.getByRole('listitem').count();
+  await missed.getByRole('combobox').first().selectOption('Will rebook');
+  await expect(page.getByRole('status').filter({ hasText: 'Follow-up recorded' })).toBeVisible();
+  await expect(missed.getByRole('listitem')).toHaveCount(before - 1);
+  expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+});

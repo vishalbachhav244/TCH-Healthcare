@@ -87,6 +87,10 @@
             <td>{{ summary.payerMinor | rupees }}</td>
           </tr>
           <tr>
+            <th scope="row">Advances received</th>
+            <td>{{ summary.advanceMinor ?? 0 | rupees }}</td>
+          </tr>
+          <tr>
             <th scope="row">Local refunds</th>
             <td>{{ summary.refundedMinor | rupees }}</td>
           </tr>

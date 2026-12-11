@@ -7,6 +7,7 @@ import {
   signal,
   viewChild,
 } from '@angular/core';
+import { DatePipe } from '@angular/common';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { FormControl, FormGroup, ReactiveFormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
@@ -15,11 +16,11 @@ import { debounceTime } from 'rxjs';
 import { Api, errorMessage } from '../core/api';
 import { facilityQuery } from '../core/query';
 import { SessionStore } from '../core/session';
-import type { DeskArrival } from '../domain/front-desk';
+import { missedOutcomes, type DeskArrival } from '../domain/front-desk';
 import type { Patient } from '../domain/operations';
 
 @Component({
-  imports: [NgIcon, ReactiveFormsModule, RouterLink],
+  imports: [DatePipe, NgIcon, ReactiveFormsModule, RouterLink],
   templateUrl: './front-desk.html',
   styleUrl: './front-desk.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -37,6 +38,7 @@ export class FrontDeskPage {
   protected readonly chosen = signal<Patient | undefined>(undefined);
   protected readonly registering = signal(false);
 
+  protected readonly outcomes = missedOutcomes;
   protected readonly lookup = new FormControl('', { nonNullable: true });
   protected readonly form = new FormGroup({
     name: new FormControl('', { nonNullable: true }),
@@ -119,6 +121,20 @@ export class FrontDeskPage {
     try {
       await this.run('reception/referral-booked', { referralId });
       this.notice.set('Referral closed.');
+    } catch (error) {
+      this.error.set(errorMessage(error));
+    } finally {
+      this.busy.set('');
+    }
+  }
+
+  protected async missedOutcome(appointmentId: string, outcome: string) {
+    if (!outcome || this.busy()) return;
+    this.busy.set(appointmentId);
+    this.error.set('');
+    try {
+      await this.run('reception/missed-followup', { appointmentId, outcome });
+      this.notice.set('Follow-up recorded.');
     } catch (error) {
       this.error.set(errorMessage(error));
     } finally {

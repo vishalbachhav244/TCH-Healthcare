@@ -163,6 +163,38 @@
   </section>
 }
 
+@if (state.state === 'ready' && state.data.missed.length) {
+  <section class="panel referrals" aria-labelledby="missed-title">
+    <header><h2 id="missed-title">Missed appointments</h2></header>
+    <ul>
+      @for (item of state.data.missed; track item.appointmentId) {
+        <li>
+          <span class="main">
+            <strong>{{ item.patient }}</strong>
+            <small
+              >{{ item.day | date: 'd MMM' }} at {{ item.time }} · {{ item.clinician }} ·
+              {{ item.patientId }}</small
+            >
+          </span>
+          @if (store.writeAllowed('appointments')) {
+            <select
+              #outcome
+              [attr.aria-label]="'Follow-up for ' + item.patient"
+              [disabled]="!!busy()"
+              (change)="missedOutcome(item.appointmentId, outcome.value)"
+            >
+              <option value="">Record follow-up</option>
+              @for (choice of outcomes; track choice) {
+                <option [value]="choice">{{ choice }}</option>
+              }
+            </select>
+          }
+        </li>
+      }
+    </ul>
+  </section>
+}
+
 <dialog #walkIn aria-labelledby="walk-in-title">
   <div class="dialog-head">
     <h2 id="walk-in-title">Walk-in patient</h2>

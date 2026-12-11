@@ -1577,6 +1577,52 @@ paths:
         '403': { $ref: '#/components/responses/Error403' }
         '409': { description: The balance no longer allows this. }
         '422': { description: The request is invalid. }
+  /clinical/patient-record:
+    get:
+      operationId: getPatientRecord
+      summary: Family history, immunizations and timeline for the clinician’s own patient.
+      parameters:
+        - $ref: '#/components/parameters/Facility'
+        - { name: encounterId, in: query, required: true, schema: { type: string } }
+      responses:
+        '200':
+          description: Success.
+          content:
+            application/json:
+              schema: { type: object, required: [family, immunizations, timeline] }
+        '403': { $ref: '#/components/responses/Error403' }
+  /clinical/background:
+    post:
+      operationId: addPatientBackground
+      summary: Record family history or an immunization.
+      parameters:
+        - $ref: '#/components/parameters/Facility'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, required: [encounterId, kind, title] }
+      responses:
+        '200':
+          description: Success.
+        '409': { description: Already recorded. }
+        '422': { description: The request is invalid. }
+  /reception/missed-followup:
+    post:
+      operationId: followUpMissedAppointment
+      summary: Record the outcome of contacting a patient who did not attend.
+      parameters:
+        - $ref: '#/components/parameters/Facility'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, required: [appointmentId, outcome] }
+      responses:
+        '200':
+          description: Success.
+        '409': { description: Already handled. }
+        '422': { description: The request is invalid. }
   /clinical/schedule:
     get:
       operationId: getOwnSchedule

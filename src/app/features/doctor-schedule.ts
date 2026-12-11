@@ -16,9 +16,10 @@ import { StatusTone } from '../design-system/format';
 import type { DoctorVisit } from '../domain/doctor-workspace';
 import { dayInIndia } from '../domain/operations';
 import { PatientGlancePanel } from './patient-glance';
+import { PatientRecordPanel } from './patient-record';
 
 @Component({
-  imports: [DatePipe, NgIcon, PatientGlancePanel, StatusTone],
+  imports: [DatePipe, NgIcon, PatientGlancePanel, StatusTone, PatientRecordPanel],
   template: `
     <h1>Schedule</h1>
     @let state = data();
@@ -83,6 +84,7 @@ import { PatientGlancePanel } from './patient-glance';
           </section>
           @if (visit.encounterId) {
             <tc-patient-glance [encounterId]="visit.encounterId" />
+            <tc-patient-record [encounterId]="visit.encounterId" />
           }
         </div>
       }

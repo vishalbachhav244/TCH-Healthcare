@@ -23,13 +23,13 @@ import { VisitIntake } from './visit-intake';
       } @else {
         <section aria-label="Patient at a glance">
           <div class="card allergy" [class.present]="state.data.allergies.length">
-            <h4>Allergies</h4>
+            <h3>Allergies</h3>
             <p class="big">{{ state.data.allergies.join(', ') || 'None recorded here' }}</p>
           </div>
           <div class="card">
-            <h4>Conditions</h4>
+            <h3>Conditions</h3>
             <p>{{ state.data.conditions.join(', ') || 'None recorded here' }}</p>
-            <h4>Medicines</h4>
+            <h3>Medicines</h3>
             <ul>
               @for (medicine of state.data.medications; track medicine) {
                 <li>{{ medicine }}</li>
@@ -41,7 +41,7 @@ import { VisitIntake } from './visit-intake';
           @for (trend of state.data.trends; track trend.label) {
             <figure class="card">
               <figcaption>
-                <h4>{{ trend.label }}</h4>
+                <h3>{{ trend.label }}</h3>
                 <p>
                   <span class="big">{{ trend.points.at(-1) }}</span> {{ trend.unit }}
                 </p>
@@ -53,7 +53,7 @@ import { VisitIntake } from './visit-intake';
             </figure>
           }
           <div class="card">
-            <h4>Past visits</h4>
+            <h3>Past visits</h3>
             @for (visit of state.data.visits; track visit.id; let first = $first) {
               <details [open]="first">
                 <summary>
@@ -89,16 +89,16 @@ import { VisitIntake } from './visit-intake';
         0 1px 2px rgb(0 0 0 / 5%),
         0 8px 24px rgb(0 0 0 / 5%);
     }
-    h4 {
+    h3 {
       margin: 0 0 0.15rem;
       color: var(--muted);
       font-size: 0.8rem;
       font-weight: 700;
     }
-    * + h4 {
+    * + h3 {
       margin-block-start: 0.7rem;
     }
-    figcaption h4 {
+    figcaption h3 {
       margin: 0;
     }
     p,
@@ -123,7 +123,7 @@ import { VisitIntake } from './visit-intake';
     .allergy.present {
       background: var(--tint-red);
     }
-    .allergy.present h4,
+    .allergy.present h3,
     .allergy.present .big {
       color: var(--c-red);
     }

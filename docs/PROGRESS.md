@@ -343,3 +343,9 @@ The visual review covered the existing live desktop screens and the updated Chro
 - Front desk (`/work/front-desk`), triage (`/work/triage`, account `opdnurse`), referrals and addenda, report amendment, inpatient medicine chart, bill statement with discounts and advances. Dexie versions 44 to 46.
 - Checks: lint clean, production build (existing budget warnings), 84 unit tests, 58 of 58 browser tests with two workers.
 - Remaining gaps are listed in `GAP_ASSESSMENT.md`.
+
+## 11 December 2026: remaining gaps, second pass
+
+- Clinician patient record: family history, immunizations and a filterable timeline. Front desk: missed-appointment follow-up. Finance: advances counted in daily collections. Dexie versions 47 and 48.
+- Checks: lint clean, 84 unit tests, 60 of 60 browser tests.
+- Open: configurable tax, consent for several records or a category, external import, remaining inpatient charge sources, physical-device and screen reader checks.

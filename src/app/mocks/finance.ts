@@ -25,11 +25,17 @@ async function summaryFor(facility: Facility, day: string): Promise<CollectionSu
     db.refundDecisions.where('[facilityId+day]').equals([facility.id, day]).toArray(),
   ]);
   const sources = await db.invoices.bulkGet(payments.map((item) => item.invoiceId));
+  const advances = await db.billingAdjustments
+    .where('facilityId')
+    .equals(facility.id)
+    .filter((row) => row.kind === 'Deposit' && dayInIndia(row.at) === day)
+    .toArray();
   const summary = {
     billedMinor: invoices.reduce((total, invoice) => total + invoiceTotal(invoice), 0),
     patientMinor: 0,
     payerMinor: 0,
     refundedMinor: refunds.reduce((total, row) => total + row.amountMinor, 0),
+    advanceMinor: advances.reduce((total, row) => total + row.amountMinor, 0),
     netMinor: 0,
     paymentCount: 0,
   };
@@ -39,7 +45,8 @@ async function summaryFor(facility: Facility, day: string): Promise<CollectionSu
     else summary.patientMinor += payment.amountMinor;
     summary.paymentCount++;
   }
-  summary.netMinor = summary.patientMinor + summary.payerMinor - summary.refundedMinor;
+  summary.netMinor =
+    summary.patientMinor + summary.payerMinor + summary.advanceMinor - summary.refundedMinor;
   return summary;
 }
 

@@ -54,6 +54,8 @@ export interface Appointment {
   version?: number;
   followUpId?: string;
   reason?: string;
+  /** Set once reception has reached a patient who did not attend. */
+  missedFollowUp?: { at: number; by: string; outcome: string };
 }
 
 export interface Ticket {
@@ -266,6 +268,8 @@ export type EventType =
   | 'ResultReviewed'
   | 'TriageRecorded'
   | 'AddendumAdded'
+  | 'MissedVisitFollowedUp'
+  | 'BackgroundRecorded'
   | 'InvoiceAdjusted'
   | 'CareChartUpdated'
   | 'ReferralRaised'

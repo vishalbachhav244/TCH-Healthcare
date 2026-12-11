@@ -1,5 +1,6 @@
 import { careChart } from './care-chart';
 import { invoiceStatement } from './billing-extras';
+import { patientRecord } from './patient-record';
 import { frontDesk } from './front-desk';
 import { triageList, visitExtras } from './opd';
 import { doctorInbox, doctorPatients, doctorSchedule } from './doctor-workspace';
@@ -449,6 +450,12 @@ export async function handle(request: HttpRequest<unknown>): Promise<unknown> {
       return doctorPatients(scope(session, facilityRecord, 'D13', 'clinical'), session);
     case 'triage/list':
       return triageList(scope(session, facilityRecord, 'D11', 'triage'));
+    case 'clinical/patient-record':
+      return patientRecord(
+        scope(session, facilityRecord, 'D13', 'clinical'),
+        session,
+        params.get('encounterId') ?? '',
+      );
     case 'clinical/visit-extras':
       return visitExtras(
         scope(session, facilityRecord, 'D13', 'clinical'),
@@ -742,6 +749,7 @@ export async function handle(request: HttpRequest<unknown>): Promise<unknown> {
           db.collectionCloses,
           db.stockMovements,
           db.patients,
+          db.billingAdjustments,
         ],
         async () => financeData(facility, day),
       );

@@ -45,7 +45,8 @@ import { bookFamilyVisit, changeFamilyAccess, issueFamilyPass } from './family-a
 import { checkInAppointment } from './arrival';
 import { careChartCommand } from './care-chart';
 import { adjustInvoice } from './billing-extras';
-import { deskArrival, walkIn } from './front-desk';
+import { addBackground } from './patient-record';
+import { deskArrival, followUpMissed, walkIn } from './front-desk';
 import { addAddendum, bookReferral, recordTriage, refer } from './opd';
 import { requireDiscovery } from './public-care';
 import { checkedDay } from './queries';
@@ -144,6 +145,7 @@ export async function command(
       db.resultReviews,
       db.addenda,
       db.careCharts,
+      db.backgroundRecords,
       db.referrals,
       db.visitBriefs,
       db.wardAssignments,
@@ -217,10 +219,22 @@ export async function command(
           changed = { ...event(facility, 'AddendumAdded', id), actor: session.account };
           break;
         }
+        case 'clinical/background': {
+          const facility = scope(session, facilityRecord, 'D13', 'clinical');
+          const id = await addBackground(facility, session, payload);
+          changed = { ...event(facility, 'BackgroundRecorded', id), actor: session.account };
+          break;
+        }
         case 'clinical/referrals': {
           const facility = scope(session, facilityRecord, 'D13', 'clinical');
           const id = await refer(facility, session, payload);
           changed = { ...event(facility, 'ReferralRaised', id), actor: session.account };
+          break;
+        }
+        case 'reception/missed-followup': {
+          const facility = scope(session, facilityRecord, 'D10', 'appointments');
+          const id = await followUpMissed(facility, session.name, payload);
+          changed = { ...event(facility, 'MissedVisitFollowedUp', id), actor: session.account };
           break;
         }
         case 'reception/referral-booked': {

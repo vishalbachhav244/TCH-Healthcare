@@ -6,11 +6,12 @@ import { facilityQuery } from '../core/query';
 import { SessionStore } from '../core/session';
 import type { DoctorPatient } from '../domain/doctor-workspace';
 import { PatientGlancePanel } from './patient-glance';
+import { PatientRecordPanel } from './patient-record';
 
 const filters = ['All', 'Today', 'Allergies', 'Conditions'] as const;
 
 @Component({
-  imports: [DatePipe, NgIcon, PatientGlancePanel],
+  imports: [DatePipe, NgIcon, PatientGlancePanel, PatientRecordPanel],
   template: `
     <h1>Patients</h1>
     <label class="search"
@@ -79,6 +80,7 @@ const filters = ['All', 'Today', 'Allergies', 'Conditions'] as const;
           <p class="meta">{{ patient.id }} · {{ patient.age }} years</p>
           @if (patient.encounterId) {
             <tc-patient-glance [encounterId]="patient.encounterId" />
+            <tc-patient-record [encounterId]="patient.encounterId" />
           } @else {
             <p class="card">The record opens once you have started a consultation.</p>
           }

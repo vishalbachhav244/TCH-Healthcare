@@ -1,3 +1,6 @@
+import { seedMissed } from './missed-seed';
+import type { BackgroundRecord } from '../domain/patient-record';
+import { seedBackground } from './patient-record-seed';
 import type { BillingAdjustment } from '../domain/billing-extras';
 import type { CareChart } from '../domain/care-chart';
 import { seedCareChart } from './care-chart';
@@ -107,6 +110,7 @@ export const db = new Dexie('truecare-evaluation-v1') as Dexie & {
   addenda: EntityTable<Addendum, 'id'>;
   careCharts: EntityTable<CareChart, 'admissionId'>;
   billingAdjustments: EntityTable<BillingAdjustment, 'id'>;
+  backgroundRecords: EntityTable<BackgroundRecord, 'id'>;
   referrals: EntityTable<Referral, 'id'>;
   prescriptions: EntityTable<Prescription, 'id'>;
   stockLots: EntityTable<StockLot, 'id'>;
@@ -820,6 +824,45 @@ async function addClinicHistory(
 
 db.version(46).stores({ billingAdjustments: 'id, invoiceId, patientId, facilityId' });
 
+async function addBackgroundRecords(table: <T>(name: string) => Dexie.Table<T, string>) {
+  const doctor = patientFacility + '-DR-1';
+  const encounters = await table<Encounter>('encounters')
+    .filter((row) => row.facilityId === patientFacility && row.practitionerId === doctor)
+    .toArray();
+  const patients = [...new Set(encounters.map((row) => row.patientId))].sort();
+  await table<BackgroundRecord>('backgroundRecords').bulkPut(
+    seedBackground(patientFacility, patients),
+  );
+}
+
+db.version(47)
+  .stores({ backgroundRecords: 'id, patientId, facilityId' })
+  .upgrade((transaction) => addBackgroundRecords((name) => transaction.table(name)));
+
+async function addMissedVisits(today: string, table: <T>(name: string) => Dexie.Table<T, string>) {
+  const people = await table<Patient>('patients')
+    .filter((row) => row.tenantId === 'meridian')
+    .limit(60)
+    .toArray();
+  await table<Appointment>('appointments').bulkPut(
+    seedMissed(
+      today,
+      patientFacility,
+      people.slice(40, 43).map((row) => row.id),
+    ),
+  );
+}
+
+db.version(48)
+  .stores({})
+  .upgrade(async (transaction) => {
+    const reference = await transaction
+      .table<{ key: string; value: string }>('metadata')
+      .get('referenceDay');
+    if (reference?.value === dayInIndia())
+      await addMissedVisits(reference.value, (name) => transaction.table(name));
+  });
+
 async function addCareCharts(table: <T>(name: string) => Dexie.Table<T, string>) {
   const assignments = await table<WardAssignment>('wardAssignments').toArray();
   await table<CareChart>('careCharts').bulkPut(
@@ -898,6 +941,7 @@ export function initialize() {
         db.visitBriefs,
         db.followUps,
         db.careCharts,
+        db.backgroundRecords,
         db.addenda,
         db.referrals,
       ],
@@ -957,6 +1001,8 @@ export function initialize() {
         await addClinicDay(referenceDay, (name) => transaction.table(name));
         await addClinicHistory(referenceDay, (name) => transaction.table(name));
         await addCareCharts((name) => transaction.table(name));
+        await addMissedVisits(referenceDay, (name) => transaction.table(name));
+        await addBackgroundRecords((name) => transaction.table(name));
         await db.metadata.add({ key: 'referenceDay', value: referenceDay });
       },
     )

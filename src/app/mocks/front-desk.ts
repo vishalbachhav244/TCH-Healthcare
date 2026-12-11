@@ -1,5 +1,5 @@
-import { dayInIndia, type Facility, type Patient } from '../domain/operations';
-import type { FrontDesk } from '../domain/front-desk';
+import { dayInIndia, shiftDay, type Facility, type Patient } from '../domain/operations';
+import { missedOutcomes, type FrontDesk } from '../domain/front-desk';
 import { db } from './database';
 import { ApiError } from './access';
 import { openReferrals } from './opd';
@@ -36,6 +36,46 @@ async function blockedDoctors(facility: Facility) {
     )
     .toArray();
   return new Set(blocks.map((row) => row.practitionerId));
+}
+
+async function missedVisits(facility: Facility): Promise<FrontDesk['missed']> {
+  const today = dayInIndia();
+  const rows = await db.appointments
+    .where('[facilityId+day]')
+    .between([facility.id, shiftDay(today, -7)], [facility.id, today], true, false)
+    .filter((row) => row.status === 'No show' && !row.missedFollowUp)
+    .toArray();
+  const [patients, doctors] = await Promise.all([
+    db.patients.bulkGet(rows.map((row) => row.patientId)),
+    db.practitioners.bulkGet(rows.map((row) => row.practitionerId)),
+  ]);
+  return rows
+    .map((row, i) => ({
+      appointmentId: row.id,
+      day: row.day,
+      time: row.time,
+      patient: patients[i]?.name ?? row.patientId,
+      patientId: row.patientId,
+      clinician: doctors[i]?.name ?? '',
+    }))
+    .sort((a, b) => b.day.localeCompare(a.day) || a.time.localeCompare(b.time));
+}
+
+export async function followUpMissed(
+  facility: Facility,
+  by: string,
+  payload: Record<string, unknown>,
+) {
+  const appointment = await db.appointments.get(text(payload, 'appointmentId'));
+  if (appointment?.facilityId !== facility.id) throw new ApiError(404, 'Appointment not found.');
+  if (appointment.status !== 'No show' || appointment.missedFollowUp)
+    throw new ApiError(409, 'This missed appointment has already been handled.');
+  const outcome = missedOutcomes.find((item) => item === payload['outcome']);
+  if (!outcome) throw new ApiError(422, 'Choose what happened.');
+  await db.appointments.update(appointment.id, {
+    missedFollowUp: { at: Date.now(), by, outcome },
+  });
+  return appointment.id;
 }
 
 export async function frontDesk(facility: Facility): Promise<FrontDesk> {
@@ -91,6 +131,7 @@ export async function frontDesk(facility: Facility): Promise<FrontDesk> {
     arrivals,
     doctors,
     referrals: await openReferrals(facility),
+    missed: await missedVisits(facility),
   };
 }
 

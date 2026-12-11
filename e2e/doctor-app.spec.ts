@@ -62,3 +62,29 @@ test('gives the clinician a five-tab phone app over their own patients', async (
   await expect(page.getByRole('region', { name: 'Profile' })).toContainText('Dr. Nandita Rao');
   await accessible();
 });
+
+test('shows a dated record with family history the clinician can add to', async ({ page }) => {
+  await page.goto('/sign-in');
+  await page.getByLabel(/account/i).fill('clinician');
+  await page.locator('#password').fill('Pass@2027');
+  await page.locator('button[type=submit]').click();
+  await page.waitForURL(/work\/clinical/, { timeout: 40_000 });
+  await page.goto('/work/my-patients');
+  await page
+    .getByRole('list', { name: 'My patients' })
+    .getByRole('button')
+    .filter({ hasText: 'Seen' })
+    .first()
+    .click();
+  const sheet = page.getByRole('dialog');
+  const family = sheet.getByRole('region', { name: 'Family history and immunizations' });
+  await family.getByText('Add to the record').click();
+  await family.getByLabel('Condition or vaccine').fill('Glaucoma');
+  await family.getByLabel('Relative or note').fill('Grandmother');
+  await family.getByRole('button', { name: 'Save' }).click();
+  await expect(family).toContainText('Glaucoma');
+  const timeline = sheet.getByRole('region', { name: 'Timeline' });
+  await timeline.getByLabel('Show').selectOption('Visit');
+  await expect(timeline.getByRole('listitem').first()).toContainText('Visit');
+  expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+});

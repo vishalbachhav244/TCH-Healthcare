@@ -31,9 +31,7 @@ Identity merge rules; emergency (break-glass) access; consent per record or per 
 Closed since the table above: guided walk-in with duplicate warning and a front desk; nurse triage; specialist referrals; addenda to signed notes; measured laboratory values and amended reports; inpatient diet, medication administration record and discharge reconciliation; discounts, advances and printable bills.
 
 Still open:
-- Staff-facing unified patient timeline, family history, immunizations, timeline filters.
-- Missed-token follow-up.
+- A registry-wide patient timeline for staff other than the treating clinician (clinicians now have timeline, family history and immunizations for their own patients).
 - Configurable tax, and billing of the remaining inpatient charge sources.
-- Advances are not yet part of finance collections reconciliation.
 - Consent for several records or a whole category, and external record import.
 - Remaining caregiver views, physical-device PWA checks, screen reader testing.

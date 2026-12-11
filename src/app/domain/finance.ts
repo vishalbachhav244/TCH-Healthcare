@@ -17,6 +17,7 @@ export interface CollectionSummary {
   patientMinor: number;
   payerMinor: number;
   refundedMinor: number;
+  advanceMinor?: number;
   netMinor: number;
   paymentCount: number;
 }
