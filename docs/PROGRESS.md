@@ -355,3 +355,8 @@ The visual review covered the existing live desktop screens and the updated Chro
 - Clinician patient record: family history, immunizations and a filterable timeline. Front desk: missed-appointment follow-up. Finance: advances counted in daily collections. Dexie versions 47 and 48.
 - Checks: lint clean, 84 unit tests, 60 of 60 browser tests.
 - Open: configurable tax, consent for several records or a category, external import, remaining inpatient charge sources, physical-device and screen reader checks.
+
+## 11 December 2026: consent, outside records and inpatient charges
+
+- One consent can cover several records. An upload can name the outside provider and is marked not verified. Billing can add tariff services to a discharged admission before invoicing.
+- Open: tax rules, category-wide consent, automatic charging from inpatient orders, physical-device and screen reader checks.

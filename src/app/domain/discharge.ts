@@ -89,7 +89,19 @@ export interface InpatientAccount {
   finalizedAt: number;
   coverage: 'Full stay' | 'Tracked segments only';
   charges: BedCharge[];
+  /** Services other than the bed, added by billing before the invoice is issued. */
+  extras?: InpatientExtra[];
 }
+
+/** Synthetic tariff for inpatient services other than the bed. */
+export const inpatientTariff = [
+  { code: 'nursing', label: 'Nursing care', amountMinor: 80_000 },
+  { code: 'medicines', label: 'Ward medicines', amountMinor: 120_000 },
+  { code: 'procedure', label: 'Bedside procedure', amountMinor: 150_000 },
+  { code: 'consumables', label: 'Consumables', amountMinor: 45_000 },
+] as const;
+
+export type InpatientExtra = (typeof inpatientTariff)[number];
 
 export interface InpatientBillingRow {
   admissionId: string;
@@ -105,4 +117,5 @@ export interface InpatientBillingRow {
 
 export interface InpatientBillingDetail extends InpatientBillingRow {
   charges: BedCharge[];
+  extras: InpatientExtra[];
 }

@@ -4,6 +4,7 @@ import {
   initialBedStays,
   totalBedCharges,
 } from '../domain/bed-charges';
+import { inpatientTariff } from '../domain/discharge';
 import type {
   BedStay,
   InpatientAccount,
@@ -101,8 +102,11 @@ function describeAccount(
     status: invoiceId ? 'Invoiced' : account ? 'Ready to invoice' : 'Accruing',
     finalizedAt: account?.finalizedAt,
     chargeDays: charges.length,
-    totalMinor: totalBedCharges(charges),
+    totalMinor:
+      totalBedCharges(charges) +
+      (account?.extras ?? []).reduce((total, item) => total + item.amountMinor, 0),
     charges,
+    extras: account?.extras ?? [],
     invoiceId,
   };
 }
@@ -145,7 +149,7 @@ export async function inpatientBillingRows(facility: Facility): Promise<Inpatien
         now,
       );
       if (!detail) return [];
-      const { charges: _charges, ...row } = detail;
+      const { charges: _charges, extras: _extras, ...row } = detail;
       return [row];
     })
     .sort(
@@ -185,6 +189,24 @@ export async function inpatientBillingDetail(facility: Facility, id: string) {
   return detail;
 }
 
+export async function addInpatientCharge(facility: Facility, id: string, code: unknown) {
+  const [admission, account] = await Promise.all([
+    db.admissions.get(id),
+    db.inpatientAccounts.get(id),
+  ]);
+  if (admission?.facilityId !== facility.id)
+    throw new ApiError(404, 'Inpatient account not found.');
+  if (!validAccount(facility, admission, account) || !account)
+    throw new ApiError(409, 'Charges can be added after discharge finalizes the account.');
+  if (await db.invoices.where('admissionId').equals(id).first())
+    throw new ApiError(409, 'An invoice already exists for this admission.');
+  const item = inpatientTariff.find((entry) => entry.code === code);
+  if (!item) throw new ApiError(422, 'Choose a service from the tariff.');
+  if (account.extras?.some((entry) => entry.code === item.code))
+    throw new ApiError(409, 'This service is already on the account.');
+  await db.inpatientAccounts.update(id, { extras: [...(account.extras ?? []), item] });
+}
+
 export async function issueInpatientInvoice(
   facility: Facility,
   id: string,
@@ -212,11 +234,18 @@ export async function issueInpatientInvoice(
     patientId: account.patientId,
     admissionId: id,
     day: dayInIndia(),
-    lines: account.charges.map((charge) => ({
-      description: charge.ward + ' · ' + charge.day,
-      unitMinor: charge.amountMinor,
-      quantity: 1,
-    })),
+    lines: [
+      ...account.charges.map((charge) => ({
+        description: charge.ward + ' · ' + charge.day,
+        unitMinor: charge.amountMinor,
+        quantity: 1,
+      })),
+      ...(account.extras ?? []).map((item) => ({
+        description: item.label,
+        unitMinor: item.amountMinor,
+        quantity: 1,
+      })),
+    ],
   });
   return invoiceId;
 }

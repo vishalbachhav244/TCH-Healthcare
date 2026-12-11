@@ -32,6 +32,6 @@ Closed since the table above: guided walk-in with duplicate warning and a front 
 
 Still open:
 - A registry-wide patient timeline for staff other than the treating clinician (clinicians now have timeline, family history and immunizations for their own patients).
-- Configurable tax, and billing of the remaining inpatient charge sources.
-- Consent for several records or a whole category, and external record import.
+- Configurable tax (needs the owner's GST rules). Inpatient services are added from a synthetic tariff; they are not yet charged automatically from orders.
+- Consent for a whole record category. Several records under one consent and naming an outside provider on an upload are done; a live exchange with an outside system is not.
 - Remaining caregiver views, physical-device PWA checks, screen reader testing.

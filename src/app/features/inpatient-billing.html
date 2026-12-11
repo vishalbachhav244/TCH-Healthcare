@@ -11,7 +11,7 @@
     <div class="panel-heading">
       <div>
         <h2 id="inpatient-charges-heading">Inpatient accounts</h2>
-        <p>{{ store.facility()?.name }} · Bed charges</p>
+        <p>{{ store.facility()?.name }} · Bed and ward charges</p>
       </div>
     </div>
     <div class="filter-bar">
@@ -152,6 +152,12 @@
               </tr>
             }
           </tbody>
+          @for (item of account.extras; track item.code) {
+            <tr>
+              <td colspan="2">{{ item.label }}</td>
+              <td>{{ item.amountMinor | rupees }}</td>
+            </tr>
+          }
           <tfoot>
             <tr>
               <th scope="row" colspan="2">Total</th>
@@ -164,6 +170,20 @@
       </div>
       @if (account.status === 'Accruing') {
         <p class="subtle">Discharge finalizes the bed charges for invoicing.</p>
+      }
+      @if (account.status === 'Ready to invoice' && store.writeAllowed('billing')) {
+        <label for="inpatient-extra">Add another service</label>
+        <select
+          #extra
+          id="inpatient-extra"
+          [disabled]="busy()"
+          (change)="addCharge(account.admissionId, extra.value); extra.value = ''"
+        >
+          <option value="">Choose from the tariff</option>
+          @for (item of tariff; track item.code) {
+            <option [value]="item.code">{{ item.label }} · {{ item.amountMinor | rupees }}</option>
+          }
+        </select>
       }
       @if (account.status === 'Ready to invoice') {
         @if (account.coverage === 'Tracked segments only') {

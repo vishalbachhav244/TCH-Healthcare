@@ -1,3 +1,4 @@
+import { inpatientTariff } from '../domain/discharge';
 import { DatePipe } from '@angular/common';
 import {
   ChangeDetectionStrategy,
@@ -26,6 +27,7 @@ export class InpatientBilling {
   private readonly api = inject(Api);
   readonly issued = output<void>();
   protected readonly store = inject(SessionStore);
+  protected readonly tariff = inpatientTariff;
   protected readonly search = new FormControl('', { nonNullable: true });
   protected readonly status = new FormControl('', { nonNullable: true });
   protected readonly acknowledged = new FormControl(false, { nonNullable: true });
@@ -69,6 +71,21 @@ export class InpatientBilling {
     this.acknowledged.reset();
     this.admissionId.set(id);
     dialog.showModal();
+  }
+
+  protected async addCharge(admissionId: string, code: string) {
+    if (!code || this.busy()) return;
+    this.busy.set(true);
+    this.error.set('');
+    const { token, facility } = this.scope();
+    try {
+      await this.api.execute('billing/inpatient/charge', token, facility, { admissionId, code });
+      this.reload.update((value) => value + 1);
+    } catch (error) {
+      this.error.set(errorMessage(error));
+    } finally {
+      this.busy.set(false);
+    }
   }
 
   protected async issue(dialog: HTMLDialogElement, account: InpatientBillingDetail) {

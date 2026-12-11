@@ -21,7 +21,7 @@ import {
 import { createPatient } from './seed';
 import { inpatientCommand } from './inpatient';
 import { dischargePlanCommand } from './discharge';
-import { issueInpatientInvoice } from './inpatient-billing';
+import { addInpatientCharge, issueInpatientInvoice } from './inpatient-billing';
 import { laboratoryCommand } from './laboratory';
 import { requestImaging, updateImaging } from './radiology';
 import { updateBloodRequest, wardBloodCommand } from './blood-bank';
@@ -599,6 +599,13 @@ export async function command(
             lines: [{ ...line, quantity: 1 }],
           });
           changed = event(facility, 'InvoiceCreated', id);
+          break;
+        }
+        case 'billing/inpatient/charge': {
+          const facility = scope(session, facilityRecord, 'D24', 'billing');
+          const id = field(payload, 'admissionId');
+          await addInpatientCharge(facility, id, payload['code']);
+          changed = event(facility, 'InpatientChargeAdded', id);
           break;
         }
         case 'billing/inpatient/invoices': {

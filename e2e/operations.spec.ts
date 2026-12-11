@@ -1770,6 +1770,8 @@ test('hands an admitted patient from ward care through discharge and inpatient b
   await review.click();
   await expect(issue).toBeEnabled();
   await expect(ledger.getByRole('row', { name: /Critical care.*3,500/ })).toBeVisible();
+  await ledger.getByLabel('Add another service').selectOption('nursing');
+  await expect(ledger.getByRole('row', { name: /Nursing care/ })).toBeVisible();
   for (const [workspace, name] of [
     [patient, 'discharge-summary-390'],
     [cashier, 'inpatient-billing-1440'],

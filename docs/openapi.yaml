@@ -5311,6 +5311,22 @@ paths:
         '403': { '$ref': '#/components/responses/Error403' }
         '404': { '$ref': '#/components/responses/Error404' }
         '503': { '$ref': '#/components/responses/Error503' }
+  /billing/inpatient/charge:
+    post:
+      operationId: addInpatientCharge
+      summary: Add a tariff service to a finalized, not yet invoiced admission account.
+      parameters:
+        - $ref: '#/components/parameters/Facility'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, required: [admissionId, code] }
+      responses:
+        '200':
+          description: Success.
+        '409': { description: Not finalized, already invoiced or already added. }
+        '422': { description: Unknown service. }
   /billing/inpatient/invoices:
     post:
       operationId: issueInpatientInvoice
