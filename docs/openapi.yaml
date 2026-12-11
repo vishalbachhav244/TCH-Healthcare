@@ -1998,6 +1998,10 @@ paths:
                   type: string
                   pattern: '^[0-9]+$'
                   description: Positive integer minor units. Omission settles the current balance.
+                tender:
+                  type: string
+                  enum: [Cash, Card, UPI]
+                  description: How the counter payment was received. Defaults to Cash.
       responses:
         '201':
           description: 'Success.'

@@ -1,3 +1,4 @@
+import { tenderTypes } from '../domain/operations';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -45,6 +46,8 @@ export class Billing {
     undefined,
   );
   protected readonly selected = signal<InvoiceRow | undefined>(undefined);
+  protected readonly tenders = tenderTypes;
+  protected readonly tender = new FormControl('Cash', { nonNullable: true });
   protected readonly settlementAmount = new FormControl<number | null>(null, Validators.required);
   protected readonly day = signal(dayInIndia());
   protected readonly mode = signal<'invoices' | 'inpatient'>('invoices');
@@ -109,6 +112,7 @@ export class Billing {
     this.error.set('');
     this.selected.set(row);
     this.settlementAmount.reset(row.balanceMinor / 100);
+    this.tender.reset();
     dialog.showModal();
   }
 
@@ -136,7 +140,7 @@ export class Billing {
     }
     return this.save(
       'billing/payments',
-      { invoiceId: selected.invoice.id, amountMinor: String(minor) },
+      { invoiceId: selected.invoice.id, amountMinor: String(minor), tender: this.tender.value },
       'Local settlement recorded.',
       dialog,
     );

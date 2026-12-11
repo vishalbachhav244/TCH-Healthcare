@@ -4,6 +4,7 @@ import {
   type Invoice,
   type InvoiceAmounts,
   type Payment,
+  type Tender,
 } from '../domain/operations';
 import { openInsuranceClaim } from '../domain/insurance';
 import { db } from './database';
@@ -14,6 +15,7 @@ export async function settleInvoiceBalance(
   invoice: Invoice,
   simulation?: { expectedBalanceMinor: number },
   requestedMinor?: number,
+  tender?: Tender,
 ) {
   const { balanceMinor, insurancePending } = (await invoiceBalances([invoice])).get(invoice.id)!;
   if (insurancePending)
@@ -34,6 +36,7 @@ export async function settleInvoiceBalance(
     day,
     amountMinor,
     ...(simulation ? { origin: 'Portal simulation' } : {}),
+    ...(tender ? { tender } : {}),
   };
   await db.payments.add(payment);
   return payment;

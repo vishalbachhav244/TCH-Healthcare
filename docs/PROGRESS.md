@@ -365,3 +365,7 @@ The visual review covered the existing live desktop screens and the updated Chro
 
 - A consent can include all other records of the shared type, up to ten. Discharge adds one bill line per medicine for the doses recorded as given. Front desk age no longer wraps on its own on phones, and a steady vital trend draws mid-chart.
 - Checked front desk, patient record and inpatient accounts at 390 and 1440 for sideways overflow: none.
+
+## 11 December 2026: payment method and network comparison
+
+- Counter settlements record Cash, Card or UPI, and daily collections total each. Network performance compares with the same day a week earlier and exports CSV. Updated stale entries in the implementation status.

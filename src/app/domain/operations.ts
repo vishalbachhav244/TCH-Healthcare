@@ -129,7 +129,12 @@ export type Invoice = InvoiceBase &
       }
   );
 
+export const tenderTypes = ['Cash', 'Card', 'UPI'] as const;
+export type Tender = (typeof tenderTypes)[number];
+
 export interface Payment {
+  /** How a counter settlement was received. Earlier records have none. */
+  tender?: Tender;
   id: string;
   invoiceId: string;
   day: string;

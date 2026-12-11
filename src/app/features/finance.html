@@ -82,6 +82,12 @@
             <th scope="row">Patient collections</th>
             <td>{{ summary.patientMinor | rupees }}</td>
           </tr>
+          @for (tender of summary.tenders ?? []; track tender.label) {
+            <tr>
+              <th scope="row">of which {{ tender.label }}</th>
+              <td>{{ tender.amountMinor | rupees }}</td>
+            </tr>
+          }
           <tr>
             <th scope="row">Payer collections</th>
             <td>{{ summary.payerMinor | rupees }}</td>

@@ -38,6 +38,7 @@ async function summaryFor(facility: Facility, day: string): Promise<CollectionSu
     advanceMinor: advances.reduce((total, row) => total + row.amountMinor, 0),
     netMinor: 0,
     paymentCount: 0,
+    tenders: [] as { label: string; amountMinor: number }[],
   };
   for (const [index, payment] of payments.entries()) {
     if (sources[index]?.facilityId !== facility.id) continue;
@@ -45,8 +46,15 @@ async function summaryFor(facility: Facility, day: string): Promise<CollectionSu
     else summary.patientMinor += payment.amountMinor;
     summary.paymentCount++;
   }
+  const tenders = new Map<string, number>();
+  for (const [index, payment] of payments.entries()) {
+    if (sources[index]?.facilityId !== facility.id || payment.claimId) continue;
+    const label = payment.tender ?? (payment.origin ? 'Online (simulated)' : 'Not recorded');
+    tenders.set(label, (tenders.get(label) ?? 0) + payment.amountMinor);
+  }
   summary.netMinor =
     summary.patientMinor + summary.payerMinor + summary.advanceMinor - summary.refundedMinor;
+  summary.tenders = [...tenders].map(([label, amountMinor]) => ({ label, amountMinor }));
   return summary;
 }
 

@@ -1793,6 +1793,7 @@ test('hands an admitted patient from ward care through discharge and inpatient b
   const invoice = cashier.getByRole('row', { name: new RegExp(patientId + '.*Inpatient stay') });
   await expect(invoice).toContainText('Outstanding');
   await invoice.getByRole('button', { name: 'Record settlement' }).click();
+  await cashier.getByLabel('Paid by').selectOption('UPI');
   await cashier.getByRole('button', { name: 'Confirm settlement' }).click();
   await expect(invoice).toContainText('Paid');
   await patient.reload();
@@ -2534,6 +2535,12 @@ test('reviews a subscription and drills into assigned network branches', async (
     page.getByRole('heading', { name: /Departments · Meridian North Hospital/ }),
   ).toBeVisible();
   await expect(page.getByRole('row', { name: /Sunrise Clinic/ })).toHaveCount(0);
+  await expect(page.getByText(/from a week earlier/)).toHaveCount(2);
+  const exported = page.waitForEvent('download');
+  await page.getByRole('button', { name: 'Export CSV' }).click();
+  const csv = await readFile((await (await exported).path())!, 'utf8');
+  expect(csv).toContain('Meridian North Hospital');
+  expect(csv).not.toContain('Sunrise Clinic');
   expect(
     (await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21aa']).analyze())
       .violations,

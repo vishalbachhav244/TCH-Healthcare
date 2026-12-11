@@ -228,6 +228,14 @@
           [formControl]="settlementAmount"
         />
       </label>
+      <label
+        >Paid by
+        <select [formControl]="tender">
+          @for (item of tenders; track item) {
+            <option [value]="item">{{ item }}</option>
+          }
+        </select>
+      </label>
       @if (error()) {
         <p class="field-error" role="alert">{{ error() }}</p>
       }

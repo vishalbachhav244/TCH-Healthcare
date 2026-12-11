@@ -18,6 +18,8 @@ export interface CollectionSummary {
   payerMinor: number;
   refundedMinor: number;
   advanceMinor?: number;
+  /** Counter settlements split by how they were received. */
+  tenders?: { label: string; amountMinor: number }[];
   netMinor: number;
   paymentCount: number;
 }

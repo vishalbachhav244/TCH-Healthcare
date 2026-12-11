@@ -33,6 +33,17 @@ test('carries an inpatient medicine from order to dose and discharge decision', 
   await dose.getByRole('button', { name: 'Given: Ondansetron' }).click();
   await expect(dose).toContainText('Given');
   await page.setViewportSize({ width: 390, height: 844 });
+  await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+  // The phone layout fades in. Check the settled screen, not a half-transparent one.
+  await page.waitForTimeout(100);
+  await page.evaluate(() =>
+    Promise.all(
+      document
+        .getAnimations()
+        .filter((item) => item.effect?.getComputedTiming().iterations !== Infinity)
+        .map((item) => item.finished.catch(() => undefined)),
+    ),
+  );
   expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(
     true,

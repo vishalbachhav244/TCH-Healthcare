@@ -26,6 +26,9 @@
       </div>
       <p>Appointments</p>
       <strong>{{ total.appointments }}</strong>
+      @if (change(); as week) {
+        <small>{{ week.appointments }} from a week earlier</small>
+      }
     </article>
     <article class="panel metric">
       <div class="metric-top">
@@ -40,6 +43,9 @@
       </div>
       <p>Net collections</p>
       <strong>{{ total.collections | rupees: false }}</strong>
+      @if (change(); as week) {
+        <small>{{ week.collections }} from a week earlier</small>
+      }
     </article>
     @if (total.beds) {
       <article class="panel metric">
@@ -57,6 +63,7 @@
         <h2 id="comparison-heading">Facility comparison</h2>
         <p>{{ rows().length }} assigned facilities</p>
       </div>
+      <button type="button" class="button secondary" (click)="download()">Export CSV</button>
     </div>
     <div class="table-scroll" tabindex="0" role="region" aria-label="Facility comparison">
       <table>

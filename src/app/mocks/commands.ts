@@ -8,6 +8,7 @@ import {
   type Facility,
   type Observation,
 } from '../domain/operations';
+import { tenderTypes } from '../domain/operations';
 import { ApiError, patientSubject, requireSession, scope } from './access';
 import { db } from './database';
 import { assertAvailable, bookAppointment, bookingDay, facilityPractitioner } from './scheduling';
@@ -681,10 +682,15 @@ export async function command(
             (typeof amount !== 'string' || !/^\d+$/.test(amount))
           )
             throw new ApiError(422, 'Enter a valid payment amount.');
+          const tender = patientPayment
+            ? undefined
+            : tenderTypes.find((item) => item === (payload['tender'] ?? 'Cash'));
+          if (!patientPayment && !tender) throw new ApiError(422, 'Choose how it was paid.');
           const payment = await settleInvoiceBalance(
             invoice,
             simulation,
             !patientPayment && amount !== undefined ? Number(amount) : undefined,
+            tender,
           );
           changed = { ...event(facility, 'PaymentRecorded', payment.id), actor: session.account };
           if (simulation) {
