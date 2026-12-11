@@ -1,5 +1,11 @@
 # Progress ledger
 
+## Clinician and front desk release, 11 December 2026
+
+- Published the five-tab clinician workspace and patient timeline, front desk walk-ins and missed-appointment follow-up, nurse triage, clinical referrals and addenda, amended lab reports, inpatient medication chart and billing advances and discounts. The hosted demo uses the existing Angular 22 lockfile and Dexie schema 48. [Deployed commit](https://github.com/vishalbachhav244/TCH-Healthcare/commit/358fac30f3cd9e55ba8206000887e9b5f09fb615) · [Remaining product gaps](GAP_ASSESSMENT.md)
+- A Chromium upgrade check from the previous hosted bundle preserved an in-progress consultation. Live checks covered the clinician navigation and timeline, missed-appointment follow-up across reload, and the triage account’s access boundary. [Live demo](https://tch-healthcare-demo.pages.dev/) · [Clinician workspace at 390 px](screenshots/release-clinician-patients-390.png) · [Front desk at 1440 px](screenshots/release-front-desk-1440.png)
+- Lint, formatting, all three builds and the release verification script passed. The full parallel rerun was stopped after timeouts. The focused rerun passed 10 contract tests and six Chromium journeys. The consultation journey timed out on the five-second next-patient assertion and passed against the live build with a 20-second assertion timeout. The existing component style budget and QR dependency warnings remain. [Release checks](../scripts/verify-release.mjs) · [Consultation journey](../e2e/doctor-day.spec.ts)
+
 ## Hosted demo release, 11 December 2026
 
 - Published the mobile patient and staff updates, reception no-show workflow and clinician day and consultation to the public synthetic demo. Angular and CDK are pinned to 22.3.3, CLI and build to 22.3.1, Node to 24.22.3, TypeScript to 6.0.3 and RxJS to 7.8.2. [Deployed commit](https://github.com/vishalbachhav244/TCH-Healthcare/commit/15b06535c09db653ba6475e19ed9f36d265d663d) · [Lockfile](../package-lock.json) · [Angular compatibility](https://angular.dev/reference/versions)
