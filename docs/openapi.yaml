@@ -1512,6 +1512,71 @@ paths:
         '403': { $ref: '#/components/responses/Error403' }
         '409': { description: The chart or medicine changed. }
         '422': { description: The request is invalid. }
+  /billing/statement:
+    get:
+      operationId: getInvoiceStatement
+      summary: Lines, adjustments and receipts for one invoice.
+      parameters:
+        - $ref: '#/components/parameters/Facility'
+        - { name: invoiceId, in: query, required: true, schema: { type: string } }
+      responses:
+        '200':
+          description: Success.
+          content:
+            application/json:
+              schema: { type: object, required: [payments, adjustments] }
+        '403': { $ref: '#/components/responses/Error403' }
+  /billing/discounts:
+    post:
+      operationId: giveDiscount
+      summary: Reduce an outstanding balance, with a reason.
+      parameters:
+        - $ref: '#/components/parameters/Facility'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, required: [invoiceId, amount, reason] }
+      responses:
+        '200':
+          description: Success.
+        '403': { $ref: '#/components/responses/Error403' }
+        '409': { description: The balance no longer allows this. }
+        '422': { description: The request is invalid. }
+  /billing/deposits:
+    post:
+      operationId: takeDeposit
+      summary: Record advance money for the patient.
+      parameters:
+        - $ref: '#/components/parameters/Facility'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, required: [invoiceId, amount] }
+      responses:
+        '200':
+          description: Success.
+        '403': { $ref: '#/components/responses/Error403' }
+        '409': { description: The balance no longer allows this. }
+        '422': { description: The request is invalid. }
+  /billing/deposits/apply:
+    post:
+      operationId: applyDeposit
+      summary: Use held advance money against an invoice.
+      parameters:
+        - $ref: '#/components/parameters/Facility'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, required: [invoiceId] }
+      responses:
+        '200':
+          description: Success.
+        '403': { $ref: '#/components/responses/Error403' }
+        '409': { description: The balance no longer allows this. }
+        '422': { description: The request is invalid. }
   /clinical/schedule:
     get:
       operationId: getOwnSchedule

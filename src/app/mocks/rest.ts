@@ -1,4 +1,5 @@
 import { careChart } from './care-chart';
+import { invoiceStatement } from './billing-extras';
 import { frontDesk } from './front-desk';
 import { triageList, visitExtras } from './opd';
 import { doctorInbox, doctorPatients, doctorSchedule } from './doctor-workspace';
@@ -710,6 +711,8 @@ export async function handle(request: HttpRequest<unknown>): Promise<unknown> {
       return portal(scope(session, facilityRecord, 'D12'), session);
     case 'portal/measurements':
       return patientMeasurements(scope(session, facilityRecord, 'D12'), session);
+    case 'billing/statement':
+      return invoiceStatement(scope(session, facilityRecord, 'D24'), params.get('invoiceId') ?? '');
     case 'billing': {
       const facility = scope(session, facilityRecord, 'D24');
       const day = checkedDay(params.get('day'));
@@ -722,6 +725,7 @@ export async function handle(request: HttpRequest<unknown>): Promise<unknown> {
           db.stockMovements,
           db.refundDecisions,
           db.insuranceClaims,
+          db.billingAdjustments,
         ],
         async () => invoiceRows(facility, day),
       );
@@ -753,6 +757,7 @@ export async function handle(request: HttpRequest<unknown>): Promise<unknown> {
           db.refundDecisions,
           db.insuranceCoverages,
           db.insuranceClaims,
+          db.billingAdjustments,
           db.stockMovements,
           db.patients,
         ],

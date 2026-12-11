@@ -20,10 +20,19 @@ import { facilityQuery } from '../core/query';
 import { SessionStore } from '../core/session';
 import { Rupees, StatusTone } from '../design-system/format';
 import { dayInIndia, invoiceStatus, type InvoiceRow } from '../domain/operations';
+import { InvoiceStatementPanel } from './invoice-statement';
 import { InpatientBilling } from './inpatient-billing';
 
 @Component({
-  imports: [Ring, InpatientBilling, NgIcon, ReactiveFormsModule, Rupees, StatusTone],
+  imports: [
+    InvoiceStatementPanel,
+    Ring,
+    InpatientBilling,
+    NgIcon,
+    ReactiveFormsModule,
+    Rupees,
+    StatusTone,
+  ],
   templateUrl: './billing.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
@@ -46,6 +55,7 @@ export class Billing {
     () => this.inpatientAllowed() && this.mode() === 'inpatient',
   );
   protected readonly reload = signal(0);
+  protected readonly viewing = signal('');
   protected readonly message = signal('');
   protected readonly error = signal('');
   protected readonly busy = signal(false);

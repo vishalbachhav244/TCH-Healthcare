@@ -1,0 +1,86 @@
+@let state = data();
+@if (state.state === 'loading') {
+  <p role="status">Loading the bill…</p>
+} @else if (state.state === 'error') {
+  <p role="alert">{{ state.message }}</p>
+} @else {
+  @let bill = state.data;
+  <section class="receipt" aria-label="Bill and receipt">
+    <header>
+      <strong>{{ bill.facility }}</strong>
+      <span>{{ bill.patient.name }} · {{ bill.patient.id }}</span>
+      <small
+        >Invoice {{ bill.invoice.id.slice(-12) }} · {{ bill.invoice.day | date: 'd MMM y' }}</small
+      >
+    </header>
+    <dl>
+      @for (line of bill.invoice.lines; track $index) {
+        <div>
+          <dt>{{ line.description }} × {{ line.quantity }}</dt>
+          <dd>{{ line.unitMinor * line.quantity | rupees }}</dd>
+        </div>
+      }
+      <div class="total">
+        <dt>Total</dt>
+        <dd>{{ bill.totalMinor | rupees }}</dd>
+      </div>
+      @for (item of bill.adjustments; track item.id) {
+        <div>
+          <dt>{{ item.kind }}: {{ item.reason }}</dt>
+          <dd>− {{ item.amountMinor | rupees }}</dd>
+        </div>
+      }
+      @for (payment of bill.payments; track payment.id) {
+        <div>
+          <dt>Received {{ payment.day | date: 'd MMM' }}</dt>
+          <dd>− {{ payment.amountMinor | rupees }}</dd>
+        </div>
+      }
+      <div class="total">
+        <dt>Balance due</dt>
+        <dd>{{ bill.balanceMinor | rupees }}</dd>
+      </div>
+    </dl>
+  </section>
+  <button type="button" class="button secondary" (click)="print()">Print</button>
+  @if (store.writeAllowed('billing')) {
+    <section class="adjust" aria-label="Discounts and advances">
+      <p>
+        Advance held for this patient: <strong>{{ bill.depositHeldMinor | rupees }}</strong>
+      </p>
+      <label>Amount (₹)<input [formControl]="amount" inputmode="decimal" /></label>
+      <label>Reason<input [formControl]="reason" maxlength="120" /></label>
+      <div class="actions">
+        <button
+          type="button"
+          class="button secondary"
+          [disabled]="busy()"
+          (click)="send('billing/discounts')"
+        >
+          Give discount
+        </button>
+        <button
+          type="button"
+          class="button secondary"
+          [disabled]="busy()"
+          (click)="send('billing/deposits')"
+        >
+          Take advance
+        </button>
+        @if (bill.depositHeldMinor > 0 && bill.balanceMinor > 0) {
+          <button
+            type="button"
+            class="button primary"
+            [disabled]="busy()"
+            (click)="send('billing/deposits/apply')"
+          >
+            Apply advance
+          </button>
+        }
+      </div>
+      @if (error()) {
+        <p class="field-error" role="alert">{{ error() }}</p>
+      }
+    </section>
+  }
+}

@@ -1,3 +1,4 @@
+import type { BillingAdjustment } from '../domain/billing-extras';
 import type { CareChart } from '../domain/care-chart';
 import { seedCareChart } from './care-chart';
 import type { Addendum, Referral } from '../domain/opd';
@@ -105,6 +106,7 @@ export const db = new Dexie('truecare-evaluation-v1') as Dexie & {
   memberships: EntityTable<StaffMembership, 'id'>;
   addenda: EntityTable<Addendum, 'id'>;
   careCharts: EntityTable<CareChart, 'admissionId'>;
+  billingAdjustments: EntityTable<BillingAdjustment, 'id'>;
   referrals: EntityTable<Referral, 'id'>;
   prescriptions: EntityTable<Prescription, 'id'>;
   stockLots: EntityTable<StockLot, 'id'>;
@@ -815,6 +817,8 @@ async function addClinicHistory(
     table('prescriptions').bulkAdd(history.prescriptions),
   ]);
 }
+
+db.version(46).stores({ billingAdjustments: 'id, invoiceId, patientId, facilityId' });
 
 async function addCareCharts(table: <T>(name: string) => Dexie.Table<T, string>) {
   const assignments = await table<WardAssignment>('wardAssignments').toArray();

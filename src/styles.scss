@@ -1625,3 +1625,18 @@ dialog::backdrop {
 @include meta.load-css('ios');
 @include meta.load-css('premium');
 @include meta.load-css('clinical');
+
+/* Printing a bill prints only the bill. */
+@media print {
+  body:has(.receipt) * {
+    visibility: hidden;
+  }
+  body:has(.receipt) .receipt,
+  body:has(.receipt) .receipt * {
+    visibility: visible;
+  }
+  body:has(.receipt) .receipt {
+    position: fixed;
+    inset: 0 0 auto;
+  }
+}

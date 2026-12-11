@@ -266,6 +266,7 @@ export type EventType =
   | 'ResultReviewed'
   | 'TriageRecorded'
   | 'AddendumAdded'
+  | 'InvoiceAdjusted'
   | 'CareChartUpdated'
   | 'ReferralRaised'
   | 'ReferralBooked'

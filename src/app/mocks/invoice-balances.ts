@@ -41,11 +41,12 @@ export async function settleInvoiceBalance(
 
 export async function invoiceBalances(invoices: readonly Invoice[]) {
   const invoiceIds = invoices.map((invoice) => invoice.id);
-  const [payments, movements, refunds, claims] = await Promise.all([
+  const [payments, movements, refunds, claims, adjustments] = await Promise.all([
     db.payments.where('invoiceId').anyOf(invoiceIds).toArray(),
     db.stockMovements.where('invoiceId').anyOf(invoiceIds).toArray(),
     db.refundDecisions.where('invoiceId').anyOf(invoiceIds).toArray(),
     db.insuranceClaims.where('invoiceId').anyOf(invoiceIds).toArray(),
+    db.billingAdjustments.where('invoiceId').anyOf(invoiceIds).toArray(),
   ]);
   const byId = new Map(invoices.map((invoice) => [invoice.id, invoice]));
   const amounts = new Map(
@@ -60,6 +61,11 @@ export async function invoiceBalances(invoices: readonly Invoice[]) {
   for (const payment of payments) {
     const invoice = amounts.get(payment.invoiceId);
     if (invoice) invoice.balanceMinor -= payment.amountMinor;
+  }
+  // Discounts and applied advances reduce what is still owed; neither is new money received.
+  for (const adjustment of adjustments) {
+    const invoice = amounts.get(adjustment.invoiceId ?? '');
+    if (invoice) invoice.balanceMinor -= adjustment.amountMinor;
   }
   const decided = new Map(refunds.map((decision) => [decision.movementId, decision]));
   for (const move of movements) {

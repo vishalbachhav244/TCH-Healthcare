@@ -127,12 +127,18 @@
                   }
                 </td>
                 <td>
+                  <button
+                    type="button"
+                    class="text-button"
+                    [attr.aria-label]="'View bill for ' + row.patient.name"
+                    (click)="viewing.set(row.invoice.id); statementDialog.showModal()"
+                  >
+                    View bill
+                  </button>
                   @if (row.balanceMinor && !row.insurancePending && store.writeAllowed('billing')) {
                     <button class="text-button" (click)="openPayment(row, paymentDialog)">
                       Record settlement
                     </button>
-                  } @else {
-                    <span aria-label="No action available">—</span>
                   }
                 </td>
               </tr>
@@ -145,6 +151,21 @@
     }
   </section>
 }
+<dialog
+  #statementDialog
+  aria-labelledby="statement-title"
+  (close)="viewing.set(''); reload.set(reload() + 1)"
+>
+  <div class="dialog-head">
+    <h2 id="statement-title">Bill and receipt</h2>
+    <button class="icon-button" type="button" aria-label="Close" (click)="statementDialog.close()">
+      <ng-icon name="close" />
+    </button>
+  </div>
+  @if (viewing()) {
+    <div class="dialog-body"><tc-invoice-statement [invoiceId]="viewing()" /></div>
+  }
+</dialog>
 <dialog #invoiceDialog aria-labelledby="invoice-title">
   <div class="dialog-head">
     <h2 id="invoice-title">Issue invoice</h2>

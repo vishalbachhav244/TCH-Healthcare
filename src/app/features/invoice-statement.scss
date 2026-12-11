@@ -1,0 +1,48 @@
+:host {
+  display: grid;
+  gap: 1rem;
+}
+.receipt header,
+.adjust,
+label {
+  display: grid;
+  gap: 0.3rem;
+}
+.receipt {
+  padding: 1rem;
+  border: 1px solid var(--line);
+  border-radius: 0.75rem;
+}
+small {
+  color: var(--muted);
+}
+dl {
+  margin: 0.75rem 0 0;
+}
+dl div {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  padding-block: 0.35rem;
+}
+dd {
+  margin: 0;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.total {
+  border-block-start: 1px solid var(--line);
+  font-weight: 600;
+}
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+p {
+  margin: 0;
+}
+input {
+  width: 100%;
+  min-width: 0;
+}

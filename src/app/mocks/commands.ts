@@ -44,6 +44,7 @@ import { documentCommand } from './patient-documents';
 import { bookFamilyVisit, changeFamilyAccess, issueFamilyPass } from './family-access';
 import { checkInAppointment } from './arrival';
 import { careChartCommand } from './care-chart';
+import { adjustInvoice } from './billing-extras';
 import { deskArrival, walkIn } from './front-desk';
 import { addAddendum, bookReferral, recordTriage, refer } from './opd';
 import { requireDiscovery } from './public-care';
@@ -116,6 +117,7 @@ export async function command(
       db.collectionCloses,
       db.insuranceCoverages,
       db.insuranceClaims,
+      db.billingAdjustments,
       db.suppliers,
       db.supplyRequisitions,
       db.purchaseOrders,
@@ -548,6 +550,14 @@ export async function command(
             await db.appointments.update(appointment.id, { status: 'Completed' });
             changed = event(facility, 'EncounterCompleted', encounter.id);
           }
+          break;
+        }
+        case 'billing/discounts':
+        case 'billing/deposits':
+        case 'billing/deposits/apply': {
+          const facility = scope(session, facilityRecord, 'D24', 'billing');
+          const id = await adjustInvoice(path, facility, session, payload);
+          changed = { ...event(facility, 'InvoiceAdjusted', id), actor: session.account };
           break;
         }
         case 'billing/invoices': {
