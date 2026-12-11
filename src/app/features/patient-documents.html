@@ -67,6 +67,9 @@
                 <td>
                   <strong>{{ record.title }}</strong
                   ><small>{{ record.origin }} · {{ record.format }}</small>
+                  @if (record.provider) {
+                    <small>External, not verified · {{ record.provider }}</small>
+                  }
                   <small>{{ record.addedAt | date: 'd MMM y' : '+0530' }}</small>
                 </td>
                 <td>
@@ -143,6 +146,15 @@
             </ul>
           </details>
         }
+        <label for="record-provider">From another provider (optional)</label>
+        <input
+          #providerName
+          id="record-provider"
+          maxlength="80"
+          autocomplete="off"
+          [value]="provider()"
+          (input)="provider.set(providerName.value)"
+        />
         <div class="upload-picker">
           <button
             #chooser

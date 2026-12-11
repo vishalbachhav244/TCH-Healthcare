@@ -78,6 +78,7 @@ export class PatientDocumentLibrary {
   protected readonly dialogError = signal('');
   protected readonly editor = signal<Editor | undefined>(undefined);
   protected readonly selections = signal<File[]>([]);
+  protected readonly provider = signal('');
   protected readonly viewed = signal<DocumentDetail | undefined>(undefined);
   private readonly scope = computed(() => ({
     token: this.store.session()?.token ?? '',
@@ -117,6 +118,7 @@ export class PatientDocumentLibrary {
     this.editorIdentity = this.scope();
     this.dialogError.set('');
     this.selections.set([]);
+    this.provider.set('');
     this.editor.set(editor);
     dialog.showModal();
   }
@@ -179,7 +181,12 @@ export class PatientDocumentLibrary {
             return { format: /\.pdf$/i.test(file.name) ? 'PDF' : 'TXT', data };
           }),
         );
-        const { ids } = await this.api.uploadPatientDocuments(token, facility, uploads);
+        const { ids } = await this.api.uploadPatientDocuments(
+          token,
+          facility,
+          uploads,
+          this.provider().trim(),
+        );
         this.status.set(
           ids.length === 1
             ? 'Sample document uploaded.'

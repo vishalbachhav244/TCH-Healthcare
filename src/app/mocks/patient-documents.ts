@@ -18,7 +18,12 @@ const availableFixtures = Object.entries(documentFixtures) as [
   (typeof documentFixtures)[DocumentFixture],
 ][];
 
-async function attachDocuments(facility: Facility, session: Session, files: unknown[]) {
+async function attachDocuments(
+  facility: Facility,
+  session: Session,
+  files: unknown[],
+  provider = '',
+) {
   const patientId = patientSubject(session);
   await patientAt(facility, patientId);
   const fixtures = new Set<DocumentFixture>();
@@ -51,6 +56,7 @@ async function attachDocuments(facility: Facility, session: Session, files: unkn
       patientId,
       origin: 'Patient upload',
       fixture,
+      ...(provider ? { provider } : {}),
       addedAt: time,
       changedAt: time,
       status: 'Available',
@@ -87,7 +93,10 @@ export function portalDocumentBatch(token: string, facilityId: string, body: unk
       const files = body && typeof body === 'object' && 'files' in body ? body.files : undefined;
       if (!Array.isArray(files) || files.length === 0 || files.length > documentUploadLimit)
         throw new ApiError(422, 'Choose between one and five TrueCare sample files.');
-      const events = await attachDocuments(facility, session, files);
+      const named = body && typeof body === 'object' && 'provider' in body ? body.provider : '';
+      const provider = typeof named === 'string' ? named.trim() : '';
+      if (provider.length > 80) throw new ApiError(422, 'Use a shorter provider name.');
+      const events = await attachDocuments(facility, session, files, provider);
       await db.events.bulkAdd(events.map((event) => ({ ...event, id: crypto.randomUUID() })));
       return { ids: events.map((event) => event.entityId), event: events[0] };
     },
@@ -100,6 +109,7 @@ export function describeDocument(record: PatientDocument): DocumentSummary {
       ? {
           title: documentFixtures[record.fixture].sample.title,
           format: documentFixtures[record.fixture].sample.format,
+          ...(record.provider ? { provider: record.provider } : {}),
         }
       : { title: 'Visit attendance note', format: 'TXT' as const, clinician: record.clinician };
   return {
@@ -140,7 +150,9 @@ export function documentDetail(record: PatientDocument, facility: Facility): Doc
     const { filename, format, data } = fixture.sample;
     return {
       ...summary,
-      source: facility.name,
+      source: record.provider
+        ? record.provider + ' (outside provider, not verified)'
+        : facility.name,
       body: [...fixture.body],
       file: { filename, format, data },
     };

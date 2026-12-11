@@ -1970,12 +1970,12 @@ export class Api {
     );
   }
 
-  uploadPatientDocuments(token: string, facility: string, files: DocumentUpload[]) {
+  uploadPatientDocuments(token: string, facility: string, files: DocumentUpload[], provider = '') {
     return firstValueFrom(
       this.http
         .post<unknown>(
           this.base + 'portal/documents/batch',
-          { files },
+          provider ? { files, provider } : { files },
           {
             headers: this.headers(token, facility),
           },

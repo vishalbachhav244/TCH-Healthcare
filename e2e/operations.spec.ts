@@ -588,6 +588,7 @@ test('uploads a synthetic sample and invalidates a shared document when withdraw
   await page.keyboard.press('Escape');
   await expect(upload).toBeFocused();
   await upload.click();
+  await editor.getByLabel('From another provider (optional)').fill('Lakeside Clinic');
   const input = editor.getByLabel('Sample file');
   await input.setInputFiles({
     name: 'other.pdf',
@@ -612,6 +613,7 @@ test('uploads a synthetic sample and invalidates a shared document when withdraw
   await expect(row).toContainText('Available');
   await page.reload();
   await expect(row).toContainText('Patient upload · PDF');
+  await expect(row).toContainText('External, not verified · Lakeside Clinic');
   await checkReflow(page);
   await page.setViewportSize({ width: 390, height: 844 });
   await row.getByRole('button', { name: 'View document' }).click();

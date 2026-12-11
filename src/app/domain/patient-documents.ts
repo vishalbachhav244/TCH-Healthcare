@@ -31,7 +31,12 @@ interface DocumentRecord {
 
 export type PatientDocument = DocumentRecord &
   (
-    | { origin: 'Patient upload'; fixture: DocumentFixture }
+    | {
+        origin: 'Patient upload';
+        fixture: DocumentFixture;
+        /** Named when the patient brought the record from another provider. Never verified. */
+        provider?: string;
+      }
     | {
         origin: 'Facility release';
         encounterId: string;
@@ -51,6 +56,7 @@ export interface DocumentSummary {
   addedAt: number;
   version: number;
   clinician?: string;
+  provider?: string;
 }
 
 export interface DocumentFile {
