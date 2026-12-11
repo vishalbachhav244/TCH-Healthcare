@@ -1,4 +1,13 @@
-import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  inject,
+  signal,
+  effect,
+  viewChild,
+  ElementRef,
+} from '@angular/core';
 import { DatePipe } from '@angular/common';
 import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
@@ -36,7 +45,7 @@ import type { WorklistSummary } from '../domain/worklist-summary';
 const headings = {
   appointments: 'Appointments',
   queue: 'Consultation Queue',
-  clinical: 'Clinical Workspace',
+  clinical: 'Today',
 } as const;
 const descriptions = {
   appointments: 'Manage bookings and review the facility schedule.',
@@ -247,6 +256,23 @@ export class AccessWorklist {
   protected clinicalBrief(row: AppointmentRow) {
     const day = this.clinicalDay();
     return day.state === 'ready' ? day.data.briefs[row.appointment.id] : undefined;
+  }
+
+  private readonly consultation = viewChild<ElementRef<HTMLDialogElement>>('consultationDialog');
+  private linked = this.route.snapshot.queryParamMap.get('open');
+
+  constructor() {
+    // A visit linked from the inbox opens once the day has loaded.
+    effect(() => {
+      const day = this.clinicalDay();
+      const dialog = this.consultation()?.nativeElement;
+      if (!this.linked || day.state !== 'ready' || !dialog) return;
+      const row = [...day.data.queue, ...day.data.tasks.map((task) => task.row)].find(
+        (item) => item.appointment.id === this.linked,
+      );
+      this.linked = null;
+      if (row) this.openConsultation(row, dialog);
+    });
   }
 
   /** Phones show one side of the consultation at a time. */

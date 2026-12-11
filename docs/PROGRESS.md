@@ -324,3 +324,10 @@ The visual review covered the existing live desktop screens and the updated Chro
 - Day view: next-patient card, expandable waiting room, "Needs you". Consultation: today's intake, section jumps, quick phrases, a first note filled from the intake, trends and past visits. Next patient now sits above the daily counts.
 - High and Low markers use demo adult ranges and are not clinical advice.
 - Checks: lint clean, 84 unit tests, 51 of 52 browser tests; the one failure (analytics empty period, caused by seeded history dates) passed after moving those dates. axe WCAG 2.2 AA on day, visit, note and patient views at 390, 820 and 1440: no violations.
+
+## 11 December 2026: doctor app menu
+
+- Clinicians now have Today, Patients, Schedule, Inbox and Me. See [DOCTOR_APP.md](DOCTOR_APP.md). The drafting screen left the menu; its route is unchanged.
+- New mock endpoints: `clinical/patients`, `clinical/schedule`, `clinical/inbox`, `clinical/results/review` (Dexie version 42 stores reviews). Seeded follow-ups and coming-week bookings.
+- Checks: lint clean, 84 unit tests. Full browser run 51 of 53; a missing table in the review transaction and a seeded booking that blocked the clinician-leave test were fixed, and those tests passed on rerun with the doctor tests. axe on the new screens at 320, 390, 820 and 1440: no violations.
+- `node_modules` was found partly written (Angular CLI chunks missing) and was restored with `npm ci`; the lockfile is unchanged.

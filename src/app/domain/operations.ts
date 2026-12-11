@@ -261,6 +261,7 @@ export type EventType =
   | 'ScheduleExceptionCreated'
   | 'ScheduleExceptionReleased'
   | 'PatientCheckedIn'
+  | 'ResultReviewed'
   | 'QueueTicketCalled'
   | 'QueueTicketRecalled'
   | 'QueueTicketSkipped'

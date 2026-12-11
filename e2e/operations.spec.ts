@@ -734,7 +734,7 @@ test('governs and reviews a synthetic documentation draft', async ({ page }, tes
   await signIn(page, 'automation');
   const clinician = await page.context().newPage();
   await signIn(clinician, 'clinician');
-  await clinician.getByRole('link', { name: 'AI & automation', exact: true }).click();
+  await clinician.goto('/work/automation');
   await expect(clinician.getByText('New draft requests are paused.')).toBeVisible();
   const request = clinician.getByRole('button', { name: 'Request synthetic draft' });
   await expect(request).toHaveCount(0);

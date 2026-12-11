@@ -215,7 +215,7 @@ test('updates Reception activity and opens patient trends in the assigned consul
 
   const doctor = await page.context().newPage();
   await doctor.setViewportSize({ width: 1440, height: 900 });
-  await signIn(doctor, 'clinician', 'Clinical Workspace');
+  await signIn(doctor, 'clinician', 'Today');
   await expect(doctor.getByRole('region', { name: 'Your consultation day' })).toBeVisible();
   await doctor.getByRole('searchbox', { name: 'Search appointments' }).fill('TC-MERIDIAN-01001');
   const doctorRow = doctor.getByRole('row', { name: /TC-MERIDIAN-01001/ });

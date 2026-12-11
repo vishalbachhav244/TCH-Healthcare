@@ -1,3 +1,4 @@
+import { reviewResult } from './doctor-workspace';
 import {
   canMarkNoShow,
   dayInIndia,
@@ -135,6 +136,7 @@ export async function command(
       db.waitlist,
       db.scheduleExceptions,
       db.followUps,
+      db.resultReviews,
       db.wardAssignments,
       db.wardRounds,
       db.wardOrders,
@@ -422,6 +424,13 @@ export async function command(
           const encounterId = field(payload, 'encounterId');
           await saveOutpatientChart(facility, session, encounterId, payload);
           changed = event(facility, 'OutpatientChartSaved', encounterId);
+          break;
+        }
+        case 'clinical/results/review': {
+          const facility = scope(session, facilityRecord, 'D13', 'clinical');
+          const orderId = field(payload, 'orderId');
+          await reviewResult(facility, session, orderId);
+          changed = event(facility, 'ResultReviewed', orderId);
           break;
         }
         case 'clinical/call': {

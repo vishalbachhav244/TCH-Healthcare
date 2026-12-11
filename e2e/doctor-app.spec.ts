@@ -1,0 +1,55 @@
+import AxeBuilder from '@axe-core/playwright';
+import { expect, test } from '@playwright/test';
+
+test('gives the clinician a five-tab phone app over their own patients', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/sign-in');
+  await page.getByLabel(/account/i).fill('clinician');
+  await page.locator('#password').fill('Pass@2027');
+  await page.locator('button[type=submit]').click();
+  await page.waitForURL(/work\/clinical/);
+
+  const tabs = page.getByRole('navigation', { name: 'Primary' });
+  await expect(tabs.getByRole('link')).toHaveText(['Today', 'Patients', 'Schedule', 'Inbox', 'Me']);
+  const accessible = async () => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    expect(
+      (await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21aa']).analyze())
+        .violations,
+    ).toEqual([]);
+    expect(
+      await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth),
+    ).toBe(true);
+  };
+
+  await tabs.getByRole('link', { name: 'Patients' }).click();
+  await page.getByRole('searchbox', { name: 'Search my patients' }).fill('Suman Rao');
+  await page.getByRole('button', { name: /Suman Rao/ }).click();
+  const record = page.getByRole('dialog', { name: 'Suman Rao' });
+  await expect(record.getByRole('region', { name: 'Patient at a glance' })).toContainText(
+    'Penicillin',
+  );
+  await record.getByRole('button', { name: 'Close' }).click();
+  await accessible();
+
+  await tabs.getByRole('link', { name: 'Schedule' }).click();
+  await expect(page.getByRole('list', { name: 'Morning' })).toContainText('Fever and sore throat');
+  await page.getByRole('group', { name: 'Next seven days' }).getByRole('button').nth(2).click();
+  await expect(page.getByRole('list', { name: 'Afternoon' })).toContainText('Booked');
+  await accessible();
+
+  await tabs.getByRole('link', { name: 'Inbox' }).click();
+  const review = page.getByRole('button', { name: 'Mark reviewed' });
+  const first = page.getByRole('article').first();
+  await review.first().click();
+  await expect(first).toContainText('Reviewed');
+  await page.reload();
+  await expect(page.getByRole('article').first()).toContainText('Reviewed');
+  await page.getByRole('button', { name: /Follow-ups/ }).click();
+  await expect(page.getByRole('list', { name: 'Follow-ups' })).toContainText('Overdue');
+  await accessible();
+
+  await tabs.getByRole('link', { name: 'Me' }).click();
+  await expect(page.getByRole('region', { name: 'Profile' })).toContainText('Dr. Nandita Rao');
+  await accessible();
+});

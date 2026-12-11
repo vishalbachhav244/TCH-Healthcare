@@ -1,3 +1,4 @@
+import type { FollowUpRequest } from '../domain/continuity';
 import type { VisitBrief } from '../domain/clinical-day';
 import type { HealthHistoryRecord, HealthHistoryOption } from '../domain/health-history';
 import { shiftDay, type Appointment, type Encounter, type Ticket } from '../domain/operations';
@@ -194,6 +195,7 @@ export function clinicDay(day: string, now: number) {
   const healthHistory: HealthHistoryRecord[] = [];
   const charts: OutpatientChart[] = [];
   const briefs: VisitBrief[] = [];
+  const followUps: FollowUpRequest[] = [];
   const brief = (appointmentId: string, intake: Case['intake'], minutes: number) =>
     briefs.push({ ...intake, appointmentId, takenBy: nurse, takenAt: now - minutes * 60_000 });
   // The first appointment of the day belongs to the demo patient, who checks in with a pass.
@@ -248,6 +250,20 @@ export function clinicDay(day: string, now: number) {
         notes: { chiefConcern: visit.concern, assessment: visit.assessment, plan: visit.plan },
         vitals: { systolic, diastolic, pulse, temperature: 36.6 },
       });
+      if (i === entry.past.length - 1 && index > 0 && index < 4)
+        followUps.push({
+          id: visitId + '-F',
+          facilityId: patientFacility,
+          patientId,
+          encounterId: visitId + '-E',
+          practitionerId: doctor,
+          // One is already past its window so the list shows what overdue looks like.
+          startsOn: shiftDay(day, index === 3 ? -20 : -2),
+          endsOn: shiftDay(day, index === 3 ? -6 : 12),
+          purpose: index === 2 ? 'Review test results' : 'Review progress',
+          createdAt: at,
+          version: 1,
+        });
       if (i === 0)
         entry.history.forEach((code) =>
           healthHistory.push({
@@ -261,5 +277,18 @@ export function clinicDay(day: string, now: number) {
         );
     });
   });
-  return { appointments, tickets, encounters, healthHistory, charts, briefs };
+  [3, 2, 4, 1, 3].forEach((count, i) => {
+    for (let n = 0; n < count; n++)
+      appointments.push({
+        id: `${patientFacility}-CLINIC-N${i + 2}-${n + 1}`,
+        facilityId: patientFacility,
+        patientId: createPatient('meridian', cases[(i + n) % cases.length].patient).id,
+        practitionerId: doctor,
+        day: shiftDay(day, i + 2),
+        time: `16:${String(n * 15).padStart(2, '0')}`,
+        channel: 'Scheduled',
+        status: 'Booked',
+      });
+  });
+  return { appointments, tickets, encounters, healthHistory, charts, briefs, followUps };
 }

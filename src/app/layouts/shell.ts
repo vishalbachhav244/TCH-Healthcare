@@ -27,7 +27,9 @@ const shortLabels: Record<string, string> = {
   appointments: 'Bookings',
   scheduling: 'Schedule',
   queue: 'Queue',
-  clinical: 'Clinic',
+  clinical: 'Today',
+  'my-patients': 'Patients',
+  'my-schedule': 'Schedule',
   billing: 'Billing',
 };
 
@@ -70,7 +72,9 @@ export class Shell {
   protected readonly menu = signal(false);
   protected readonly scrolled = signal(false);
   protected readonly screenTitle = signal('');
-  protected readonly tabEntries = computed(() => this.store.entries().slice(0, 4));
+  protected readonly tabEntries = computed(() =>
+    this.store.entries().slice(0, this.store.clinician() ? 5 : 4),
+  );
   private readonly main = viewChild<ElementRef<HTMLElement>>('main');
   private menuOpener?: HTMLElement;
   protected readonly patientLayout = computed(() => this.store.initialRoute() === 'portal');

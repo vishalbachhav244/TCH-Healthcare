@@ -190,15 +190,17 @@
             <ng-icon [name]="entry.icon" aria-hidden="true" /><span>{{ tabLabel(entry) }}</span>
           </a>
         }
-        <button
-          #moreTab
-          type="button"
-          aria-controls="workspace-navigation"
-          [attr.aria-expanded]="menu()"
-          (click)="openMenu(moreTab)"
-        >
-          <ng-icon name="more" aria-hidden="true" /><span>More</span>
-        </button>
+        @if (!store.clinician()) {
+          <button
+            #moreTab
+            type="button"
+            aria-controls="workspace-navigation"
+            [attr.aria-expanded]="menu()"
+            (click)="openMenu(moreTab)"
+          >
+            <ng-icon name="more" aria-hidden="true" /><span>More</span>
+          </button>
+        }
       </nav>
     }
     <dialog #installation aria-labelledby="install-title" (close)="profileMenuFocus.focus()">

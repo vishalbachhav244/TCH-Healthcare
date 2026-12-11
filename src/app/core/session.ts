@@ -10,6 +10,7 @@ import {
   navigation,
   platformResources,
   type Resource,
+  clinicianResources,
 } from '../domain/workspaces';
 import type { Facility, Session } from '../domain/operations';
 import type { PatientRegistration } from '../domain/registration';
@@ -29,7 +30,17 @@ export class SessionStore {
   readonly facility = computed(() =>
     this.facilities().find((facility) => facility.id === this.facilityId()),
   );
-  readonly entries = computed(() => navigation.filter((entry) => this.allowed(entry.resource)));
+  /** A clinician has a profile linked to their own list. */
+  readonly clinician = computed(
+    () => !!this.session()?.facilityAccess[this.facility()?.id ?? '']?.practitionerId,
+  );
+  // The drafting tool stays out of the clinician's menu while unused; its route still works.
+  readonly entries = computed(() =>
+    navigation.filter(
+      (entry) =>
+        this.allowed(entry.resource) && !(this.clinician() && entry.resource === 'automation'),
+    ),
+  );
   readonly initialRoute = computed<Resource | 'denied'>(
     () => this.entries().at(0)?.resource ?? 'denied',
   );
@@ -121,7 +132,8 @@ export class SessionStore {
       (platformResources.includes(resource)
         ? !!this.session()?.workspaces.includes(entry.workspace) && this.canPerform(resource)
         : !!this.access()?.workspaces.includes(entry.workspace)) &&
-      workspaceEnabled(this.facility(), entry.workspace)
+      workspaceEnabled(this.facility(), entry.workspace) &&
+      (!clinicianResources.includes(resource) || this.clinician())
     );
   }
 

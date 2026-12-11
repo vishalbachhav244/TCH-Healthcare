@@ -1274,6 +1274,76 @@ paths:
         '401': { $ref: '#/components/responses/Error401' }
         '403': { $ref: '#/components/responses/Error403' }
         '409': { $ref: '#/components/responses/Error409' }
+  /clinical/patients:
+    get:
+      operationId: listOwnPatients
+      summary: Patients the signed-in clinician has appointments with.
+      parameters:
+        - $ref: '#/components/parameters/Facility'
+      responses:
+        '200':
+          description: Success.
+          content:
+            application/json:
+              schema: { type: array, items: { type: object } }
+        '401': { $ref: '#/components/responses/Error401' }
+        '403': { $ref: '#/components/responses/Error403' }
+  /clinical/schedule:
+    get:
+      operationId: getOwnSchedule
+      summary: The signed-in clinician’s appointments for a day and the coming week.
+      parameters:
+        - $ref: '#/components/parameters/Facility'
+        - name: day
+          in: query
+          required: false
+          schema: { type: string, format: date }
+      responses:
+        '200':
+          description: Success.
+          content:
+            application/json:
+              schema: { type: object, required: [day, week, visits] }
+        '401': { $ref: '#/components/responses/Error401' }
+        '403': { $ref: '#/components/responses/Error403' }
+  /clinical/inbox:
+    get:
+      operationId: getClinicalInbox
+      summary: Results, items to sign and open follow-ups for the clinician.
+      parameters:
+        - $ref: '#/components/parameters/Facility'
+      responses:
+        '200':
+          description: Success.
+          content:
+            application/json:
+              schema: { type: object, required: [results, unsigned, drafts, followUps] }
+        '401': { $ref: '#/components/responses/Error401' }
+        '403': { $ref: '#/components/responses/Error403' }
+  /clinical/results/review:
+    post:
+      operationId: reviewResult
+      summary: Mark a laboratory result as reviewed by the ordering clinician.
+      parameters:
+        - $ref: '#/components/parameters/Facility'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [orderId]
+              properties:
+                orderId: { type: string }
+      responses:
+        '201':
+          description: Success.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Command' }
+        '401': { $ref: '#/components/responses/Error401' }
+        '403': { $ref: '#/components/responses/Error403' }
+        '409': { $ref: '#/components/responses/Error409' }
   /clinical/chart:
     get:
       operationId: getOutpatientChart

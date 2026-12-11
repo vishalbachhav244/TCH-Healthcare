@@ -24,6 +24,7 @@ import type {
   WardBloodRequest,
 } from '../domain/blood-bank';
 import type { PatientPortal, PortalPaymentAttempt, PortalPaymentReceipt } from '../domain/portal';
+import type { DoctorInbox, DoctorPatient, DoctorSchedule } from '../domain/doctor-workspace';
 import type { ClinicalDay, PatientGlance } from '../domain/clinical-day';
 import type { PatientProfileView } from '../domain/patient-profile';
 import type { TimelineEvent } from '../domain/timeline';
@@ -749,6 +750,24 @@ export class Api {
   patientGlance(token: string, facility: string, encounterId: string) {
     return this.get('clinical/glance', token, facility, { encounterId }).pipe(
       map((value) => objectShape<PatientGlance>(value, ['allergies', 'medications', 'visits'])),
+    );
+  }
+
+  doctorPatients(token: string, facility: string) {
+    return this.get('clinical/patients', token, facility).pipe(
+      map((value) => collection<DoctorPatient>(value, ['id', 'name', 'allergies'])),
+    );
+  }
+
+  doctorSchedule(token: string, facility: string, day: string) {
+    return this.get('clinical/schedule', token, facility, { day }).pipe(
+      map((value) => objectShape<DoctorSchedule>(value, ['day', 'week', 'visits'])),
+    );
+  }
+
+  doctorInbox(token: string, facility: string) {
+    return this.get('clinical/inbox', token, facility).pipe(
+      map((value) => objectShape<DoctorInbox>(value, ['results', 'unsigned', 'followUps'])),
     );
   }
 

@@ -13,6 +13,10 @@ export type Resource =
   | 'patients'
   | 'queue'
   | 'clinical'
+  | 'my-patients'
+  | 'my-schedule'
+  | 'inbox'
+  | 'me'
   | 'inpatient-physician'
   | 'nursing-station'
   | 'emergency'
@@ -324,7 +328,11 @@ export const navigation = [
   { title: 'Scheduling', resource: 'scheduling', icon: 'clock', workspace: 'D10' },
   { title: 'Patients', resource: 'patients', icon: 'users', workspace: 'D09' },
   { title: 'Consultation queue', resource: 'queue', icon: 'list', workspace: 'D11' },
-  { title: 'Clinical workspace', resource: 'clinical', icon: 'stethoscope', workspace: 'D13' },
+  { title: 'Today', resource: 'clinical', icon: 'stethoscope', workspace: 'D13' },
+  { title: 'My patients', resource: 'my-patients', icon: 'users', workspace: 'D13' },
+  { title: 'Schedule', resource: 'my-schedule', icon: 'calendar', workspace: 'D13' },
+  { title: 'Inbox', resource: 'inbox', icon: 'bell', workspace: 'D13' },
+  { title: 'Me', resource: 'me', icon: 'user', workspace: 'D13' },
   {
     title: 'Inpatient physician',
     resource: 'inpatient-physician',
@@ -365,6 +373,9 @@ export const navigation = [
   { title: 'Enterprise analytics', resource: 'analytics', icon: 'chart', workspace: 'D35' },
   { title: 'AI & automation', resource: 'automation', icon: 'settings', workspace: 'D36' },
 ] as const;
+
+/** Screens that need a clinician profile, not just access to the outpatient workspace. */
+export const clinicianResources: readonly string[] = ['my-patients', 'my-schedule', 'inbox', 'me'];
 
 export const platformResources: readonly string[] = [
   'platform',

@@ -1,3 +1,4 @@
+import { doctorInbox, doctorPatients, doctorSchedule } from './doctor-workspace';
 import { clinicalDay, patientGlance } from './clinical-day';
 import type { HttpRequest } from '@angular/common/http';
 import { isConsultationInvoice, type Facility } from '../domain/operations';
@@ -440,6 +441,16 @@ export async function handle(request: HttpRequest<unknown>): Promise<unknown> {
         checkedDay(params.get('day')),
         'queue',
       );
+    case 'clinical/patients':
+      return doctorPatients(scope(session, facilityRecord, 'D13', 'clinical'), session);
+    case 'clinical/schedule':
+      return doctorSchedule(
+        scope(session, facilityRecord, 'D13', 'clinical'),
+        session,
+        params.get('day'),
+      );
+    case 'clinical/inbox':
+      return doctorInbox(scope(session, facilityRecord, 'D13', 'clinical'), session);
     case 'clinical/day': {
       const facility = scope(session, facilityRecord, 'D13', 'clinical');
       return clinicalDay(facility, session);

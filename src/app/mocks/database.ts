@@ -1,3 +1,4 @@
+import type { ResultReview } from '../domain/doctor-workspace';
 import type { VisitBrief } from '../domain/clinical-day';
 import { clinicDay } from './clinic-seed';
 import Dexie, { type EntityTable } from 'dexie';
@@ -162,6 +163,7 @@ export const db = new Dexie('truecare-evaluation-v1') as Dexie & {
   healthMeasurements: EntityTable<HealthMeasurementRecord, 'id'>;
   outpatientCharts: EntityTable<OutpatientChart, 'encounterId'>;
   visitBriefs: EntityTable<VisitBrief, 'appointmentId'>;
+  resultReviews: EntityTable<ResultReview, 'id'>;
   portalPaymentAttempts: EntityTable<PortalPaymentAttempt & { invoiceId: string }, 'id'>;
   patientNotificationReceipts: Dexie.Table<PatientNotificationReceipt, [string, string, string]>;
   patientNotificationPreferences: Dexie.Table<
@@ -764,6 +766,7 @@ function addClinicDay(referenceDay: string, table: <T>(name: string) => Dexie.Ta
     table('healthHistory').bulkAdd(clinic.healthHistory),
     table('outpatientCharts').bulkAdd(clinic.charts),
     table('visitBriefs').bulkAdd(clinic.briefs),
+    table('followUps').bulkAdd(clinic.followUps),
   ]);
 }
 
@@ -777,6 +780,8 @@ db.version(41)
     if (reference?.value === dayInIndia())
       await addClinicDay(reference.value, (name) => transaction.table(name));
   });
+
+db.version(42).stores({ resultReviews: 'id' });
 
 export function initialize() {
   return (initialization ??= db
@@ -824,6 +829,7 @@ export function initialize() {
         db.events,
         db.outpatientCharts,
         db.visitBriefs,
+        db.followUps,
       ],
       async (transaction) => {
         if (await db.metadata.get('referenceDay')) return;

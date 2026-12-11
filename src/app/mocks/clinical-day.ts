@@ -51,9 +51,15 @@ export async function clinicalDay(facility: Facility, session: Session): Promise
       .filter((row) => byEncounter.has(row.encounterId) && row.status === 'Draft')
       .toArray(),
   ]);
+  const reviewed = new Set(
+    (await db.resultReviews.bulkGet(results.map((row) => row.id))).flatMap((row) =>
+      row ? [row.id] : [],
+    ),
+  );
   const pending: { id: string; kind: ClinicalTask['kind']; detail: string; encounterId: string }[] =
     [
       ...results
+        .filter((row) => !reviewed.has(row.id))
         .sort((a, b) => b.changedAt - a.changedAt)
         .map((row) => ({
           id: row.id,
