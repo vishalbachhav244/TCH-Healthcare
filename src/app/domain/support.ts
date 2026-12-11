@@ -31,6 +31,9 @@ export type SupportTask = SupportDetails & {
   requestedAt: number;
   changedAt: number;
   changedBy?: string;
+  /** Who picked the task up, and when. Kept after completion. */
+  startedBy?: string;
+  startedAt?: number;
 };
 
 export type SupportRow = SupportTask & { bed?: Pick<Bed, 'label' | 'ward'> };
@@ -38,6 +41,23 @@ export type SupportRow = SupportTask & { bed?: Pick<Bed, 'label' | 'ward'> };
 export interface SupportData {
   locations: string[];
   tasks: SupportRow[];
+}
+
+/** Average minutes from request to ready for beds finished in the last thirty days. */
+export function bedTurnaround(
+  tasks: readonly Pick<SupportTask, 'service' | 'status' | 'requestedAt' | 'changedAt'>[],
+  now: number,
+): { minutes: number; beds: number } | undefined {
+  const done = tasks.filter(
+    (task) =>
+      task.service === 'Housekeeping' &&
+      task.status === 'Completed' &&
+      now - task.changedAt <= 30 * 86_400_000 &&
+      task.changedAt >= task.requestedAt,
+  );
+  if (!done.length) return undefined;
+  const total = done.reduce((sum, task) => sum + (task.changedAt - task.requestedAt), 0);
+  return { minutes: Math.round(total / done.length / 60_000), beds: done.length };
 }
 
 export function openSupportTask(task: Pick<SupportTask, 'status'>) {

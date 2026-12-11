@@ -46,6 +46,25 @@ export class Billing {
     undefined,
   );
   protected readonly selected = signal<InvoiceRow | undefined>(undefined);
+  protected readonly search = signal('');
+  protected readonly statusFilter = signal('');
+  protected readonly limit = signal(20);
+  protected readonly statusChoices = [
+    'Outstanding',
+    'Partially paid',
+    'Paid',
+    'Insurance pending',
+    'Review needed',
+    'Credited',
+  ];
+  protected shown(rows: InvoiceRow[]) {
+    const term = this.search().trim().toLowerCase();
+    return rows.filter(
+      (row) =>
+        (!this.statusFilter() || invoiceStatus(row) === this.statusFilter()) &&
+        (!term || (row.patient.name + ' ' + row.patient.id).toLowerCase().includes(term)),
+    );
+  }
   protected readonly tenders = tenderTypes;
   protected readonly tender = new FormControl('Cash', { nonNullable: true });
   protected readonly settlementAmount = new FormControl<number | null>(null, Validators.required);

@@ -55,3 +55,24 @@ test('totals counter payments by how they were paid', async ({ page }) => {
     timeout: 40_000,
   });
 });
+
+test('searches and filters the invoice list', async ({ page }) => {
+  await page.goto('/sign-in');
+  await page.getByLabel(/account/i).fill('cashier');
+  await page.locator('#password').fill('Pass@2027');
+  await page.locator('button[type=submit]').click();
+  await page.waitForURL(/work\/billing/);
+  const table = page.getByRole('region', { name: 'Invoices', exact: true });
+  const rows = table.getByRole('row');
+  const search = table.getByRole('searchbox', { name: 'Find invoice' });
+  await expect(search).toBeVisible();
+  await expect(rows.nth(2)).toBeVisible();
+  const all = await rows.count();
+  await table.getByLabel('Status').selectOption('Outstanding');
+  expect(await rows.count()).toBeLessThanOrEqual(all);
+  await search.fill('zzzz-no-such-patient');
+  await expect(table.getByText('No invoices match these filters.')).toBeVisible();
+  await search.fill('');
+  await table.getByLabel('Status').selectOption('');
+  await expect(rows).toHaveCount(all);
+});

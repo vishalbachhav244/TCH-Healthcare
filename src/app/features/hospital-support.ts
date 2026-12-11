@@ -8,6 +8,7 @@ import { facilityQuery } from '../core/query';
 import { SessionStore } from '../core/session';
 import { StatusTone } from '../design-system/format';
 import {
+  bedTurnaround,
   openSupportTask,
   supportRequests,
   supportServices,
@@ -95,6 +96,9 @@ export class HospitalSupport {
         this.value()?.tasks.filter((row) => row.service === service && openSupportTask(row))
           .length ?? 0,
     })),
+  );
+  protected readonly turnaround = computed(() =>
+    bedTurnaround(this.value()?.tasks ?? [], Date.now()),
   );
   protected readonly rows = computed(() => {
     const search = this.search().trim().toLowerCase();

@@ -79,7 +79,38 @@
   </div>
   <section class="panel table-panel" aria-label="Invoices">
     <div class="panel-heading"><h2>Invoices</h2></div>
-    @if (response.data.length) {
+    @if (response.data.length > 8) {
+      <div class="filter-bar">
+        <label class="search-field"
+          ><ng-icon name="search" /><span class="sr-only">Find invoice</span>
+          <input
+            #q
+            type="search"
+            placeholder="Patient name or ID"
+            [value]="search()"
+            (input)="search.set(q.value); limit.set(20)"
+          />
+        </label>
+        <label class="select-control"
+          >Status
+          <select
+            #statusPick
+            [value]="statusFilter()"
+            (change)="statusFilter.set(statusPick.value); limit.set(20)"
+          >
+            <option value="">All statuses</option>
+            @for (item of statusChoices; track item) {
+              <option>{{ item }}</option>
+            }
+          </select>
+        </label>
+      </div>
+    }
+    @let list = shown(response.data);
+    @if (response.data.length && !list.length) {
+      <p class="state-panel">No invoices match these filters.</p>
+    }
+    @if (list.length) {
       <div class="table-scroll" tabindex="0" role="region" aria-label="Invoices table">
         <table>
           <caption class="sr-only">
@@ -96,7 +127,7 @@
             </tr>
           </thead>
           <tbody>
-            @for (row of response.data; track row.invoice.id) {
+            @for (row of list.slice(0, limit()); track row.invoice.id) {
               @let status = invoiceStatus(row);
               <tr>
                 <td>
@@ -146,7 +177,14 @@
           </tbody>
         </table>
       </div>
-    } @else {
+      @if (list.length > limit()) {
+        <div class="table-footer">
+          <button class="button secondary" type="button" (click)="limit.set(limit() + 20)">
+            Show more invoices
+          </button>
+        </div>
+      }
+    } @else if (!response.data.length) {
       <p class="state-panel">There are no invoices for the selected date.</p>
     }
   </section>

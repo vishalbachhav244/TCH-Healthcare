@@ -119,8 +119,10 @@ export async function supportCommand(
     throw new ApiError(409, 'This bed is no longer awaiting preparation.');
   }
   let status: SupportStatus;
-  if (action === 'start' && task.status === 'Queued') status = 'In progress';
-  else if (action === 'complete' && task.status === 'In progress') {
+  if (action === 'start' && task.status === 'Queued') {
+    status = 'In progress';
+    await db.supportTasks.update(task.id, { startedBy: session.name, startedAt: time });
+  } else if (action === 'complete' && task.status === 'In progress') {
     if (bed) {
       await releaseCleanedBed(bed, time, session.account);
       return event('SupportUpdated', task.id);

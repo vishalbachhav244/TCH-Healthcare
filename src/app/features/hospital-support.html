@@ -46,6 +46,16 @@
         <strong>{{ metric.count }}</strong>
       </article>
     }
+    <article class="panel metric">
+      <p>Bed turnaround, last 30 days</p>
+      @if (turnaround(); as time) {
+        <strong>{{ time.minutes }} min</strong>
+        <small>average over {{ time.beds }} {{ time.beds === 1 ? 'bed' : 'beds' }}</small>
+      } @else {
+        <strong>—</strong>
+        <small>No beds finished yet</small>
+      }
+    </article>
   </div>
   @let title = view() === 'queue' ? 'Support work queue' : 'Completed and cancelled tasks';
   <section class="panel table-panel" aria-labelledby="support-table-title">
@@ -128,6 +138,9 @@
                 <td>
                   <span [class]="row.status | statusTone">{{ row.status }}</span>
                   <small>{{ row.changedAt | date: 'd MMM, HH:mm' : '+0530' }} IST</small>
+                  @if (row.startedBy) {
+                    <small>Started by {{ row.startedBy }}</small>
+                  }
                 </td>
                 <td>
                   @let available = actions(row);

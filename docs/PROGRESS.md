@@ -373,3 +373,7 @@ The visual review covered the existing live desktop screens and the updated Chro
 ## 11 December 2026: ward vital signs
 
 - Nursing observations take optional temperature, pulse, blood pressure, oxygen saturation and breathing rate, checked for plausible ranges. Readings outside the usual adult range are marked on the chart. Not done: a shift roster on the nursing station.
+
+## 11 December 2026: bed turnaround and invoice search
+
+- Hospital support shows average bed turnaround for the last 30 days and who started each task. The invoice list has a name or ID search, a status filter and paging.

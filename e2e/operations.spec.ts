@@ -325,7 +325,9 @@ test('finds published care and preserves the selected visit through patient sign
   await expect(results).not.toContainText('Sunrise Clinic');
   await facilities.getByRole('button', { name: /Meridian Medical Centre/ }).click();
   await page.getByLabel('Specialty', { exact: true }).selectOption('General Medicine');
-  const viewTimes = results.getByRole('button', { name: 'View times for Dr. Nandita Rao' });
+  const viewTimes = results.getByRole('button', {
+    name: 'View times for Dr. Nandita Rao at Meridian Medical Centre',
+  });
   await expect(viewTimes).toBeVisible();
   await checkReflow(page);
   expect(
@@ -3147,6 +3149,7 @@ test('dispatches transport and hands the discharged bed to housekeeping', async 
   await cleaning.getByRole('button', { name: 'Start task' }).click();
   await support.getByRole('button', { name: 'Confirm start' }).click();
   await expect(cleaning).toContainText('In progress');
+  await expect(cleaning).toContainText('Started by');
   await cleaning.getByRole('button', { name: 'Mark bed ready' }).click();
   await support.getByRole('button', { name: 'Confirm completion' }).click();
   await expect(support.getByText('Bed available for allocation.')).toBeVisible();
@@ -3159,6 +3162,9 @@ test('dispatches transport and hands the discharged bed to housekeeping', async 
   ).toContainText('Available');
   await support.getByRole('button', { name: 'Task history' }).click();
   await expect(cleaning).toContainText('Completed');
+  await expect(cleaning).toContainText('Started by');
+  await expect(support.getByText(/Bed turnaround, last 30 days/)).toBeVisible();
+  await expect(support.getByText(/average over \d+ beds?/)).toBeVisible();
   await dispatcher.close();
   await support.close();
 });
