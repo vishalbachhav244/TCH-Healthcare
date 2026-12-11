@@ -748,7 +748,7 @@ export class Api {
 
   patientGlance(token: string, facility: string, encounterId: string) {
     return this.get('clinical/glance', token, facility, { encounterId }).pipe(
-      map((value) => objectShape<PatientGlance>(value, ['allergies', 'medications', 'vitals'])),
+      map((value) => objectShape<PatientGlance>(value, ['allergies', 'medications', 'visits'])),
     );
   }
 

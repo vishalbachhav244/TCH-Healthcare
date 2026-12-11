@@ -227,3 +227,101 @@ button.worklist-metric:hover,
     flex: 1;
   }
 }
+
+@media (min-width: 1101px) {
+  .consultation {
+    grid-template-columns: 13rem minmax(0, 1fr) 21rem;
+  }
+}
+.visit,
+.chart-side {
+  padding: 2px 4px 1rem;
+  scroll-behavior: smooth;
+}
+.visit > *,
+.chart-side > * {
+  animation: card-in 0.45s cubic-bezier(0.2, 0.8, 0.2, 1) backwards;
+}
+@keyframes card-in {
+  from {
+    transform: translateY(12px);
+  }
+}
+.jump-bar {
+  position: sticky;
+  top: -2px;
+  z-index: 2;
+  display: flex;
+  gap: 0.35rem;
+  min-height: 3.4rem;
+  overflow-x: auto;
+  padding-block: 0.4rem;
+  background: var(--background);
+  scrollbar-width: none;
+}
+.jump-bar button {
+  flex: none;
+  min-height: 40px;
+  padding: 0 1rem;
+  border: 0;
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+  font-weight: 650;
+  cursor: pointer;
+}
+.jump-bar button:active {
+  transform: scale(0.96);
+}
+.visit [id^='visit-'] {
+  scroll-margin-top: 3.6rem;
+}
+.visit ::ng-deep .clinical-orders {
+  margin: 0;
+  padding: 1rem 1.1rem;
+  border: 0;
+  border-radius: 1.25rem;
+  background: var(--surface);
+  box-shadow:
+    0 1px 2px rgb(0 0 0 / 5%),
+    0 8px 24px rgb(0 0 0 / 5%);
+}
+.visit ::ng-deep .quick-picks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+}
+.visit ::ng-deep .quick-picks button {
+  min-height: 36px;
+  padding: 0 0.8rem;
+  border: 0;
+  border-radius: 999px;
+  background: var(--accent-soft);
+  color: var(--ink);
+  font: inherit;
+  font-size: 0.87rem;
+  cursor: pointer;
+}
+@media (prefers-reduced-motion: reduce) {
+  .visit > *,
+  .chart-side > * {
+    animation: none;
+  }
+  .visit,
+  .chart-side {
+    scroll-behavior: auto;
+  }
+}
+
+.visit ::ng-deep fieldset {
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.visit ::ng-deep legend {
+  padding: 0;
+  margin-block: 0.6rem 0.2rem;
+  font-size: 1.05rem;
+  font-weight: 750;
+}

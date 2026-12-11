@@ -18,6 +18,7 @@ import {
   outpatientVitalFields,
   type OutpatientChart,
 } from '../domain/outpatient-chart';
+import { quickNotes, type VisitBrief } from '../domain/clinical-day';
 
 @Component({
   selector: 'tc-outpatient-chart',
@@ -29,6 +30,13 @@ import {
 export class OutpatientChartPanel {
   readonly encounterId = input.required<string>();
   readonly editing = model(false);
+  readonly brief = input<VisitBrief>();
+  protected readonly quick = quickNotes;
+  protected readonly phraseGroups = {
+    chiefConcern: 'concern',
+    assessment: 'findings',
+    plan: 'next steps',
+  };
   private readonly api = inject(Api);
   private readonly store = inject(SessionStore);
   private readonly forms = inject(FormBuilder);
@@ -82,8 +90,23 @@ export class OutpatientChartPanel {
       this.form.controls.notes.reset(chart?.notes);
       this.form.controls.vitals.reset(chart?.vitals);
       this.draftVersion.set(chart?.version ?? 0);
+      const brief = this.brief();
+      if (!chart && brief) {
+        // A first note starts from what the desk recorded; the clinician reviews and saves it.
+        const { temperature, pulse, systolic, diastolic } = brief.vitals;
+        this.form.controls.notes.patchValue({
+          chiefConcern: `${brief.reason}, ${brief.since}`,
+        });
+        this.form.controls.vitals.patchValue({ temperature, pulse, systolic, diastolic });
+      }
     }
     this.editing.update((value) => !value);
+  }
+
+  protected addPhrase(key: keyof typeof quickNotes, phrase: string) {
+    const control = this.form.controls.notes.controls[key];
+    if (!control.value.includes(phrase))
+      control.setValue(control.value ? `${control.value} ${phrase}` : phrase);
   }
 
   protected async save(trigger: HTMLButtonElement) {

@@ -310,3 +310,10 @@ The visual review covered the existing live desktop screens and the updated Chro
 - New mock endpoints: `GET /clinical/day`, `GET /clinical/glance`, `POST /clinical/call` (`docs/openapi.yaml`).
 - Checks: 84 unit tests passed; full browser run 50 passed and 1 failed (patient health history contrast measured during a fade-in; passed when rerun alone); new `e2e/doctor-day.spec.ts` passed.
 - Not built: note autosave, favourite orders, repeat last prescription, triage vitals and reason for visit. Not checked on a physical iPhone.
+
+## 11 December 2026: clinic day detail
+
+- Five synthetic patients wait for the demo clinician with a reason for visit, symptoms, desk vitals, allergies, conditions, reported medicines and earlier visits (`mocks/clinic-seed.ts`, Dexie version 41). A browser profile seeded on an earlier day needs its demo data cleared to see them.
+- Day view: next-patient card, expandable waiting room, "Needs you". Consultation: today's intake, section jumps, quick phrases, a first note filled from the intake, trends and past visits. Next patient now sits above the daily counts.
+- High and Low markers use demo adult ranges and are not clinical advice.
+- Checks: lint clean, 84 unit tests, 51 of 52 browser tests; the one failure (analytics empty period, caused by seeded history dates) passed after moving those dates. axe WCAG 2.2 AA on day, visit, note and patient views at 390, 820 and 1440: no violations.

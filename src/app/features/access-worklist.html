@@ -29,6 +29,18 @@
     }
   </div>
 </section>
+@if (kind === 'clinical' && day() === today) {
+  @let doctor = clinicalDay();
+  @if (doctor.state === 'ready') {
+    <tc-doctor-day
+      [day]="doctor.data"
+      [busy]="busy()"
+      (call)="callPatient($event)"
+      (start)="beginVisit($event, consultationDialog)"
+      (open)="openConsultation($event, consultationDialog)"
+    />
+  }
+}
 <section class="worklist-overview" aria-labelledby="worklist-overview-title">
   @let summary = dailySummary();
   <header>
@@ -113,18 +125,6 @@
 <p class="sr-only" role="status">{{ message() }}</p>
 @if (failure()) {
   <p class="inline-notice" role="alert">{{ failure() }}</p>
-}
-@if (kind === 'clinical' && day() === today) {
-  @let doctor = clinicalDay();
-  @if (doctor.state === 'ready') {
-    <tc-doctor-day
-      [day]="doctor.data"
-      [busy]="busy()"
-      (call)="callPatient($event)"
-      (start)="beginVisit($event, consultationDialog)"
-      (open)="openConsultation($event, consultationDialog)"
-    />
-  }
 }
 @if (focus(); as focus) {
   <section class="focus-card" [attr.aria-label]="focus.label">
@@ -747,9 +747,27 @@
           </div>
         </div>
         @for (encounter of row.encounter ? [row.encounter] : []; track encounter.id) {
-          <tc-outpatient-chart [encounterId]="encounter.id" [(editing)]="editingChart" />
-          <div class="clinical-orders"><tc-clinical-prescriptions [encounter]="encounter" /></div>
-          <div class="clinical-orders"><tc-consultation-imaging [encounter]="encounter" /></div>
+          <nav class="jump-bar" aria-label="Consultation sections">
+            @for (section of sections; track section.id) {
+              <button type="button" (click)="jump(section.id)">{{ section.label }}</button>
+            }
+          </nav>
+          <div id="visit-today">
+            <tc-patient-glance part="today" [encounterId]="encounter.id" />
+          </div>
+          <div id="visit-note">
+            <tc-outpatient-chart
+              [encounterId]="encounter.id"
+              [brief]="clinicalBrief(row)"
+              [(editing)]="editingChart"
+            />
+          </div>
+          <div class="clinical-orders">
+            <tc-clinical-prescriptions id="visit-medicines" [encounter]="encounter" />
+          </div>
+          <div class="clinical-orders">
+            <tc-consultation-imaging id="visit-tests" [encounter]="encounter" />
+          </div>
           <section class="clinical-orders" aria-labelledby="consultation-lab-heading">
             <h3 id="consultation-lab-heading">Laboratory orders</h3>
             @let labs = labOrders();
@@ -774,7 +792,7 @@
               }
             }
           </section>
-          <tc-consultation-continuity [encounter]="encounter" />
+          <tc-consultation-continuity id="visit-follow-up" [encounter]="encounter" />
         }
         @if (row.encounter?.signedAt; as signed) {
           <p>{{ row.encounter?.observation }}</p>
@@ -799,7 +817,7 @@
             }
           </div>
           <form class="fields" (submit)="$event.preventDefault(); complete(consultationDialog)">
-            <label for="observation">Consultation observation</label>
+            <label id="visit-sign" for="observation">Consultation observation</label>
             <select id="observation" [formControl]="observation" required>
               <option value="">Select an observation</option>
               @for (note of observations; track note) {

@@ -35,6 +35,17 @@
                   [maxlength]="field.max"
                   [formControlName]="field.key"
                 ></textarea>
+                <div
+                  class="quick-picks"
+                  role="group"
+                  [attr.aria-label]="'Quick phrases: ' + phraseGroups[field.key]"
+                >
+                  @for (phrase of quick[field.key]; track phrase) {
+                    <button type="button" (click)="addPhrase(field.key, phrase)">
+                      {{ phrase }}
+                    </button>
+                  }
+                </div>
               }
             </fieldset>
             <fieldset class="fields" formGroupName="vitals">

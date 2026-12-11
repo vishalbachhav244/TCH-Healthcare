@@ -227,6 +227,28 @@ export class AccessWorklist {
     undefined,
     true,
   );
+  protected readonly sections = [
+    { id: 'visit-today', label: 'Today' },
+    { id: 'visit-note', label: 'Note' },
+    { id: 'visit-medicines', label: 'Medicines' },
+    { id: 'visit-tests', label: 'Tests' },
+    { id: 'visit-follow-up', label: 'Follow-up' },
+    { id: 'visit-sign', label: 'Sign' },
+  ];
+
+  protected jump(id: string) {
+    const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    document.getElementById(id)?.scrollIntoView({
+      behavior: calm ? 'auto' : 'smooth',
+      block: 'start',
+    });
+  }
+
+  protected clinicalBrief(row: AppointmentRow) {
+    const day = this.clinicalDay();
+    return day.state === 'ready' ? day.data.briefs[row.appointment.id] : undefined;
+  }
+
   /** Phones show one side of the consultation at a time. */
   protected readonly pane = signal<'note' | 'patient'>('note');
 

@@ -37,7 +37,15 @@ test('takes the doctor from a waiting patient to a signed visit on one screen', 
   await next.getByRole('button', { name: 'Begin visit' }).click();
   const visit = doctor.getByRole('dialog', { name: 'Consultation' });
   const glance = visit.getByRole('region', { name: 'Patient at a glance' });
-  await expect(glance).toContainText('Latex');
+  await expect(glance).toContainText('Penicillin');
+  await expect(visit.getByRole('region', { name: "Today's visit" })).toContainText(
+    'Fever and sore throat',
+  );
+  await visit.getByRole('button', { name: 'Edit chart' }).click();
+  await expect(visit.getByLabel('Chief concern')).toHaveValue('Fever and sore throat, 3 days');
+  await visit.getByRole('button', { name: 'Fluids and rest.' }).click();
+  await visit.getByRole('button', { name: 'Save chart draft' }).click();
+  await expect(visit.getByText('Visit chart saved.')).toBeVisible();
   await expect(visit.getByRole('navigation', { name: "Today's patients" })).toContainText(
     'In consultation',
   );
@@ -61,6 +69,9 @@ test('takes the doctor from a waiting patient to a signed visit on one screen', 
     .selectOption('Observation completed. Follow-up discussed.');
   await visit.getByRole('button', { name: 'Sign and call next' }).click();
   await expect(visit).toBeHidden();
-  await expect(doctor.getByText('Encounter signed. No one else is waiting.')).toBeVisible();
-  await expect(next).toContainText('No one is waiting');
+  await expect(next.getByRole('button', { name: 'Begin visit' })).toBeVisible();
+  await expect(next).toContainText('Blood pressure review');
+  await expect(doctor.getByRole('region', { name: 'Waiting room' })).toContainText(
+    'Diabetes follow-up',
+  );
 });

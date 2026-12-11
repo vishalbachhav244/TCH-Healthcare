@@ -3,94 +3,165 @@ import { ChangeDetectionStrategy, Component, computed, inject, input } from '@an
 import { Api } from '../core/api';
 import { facilityQuery } from '../core/query';
 import { SessionStore } from '../core/session';
+import { VisitIntake } from './visit-intake';
 
-/** What a clinician checks before deciding anything: allergies first, then the rest. */
+/** What a clinician checks before deciding anything: today, allergies, trends, then history. */
 @Component({
   selector: 'tc-patient-glance',
-  imports: [DatePipe],
+  imports: [DatePipe, VisitIntake],
   template: `
-    <section aria-label="Patient at a glance">
-      <h3>At a glance</h3>
-      @let state = data();
-      @if (state.state === 'loading') {
-        <p class="empty" role="status">Loading summary…</p>
-      } @else if (state.state === 'error') {
-        <p role="alert">{{ state.message }}</p>
+    @let state = data();
+    @if (state.state === 'loading') {
+      <p class="card empty" role="status">Loading summary…</p>
+    } @else if (state.state === 'error') {
+      <p class="card" role="alert">{{ state.message }}</p>
+    } @else {
+      @if (part() === 'today') {
+        @if (state.data.brief; as brief) {
+          <tc-visit-intake [brief]="brief" />
+        }
       } @else {
-        <div class="allergy" [class.present]="state.data.allergies.length">
-          <h4>Allergies</h4>
-          <p>{{ state.data.allergies.join(', ') || 'None recorded here' }}</p>
-        </div>
-        <h4>Conditions</h4>
-        <p>{{ state.data.conditions.join(', ') || 'None recorded here' }}</p>
-        <h4>Medicines</h4>
-        <p>{{ state.data.medications.join(', ') || 'None signed here' }}</p>
-        <h4>Vitals this visit</h4>
-        @for (vital of state.data.vitals; track vital.label) {
-          <p class="vital">
-            <span>{{ vital.label }}</span> <strong>{{ vital.value }}</strong>
-          </p>
-        } @empty {
-          <p class="empty">Not recorded yet</p>
-        }
-        <h4>Last visit</h4>
-        @if (state.data.lastVisit; as visit) {
-          <p>{{ visit.day | date: 'd MMM y' : '+0530' }}. {{ visit.note }}</p>
-        } @else {
-          <p class="empty">No earlier signed visit here</p>
-        }
+        <section aria-label="Patient at a glance">
+          <div class="card allergy" [class.present]="state.data.allergies.length">
+            <h4>Allergies</h4>
+            <p class="big">{{ state.data.allergies.join(', ') || 'None recorded here' }}</p>
+          </div>
+          <div class="card">
+            <h4>Conditions</h4>
+            <p>{{ state.data.conditions.join(', ') || 'None recorded here' }}</p>
+            <h4>Medicines</h4>
+            <ul>
+              @for (medicine of state.data.medications; track medicine) {
+                <li>{{ medicine }}</li>
+              } @empty {
+                <li class="empty">None recorded here</li>
+              }
+            </ul>
+          </div>
+          @for (trend of state.data.trends; track trend.label) {
+            <figure class="card">
+              <figcaption>
+                <h4>{{ trend.label }}</h4>
+                <p>
+                  <span class="big">{{ trend.points.at(-1) }}</span> {{ trend.unit }}
+                </p>
+              </figcaption>
+              <svg viewBox="0 0 100 32" aria-hidden="true" preserveAspectRatio="none">
+                <polyline [attr.points]="line(trend.points)" />
+              </svg>
+              <p class="empty">Earlier to today: {{ trend.points.join(', ') }}</p>
+            </figure>
+          }
+          <div class="card">
+            <h4>Past visits</h4>
+            @for (visit of state.data.visits; track visit.id; let first = $first) {
+              <details [open]="first">
+                <summary>
+                  <strong>{{ visit.concern }}</strong>
+                  <small>{{ visit.signedAt | date: 'd MMM y' : '+0530' }}</small>
+                </summary>
+                <p>{{ visit.assessment }}</p>
+                @if (visit.plan) {
+                  <p class="empty">Plan: {{ visit.plan }}</p>
+                }
+              </details>
+            } @empty {
+              <p class="empty">No earlier signed visit here</p>
+            }
+          </div>
+        </section>
       }
-    </section>
+    }
   `,
   styles: `
+    :host,
     section {
-      padding: 0.9rem;
-      border: 1px solid var(--line);
-      border-radius: var(--radius);
-      background: var(--surface);
+      display: grid;
+      gap: 0.7rem;
+      min-width: 0;
     }
-    h3 {
-      margin: 0 0 0.5rem;
-      font-size: 1rem;
+    .card {
+      margin: 0;
+      padding: 0.9rem 1rem;
+      border-radius: 1.1rem;
+      background: var(--surface);
+      box-shadow:
+        0 1px 2px rgb(0 0 0 / 5%),
+        0 8px 24px rgb(0 0 0 / 5%);
     }
     h4 {
-      margin: 0.8rem 0 0.15rem;
+      margin: 0 0 0.15rem;
       color: var(--muted);
       font-size: 0.8rem;
+      font-weight: 700;
     }
-    p {
+    * + h4 {
+      margin-block-start: 0.7rem;
+    }
+    figcaption h4 {
+      margin: 0;
+    }
+    p,
+    ul {
       margin: 0;
       overflow-wrap: anywhere;
     }
-    .empty {
+    ul {
+      padding: 0;
+      list-style: none;
+    }
+    .big {
+      font-size: 1.35rem;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+    }
+    .empty,
+    small {
       color: var(--muted);
-    }
-    .allergy {
-      padding: 0.5rem 0.7rem;
-      border-radius: 8px;
-      background: var(--fill);
-    }
-    .allergy h4 {
-      margin-top: 0;
+      font-size: 0.85rem;
     }
     .allergy.present {
       background: var(--tint-red);
-      color: var(--c-red);
-      font-weight: 700;
     }
-    .allergy.present h4 {
+    .allergy.present h4,
+    .allergy.present .big {
       color: var(--c-red);
     }
-    .vital {
+    svg {
+      display: block;
+      width: 100%;
+      height: 2.6rem;
+      overflow: visible;
+    }
+    polyline {
+      fill: none;
+      stroke: var(--teal);
+      stroke-width: 2.5;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+      vector-effect: non-scaling-stroke;
+    }
+    summary {
       display: flex;
+      flex-wrap: wrap;
       justify-content: space-between;
-      gap: 0.5rem;
+      gap: 0.4rem;
+      min-height: 44px;
+      align-items: center;
+      cursor: pointer;
+    }
+    details + details {
+      border-block-start: 1px solid var(--line);
+    }
+    details p {
+      margin-block-end: 0.5rem;
     }
   `,
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class PatientGlancePanel {
   readonly encounterId = input.required<string>();
+  readonly part = input<'today' | 'record'>('record');
   private readonly api = inject(Api);
   private readonly store = inject(SessionStore);
   protected readonly data = facilityQuery(
@@ -103,4 +174,12 @@ export class PatientGlancePanel {
     undefined,
     true,
   );
+
+  protected line(points: number[]) {
+    const low = Math.min(...points);
+    const span = Math.max(...points) - low || 1;
+    return points
+      .map((value, i) => `${(i / (points.length - 1)) * 100},${28 - ((value - low) / span) * 24}`)
+      .join(' ');
+  }
 }

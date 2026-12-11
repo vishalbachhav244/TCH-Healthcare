@@ -1,6 +1,5 @@
 import type { ClinicalDay, ClinicalTask, PatientGlance } from '../domain/clinical-day';
 import { dayInIndia, type Facility, type Session } from '../domain/operations';
-import { outpatientVitalFields } from '../domain/outpatient-chart';
 import { ApiError } from './access';
 import { assignedEncounter, signedHistory } from './continuity';
 import { db } from './database';
@@ -89,7 +88,20 @@ export async function clinicalDay(facility: Facility, session: Session): Promise
     const row = rowByAppointment.get(byEncounter.get(encounterId)!.appointmentId);
     return row ? [{ ...item, row }] : [];
   });
-  return { queue, tasks };
+  const [stored, histories] = await Promise.all([
+    db.visitBriefs.bulkGet(queue.map((row) => row.appointment.id)),
+    Promise.all(queue.map((row) => visibleHistory(facility, row.patient.id))),
+  ]);
+  const briefs: ClinicalDay['briefs'] = {};
+  const allergies: ClinicalDay['allergies'] = {};
+  queue.forEach((row, i) => {
+    const brief = stored[i];
+    if (brief) briefs[row.appointment.id] = brief;
+    allergies[row.appointment.id] = histories[i]
+      .filter((entry) => entry.category === 'Allergies' && entry.state === 'Released')
+      .map((entry) => entry.label);
+  });
+  return { queue, tasks, briefs, allergies };
 }
 
 export async function patientGlance(
@@ -98,24 +110,51 @@ export async function patientGlance(
   encounterId: string,
 ): Promise<PatientGlance> {
   const { encounter } = await assignedEncounter(facility, session, encounterId);
-  const [history, medications, visits, charts] = await Promise.all([
+  const [history, medications, signed, brief] = await Promise.all([
     visibleHistory(facility, encounter.patientId, encounterId),
     patientMedications(facility, encounter.patientId),
-    signedHistory(facility, encounter.patientId, 1, encounterId),
-    db.outpatientCharts.get(encounterId),
+    signedHistory(facility, encounter.patientId, Infinity, encounterId),
+    db.visitBriefs.get(encounter.appointmentId),
   ]);
+  const allCharts = await db.outpatientCharts.bulkGet(signed.map((visit) => visit.id));
+  // The latest visit, then the latest ones that carry written notes.
+  const shown = signed
+    .map((visit, i) => ({ visit, chart: allCharts[i] }))
+    .filter((item, i) => i === 0 || item.chart)
+    .slice(0, 4);
+  const charts = shown.map((item) => item.chart);
   const labels = (category: string) =>
     history
       .filter((entry) => entry.category === category && entry.state !== 'Withdrawn')
       .map((entry) => entry.label);
+  const trend = (label: string, unit: string, key: 'systolic' | 'pulse', now?: number) => ({
+    label,
+    unit,
+    points: [
+      ...charts.flatMap((chart) => chart?.vitals[key] ?? []).reverse(),
+      ...(now === undefined ? [] : [now]),
+    ],
+  });
   return {
     allergies: labels('Allergies'),
     conditions: labels('Conditions'),
-    medications: medications.slice(0, 5).map((row) => row.medication),
-    vitals: outpatientVitalFields.flatMap((field) => {
-      const value = charts?.vitals[field.key];
-      return value === undefined ? [] : [{ label: field.label, value: `${value} ${field.unit}` }];
-    }),
-    lastVisit: visits[0] ? { day: visits[0].signedAt, note: visits[0].observation ?? '' } : null,
+    medications: [
+      ...new Set([
+        ...(brief?.reportedMedicines ?? []),
+        ...medications.slice(0, 5).map((row) => row.medication),
+      ]),
+    ],
+    brief: brief ?? null,
+    trends: [
+      trend('Systolic pressure', 'mmHg', 'systolic', brief?.vitals.systolic),
+      trend('Heart rate', 'bpm', 'pulse', brief?.vitals.pulse),
+    ].filter((item) => item.points.length > 1),
+    visits: shown.map(({ visit }, i) => ({
+      id: visit.id,
+      signedAt: visit.signedAt,
+      concern: charts[i]?.notes.chiefConcern || 'Consultation',
+      assessment: charts[i]?.notes.assessment || visit.observation || '',
+      plan: charts[i]?.notes.plan ?? '',
+    })),
   };
 }

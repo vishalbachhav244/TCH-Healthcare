@@ -1,12 +1,13 @@
 import { ChangeDetectionStrategy, Component, computed, input, output } from '@angular/core';
 import { NgIcon } from '@ng-icons/core';
-import type { ClinicalDay } from '../domain/clinical-day';
+import { VitalTiles } from './vital-tiles';
+import { vitalReadings, type ClinicalDay } from '../domain/clinical-day';
 import type { AppointmentRow } from '../domain/operations';
 
 /** The clinician's next patient and the work waiting for their signature or review. */
 @Component({
   selector: 'tc-doctor-day',
-  imports: [NgIcon],
+  imports: [NgIcon, VitalTiles],
   template: `
     @if (next(); as row) {
       <section class="next-patient" aria-label="Next patient">
@@ -23,6 +24,18 @@ import type { AppointmentRow } from '../domain/operations';
             }
           </p>
         </div>
+        @if (allergiesOf(row); as list) {
+          <p class="allergy">Allergy: {{ list }}</p>
+        }
+        @if (day().briefs[row.appointment.id]; as brief) {
+          <div class="brief">
+            <p class="reason">
+              {{ brief.reason }} <span>· {{ brief.since }}</span>
+            </p>
+            <p class="meta">{{ brief.nurseNote }}</p>
+            <tc-vital-tiles [vitals]="brief.vitals" />
+          </div>
+        }
         @switch (row.ticket?.status) {
           @case ('Waiting') {
             <button
@@ -60,6 +73,40 @@ import type { AppointmentRow } from '../domain/operations';
         </div>
       </section>
     }
+    @if (rest().length) {
+      <section class="waiting" aria-label="Waiting room">
+        <h3>
+          Waiting room <span>{{ rest().length }}</span>
+        </h3>
+        @for (row of rest(); track row.appointment.id) {
+          @let brief = day().briefs[row.appointment.id];
+          <details>
+            <summary>
+              <span class="badge" aria-hidden="true">{{ row.ticket?.number }}</span>
+              <span class="who"
+                ><strong>{{ row.patient.name }}</strong
+                ><small>{{ brief?.reason ?? 'Reason not recorded' }}</small></span
+              >
+              @if (flags(row); as count) {
+                <span class="warn">{{ count }} to check</span>
+              }
+              <small>{{ waited(row) }}</small>
+            </summary>
+            <div class="more">
+              <p class="meta">Age {{ row.patient.age }} · Token {{ row.ticket?.number }}</p>
+              @if (allergiesOf(row); as list) {
+                <p class="allergy">Allergy: {{ list }}</p>
+              }
+              @if (brief) {
+                <p>{{ brief.symptoms.join(' · ') }}</p>
+                <p class="meta">{{ brief.nurseNote }}</p>
+                <tc-vital-tiles [vitals]="brief.vitals" />
+              }
+            </div>
+          </details>
+        }
+      </section>
+    }
     <section class="tray" aria-label="Needs you">
       <h3>
         Needs you <span>{{ day().tasks.length }}</span>
@@ -87,6 +134,17 @@ export class DoctorDay {
   readonly start = output<AppointmentRow>();
   readonly open = output<AppointmentRow>();
   protected readonly next = computed(() => this.day().queue[0]);
+
+  protected readonly rest = computed(() => this.day().queue.slice(1));
+
+  protected allergiesOf(row: AppointmentRow) {
+    return this.day().allergies[row.appointment.id]?.join(', ');
+  }
+
+  protected flags(row: AppointmentRow) {
+    const brief = this.day().briefs[row.appointment.id];
+    return brief ? vitalReadings(brief.vitals).filter((item) => item.flag).length : 0;
+  }
 
   protected waited(row: AppointmentRow) {
     const minutes = Math.max(0, Math.round((Date.now() - (row.ticket?.arrivedAt ?? 0)) / 60_000));

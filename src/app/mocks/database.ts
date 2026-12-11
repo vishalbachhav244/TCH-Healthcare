@@ -1,3 +1,5 @@
+import type { VisitBrief } from '../domain/clinical-day';
+import { clinicDay } from './clinic-seed';
 import Dexie, { type EntityTable } from 'dexie';
 import type { HealthHistoryRecord } from '../domain/health-history';
 import type { HealthMeasurementRecord } from '../domain/health-measurements';
@@ -159,6 +161,7 @@ export const db = new Dexie('truecare-evaluation-v1') as Dexie & {
   healthHistory: EntityTable<HealthHistoryRecord, 'id'>;
   healthMeasurements: EntityTable<HealthMeasurementRecord, 'id'>;
   outpatientCharts: EntityTable<OutpatientChart, 'encounterId'>;
+  visitBriefs: EntityTable<VisitBrief, 'appointmentId'>;
   portalPaymentAttempts: EntityTable<PortalPaymentAttempt & { invoiceId: string }, 'id'>;
   patientNotificationReceipts: Dexie.Table<PatientNotificationReceipt, [string, string, string]>;
   patientNotificationPreferences: Dexie.Table<
@@ -752,6 +755,29 @@ db.version(40)
     }
   });
 
+function addClinicDay(referenceDay: string, table: <T>(name: string) => Dexie.Table<T, string>) {
+  const clinic = clinicDay(referenceDay, Date.now());
+  return Promise.all([
+    table('appointments').bulkAdd(clinic.appointments),
+    table('tickets').bulkAdd(clinic.tickets),
+    table('encounters').bulkAdd(clinic.encounters),
+    table('healthHistory').bulkAdd(clinic.healthHistory),
+    table('outpatientCharts').bulkAdd(clinic.charts),
+    table('visitBriefs').bulkAdd(clinic.briefs),
+  ]);
+}
+
+db.version(41)
+  .stores({ visitBriefs: 'appointmentId' })
+  .upgrade(async (transaction) => {
+    const reference = await transaction
+      .table<{ key: string; value: string }>('metadata')
+      .get('referenceDay');
+    // An older profile only gets the patients if its demo day is still today.
+    if (reference?.value === dayInIndia())
+      await addClinicDay(reference.value, (name) => transaction.table(name));
+  });
+
 export function initialize() {
   return (initialization ??= db
     .transaction(
@@ -796,6 +822,8 @@ export function initialize() {
         db.alerts,
         db.sessions,
         db.events,
+        db.outpatientCharts,
+        db.visitBriefs,
       ],
       async (transaction) => {
         if (await db.metadata.get('referenceDay')) return;
@@ -850,6 +878,7 @@ export function initialize() {
           db.alerts.bulkAdd(data.alerts),
         ]);
         await seedPatientProfiles(transaction, referenceDay);
+        await addClinicDay(referenceDay, (name) => transaction.table(name));
         await db.metadata.add({ key: 'referenceDay', value: referenceDay });
       },
     )
