@@ -1,5 +1,11 @@
 # Progress ledger
 
+## Hosted demo release, 11 December 2026
+
+- Prepared the mobile patient and staff updates, reception no-show workflow and clinician day and consultation for the public synthetic demo. Angular and CDK are pinned to 22.3.3, CLI and build to 22.3.1, Node to 24.22.3, TypeScript to 6.0.3 and RxJS to 7.8.2. [Lockfile](../package-lock.json) · [Angular compatibility](https://angular.dev/reference/versions)
+- Isolated the contract test’s reporting window from the new clinic history fixtures. All 84 unit and contract tests passed. Lint, formatting, all three builds and release verification passed. Hosted-bundle Chromium checks exercised clinician intake, mobile consultation, visit persistence across reload, patient Summary and denial of cross-role access. [Clinician journey](../e2e/doctor-day.spec.ts) · [Release checks](../scripts/verify-release.mjs)
+- The build emits style budget warnings for the clinical worklist and patient portal, and CommonJS warnings for the QR dependencies. New waiting-room fixtures are visible in a fresh demo browser profile. [Clinician day at 390 px](screenshots/release-clinician-390.png) · [Patient Summary at 390 px](screenshots/release-patient-summary-390.png)
+
 ## Preview styling and Summary, 8 December 2026
 
 - Restored the checked-in shared stylesheet after a local rewrite removed the sign-in layout and responsive rules. The original working copy and a Git patch were saved outside the repository. [Restored sign-in](screenshots/restored-sign-in-390.png)
