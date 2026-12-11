@@ -1,3 +1,4 @@
+import type { CareChart } from './care-chart';
 import type { Patient } from './operations';
 
 export const dischargeDestinations = ['Home', 'Another facility'] as const;
@@ -96,12 +97,37 @@ export interface InpatientAccount {
 /** Synthetic tariff for inpatient services other than the bed. */
 export const inpatientTariff = [
   { code: 'nursing', label: 'Nursing care', amountMinor: 80_000 },
-  { code: 'medicines', label: 'Ward medicines', amountMinor: 120_000 },
+  { code: 'oxygen', label: 'Oxygen support', amountMinor: 120_000 },
   { code: 'procedure', label: 'Bedside procedure', amountMinor: 150_000 },
   { code: 'consumables', label: 'Consumables', amountMinor: 45_000 },
 ] as const;
 
-export type InpatientExtra = (typeof inpatientTariff)[number];
+export interface InpatientExtra {
+  code: string;
+  label: string;
+  amountMinor: number;
+}
+
+/** Synthetic price of one dose recorded as given on the ward. */
+export const dosePriceMinor = 6_000;
+
+/** One line per medicine for the doses recorded as given; withheld and refused are not billed. */
+export function doseCharges(chart: Pick<CareChart, 'medicines' | 'doses'>): InpatientExtra[] {
+  return chart.medicines.flatMap((medicine) => {
+    const given = chart.doses.filter(
+      (dose) => dose.medicineId === medicine.id && dose.outcome === 'Given',
+    ).length;
+    return given
+      ? [
+          {
+            code: 'dose:' + medicine.id,
+            label: medicine.name + ' · ' + given + (given === 1 ? ' dose' : ' doses'),
+            amountMinor: given * dosePriceMinor,
+          },
+        ]
+      : [];
+  });
+}
 
 export interface InpatientBillingRow {
   admissionId: string;

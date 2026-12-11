@@ -168,6 +168,12 @@
         @if (others().length) {
           <fieldset class="values">
             <legend>Also share (optional)</legend>
+            @if (sameKind().length > 1) {
+              <label class="tick"
+                ><input #all type="checkbox" (change)="toggleKind(all.checked)" /> All other
+                {{ labels[recordKind()].toLowerCase() }} records ({{ sameKind().length }})</label
+              >
+            }
             @for (record of others(); track record.id) {
               @let value = record.kind + '|' + record.id + '|' + record.version;
               <label class="tick"

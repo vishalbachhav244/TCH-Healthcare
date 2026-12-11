@@ -113,6 +113,22 @@ export class PatientSharing {
   /** Extra records ticked for this consent, as `kind|id|version`. */
   protected readonly extras = signal<ReadonlySet<string>>(new Set());
 
+  /** Other records of the type being shared, capped at what one consent holds. */
+  protected readonly sameKind = computed(() =>
+    this.others()
+      .filter((item) => item.kind === this.recordKind())
+      .slice(0, 10),
+  );
+
+  protected toggleKind(on: boolean) {
+    const values = this.sameKind().map((item) => item.kind + '|' + item.id + '|' + item.version);
+    const next = new Set(this.extras());
+    for (const value of values)
+      if (on && next.size < 10) next.add(value);
+      else if (!on) next.delete(value);
+    this.extras.set(next);
+  }
+
   protected toggleExtra(value: string, on: boolean) {
     const next = new Set(this.extras());
     if (on) next.add(value);

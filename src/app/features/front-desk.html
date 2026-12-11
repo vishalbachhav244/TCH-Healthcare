@@ -72,7 +72,9 @@
               <time>{{ row.time }}</time>
               <span class="main">
                 <strong>{{ row.patient }}</strong>
-                <small>{{ row.patientId }} · {{ row.age }} years</small>
+                <small
+                  >{{ row.patientId }} · <span class="age">{{ row.age }} years</span></small
+                >
               </span>
               <span class="doctor">
                 <strong>{{ row.clinician }}</strong>

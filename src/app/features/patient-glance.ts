@@ -49,7 +49,7 @@ import { VisitIntake } from './visit-intake';
               <svg viewBox="0 0 100 32" aria-hidden="true" preserveAspectRatio="none">
                 <polyline [attr.points]="line(trend.points)" />
               </svg>
-              <p class="empty">Earlier to today: {{ trend.points.join(', ') }}</p>
+              <p class="empty">Oldest to latest: {{ trend.points.join(', ') }}</p>
             </figure>
           }
           <div class="card">
@@ -177,9 +177,12 @@ export class PatientGlancePanel {
 
   protected line(points: number[]) {
     const low = Math.min(...points);
-    const span = Math.max(...points) - low || 1;
+    const range = Math.max(...points) - low;
+    const span = range || 1;
+    // A steady reading is drawn through the middle, not along the floor.
+    const base = range ? 28 : 16;
     return points
-      .map((value, i) => `${(i / (points.length - 1)) * 100},${28 - ((value - low) / span) * 24}`)
+      .map((value, i) => `${(i / (points.length - 1)) * 100},${base - ((value - low) / span) * 24}`)
       .join(' ');
   }
 }

@@ -4,7 +4,7 @@ import {
   initialBedStays,
   totalBedCharges,
 } from '../domain/bed-charges';
-import { inpatientTariff } from '../domain/discharge';
+import { doseCharges, inpatientTariff } from '../domain/discharge';
 import type {
   BedStay,
   InpatientAccount,
@@ -53,7 +53,10 @@ export async function finalizeInpatientAccount(admission: Admission, time: numbe
   const charges = calculateBedCharges(stays, time);
   if (!charges.length || stays.some((row) => row.endedAt === undefined))
     throw new ApiError(409, 'The bed history could not be finalized.');
+  const chart = await db.careCharts.get(admission.id);
+  const extras = chart?.facilityId === admission.facilityId ? doseCharges(chart) : [];
   await db.inpatientAccounts.add({
+    ...(extras.length ? { extras } : {}),
     admissionId: admission.id,
     facilityId: admission.facilityId,
     patientId: admission.patientId,

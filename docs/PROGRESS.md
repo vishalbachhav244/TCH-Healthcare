@@ -360,3 +360,8 @@ The visual review covered the existing live desktop screens and the updated Chro
 
 - One consent can cover several records. An upload can name the outside provider and is marked not verified. Billing can add tariff services to a discharged admission before invoicing.
 - Open: tax rules, category-wide consent, automatic charging from inpatient orders, physical-device and screen reader checks.
+
+## 11 December 2026: type-wide consent, ward dose charges and layout fixes
+
+- A consent can include all other records of the shared type, up to ten. Discharge adds one bill line per medicine for the doses recorded as given. Front desk age no longer wraps on its own on phones, and a steady vital trend draws mid-chart.
+- Checked front desk, patient record and inpatient accounts at 390 and 1440 for sideways overflow: none.
