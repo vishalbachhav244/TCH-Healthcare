@@ -126,6 +126,7 @@ export class AccessWorklist {
   protected readonly description = descriptions[this.kind];
   protected readonly statuses = states[this.kind];
   protected readonly metrics = dailyMetrics[this.kind];
+  protected readonly segments = ['', ...this.statuses.slice(0, 3)];
   protected readonly today = dayInIndia();
   protected readonly latest = shiftDay(this.today, 90);
   private readonly dateParam = this.route.snapshot.queryParamMap.get('day');

@@ -131,6 +131,18 @@
     }
   </section>
 }
+<div class="view-controls status-segments" role="group" aria-label="Filter by status">
+  @for (option of segments; track option) {
+    <button
+      class="button secondary"
+      type="button"
+      [attr.aria-pressed]="state() === option"
+      (click)="selectStatus(option)"
+    >
+      {{ option || 'All' }}
+    </button>
+  }
+</div>
 <section class="panel table-panel" aria-label="Worklist">
   <div class="filter-bar">
     <label class="search-field"

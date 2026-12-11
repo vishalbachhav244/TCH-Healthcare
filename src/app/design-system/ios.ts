@@ -38,9 +38,16 @@ export function enableSheetDrag(document: Document) {
     if (!document.defaultView?.matchMedia('(max-width: 760px)').matches) return;
     const sheet = head.closest('dialog')!;
     let distance = 0;
+    let velocity = 0;
+    let last = { y: start.clientY, time: start.timeStamp };
+    sheet.style.transition = 'none';
     const move = (event: PointerEvent) => {
       if (event.pointerId !== start.pointerId) return;
-      distance = Math.max(0, event.clientY - start.clientY);
+      const pull = event.clientY - start.clientY;
+      // Upward pulls move a little and then hold, like a native sheet.
+      distance = pull < 0 ? -Math.sqrt(-pull) * 2 : pull;
+      velocity = (event.clientY - last.y) / Math.max(1, event.timeStamp - last.time);
+      last = { y: event.clientY, time: event.timeStamp };
       sheet.style.translate = `0 ${distance}px`;
     };
     const end = (event: PointerEvent) => {
@@ -48,8 +55,10 @@ export function enableSheetDrag(document: Document) {
       document.removeEventListener('pointermove', move);
       document.removeEventListener('pointerup', end);
       document.removeEventListener('pointercancel', end);
+      sheet.style.transition = '';
       sheet.style.translate = '';
-      if (event.type === 'pointerup' && distance > 110)
+      const flicked = velocity > 0.6 && distance > 30;
+      if (event.type === 'pointerup' && (distance > 110 || flicked))
         head.querySelector<HTMLButtonElement>('button[aria-label^="Close"]')?.click();
     };
     document.addEventListener('pointermove', move);

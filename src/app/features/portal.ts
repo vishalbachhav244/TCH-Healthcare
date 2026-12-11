@@ -423,11 +423,24 @@ export class Portal {
     if (view === this.active() && (view !== 'queue' || appointment === this.queueAppointmentId()))
       return;
     this.message.set('');
+    this.shareTitle();
     await this.router.navigate([], {
       relativeTo: this.route,
       queryParams: view === 'summary' ? {} : appointment ? { view, appointment } : { view },
     });
     this.heading()?.nativeElement.focus({ preventScroll: true });
+  }
+
+  /** Names the tapped row's label so it travels into the next screen's title. */
+  private shareTitle() {
+    const label = document.activeElement?.closest('.patient-row')?.querySelector('strong');
+    const title = this.heading()?.nativeElement;
+    if (!label || !title) return;
+    title.style.viewTransitionName = 'none';
+    label.style.viewTransitionName = 'screen-title';
+    setTimeout(() => {
+      title.style.viewTransitionName = label.style.viewTransitionName = '';
+    }, 500);
   }
 
   private isUpcoming(appointment: Appointment) {

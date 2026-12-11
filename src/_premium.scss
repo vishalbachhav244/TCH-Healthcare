@@ -284,3 +284,58 @@ main
   height: 44px;
   background: var(--fill);
 }
+
+@media (max-width: 760px) {
+  .table-panel table[data-stack] tr {
+    position: relative;
+  }
+  .table-panel table[data-stack] td[data-label='Patient'] .identity {
+    gap: 12px;
+  }
+  .table-panel table[data-stack] td[data-label='Patient'] .table-initials {
+    width: 44px;
+    height: 44px;
+  }
+  .table-panel table[data-stack] td:is([data-label='Clinician'], [data-label='Time'])::before {
+    content: none;
+  }
+  .table-panel table[data-stack] td:is([data-label='Clinician'], [data-label='Time']) {
+    color: var(--muted);
+  }
+}
+
+// Staff on phones: a short large-title header so the work list starts above the fold.
+@media (max-width: 760px) {
+  .app-shell:not(.portal-shell) {
+    .page-intro {
+      gap: 10px;
+    }
+    .page-intro .eyebrow,
+    .page-intro h1 + p {
+      display: none;
+    }
+    .page-actions {
+      display: flex;
+      flex-flow: row wrap;
+      align-items: center;
+    }
+    .page-actions .button {
+      width: auto;
+    }
+    .worklist-metrics {
+      gap: 8px;
+    }
+    .worklist-metric {
+      min-height: 0;
+      padding: 10px 12px;
+    }
+    // The segmented control above the list replaces the status menu.
+    .status-segments ~ .table-panel .filter-bar .select-control {
+      display: none;
+    }
+    td[data-label='Patient ID']::before,
+    td[data-label='Age']::before {
+      color: var(--muted);
+    }
+  }
+}

@@ -85,10 +85,16 @@ export class Shell {
   private readonly menuToggle = viewChild<ElementRef<HTMLButtonElement>>('menuToggle');
 
   constructor() {
-    // Staff workspaces use the clinical style layer. Patient and public screens keep the iOS one.
-    const root = inject(DOCUMENT).documentElement;
+    // Staff on tablet and desktop use the clinical layer. Patients, and staff on phones, keep iOS.
+    const document = inject(DOCUMENT);
+    const root = document.documentElement;
+    const phone = document.defaultView!.matchMedia('(max-width: 760px)');
+    const compact = signal(phone.matches);
+    const resize = () => compact.set(phone.matches);
+    phone.addEventListener('change', resize);
+    inject(DestroyRef).onDestroy(() => phone.removeEventListener('change', resize));
     effect(() => {
-      if (this.patientLayout()) root.removeAttribute('data-experience');
+      if (this.patientLayout() || compact()) root.removeAttribute('data-experience');
       else root.setAttribute('data-experience', 'clinical');
     });
     inject(DestroyRef).onDestroy(() => root.removeAttribute('data-experience'));

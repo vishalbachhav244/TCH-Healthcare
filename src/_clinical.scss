@@ -1,4 +1,4 @@
-// Enterprise clinical language for hospital staff. The iOS layer stays with patients.
+// Enterprise clinical language for hospital staff on tablet and desktop. Phones keep the iOS layer.
 // Loaded last; the shell sets data-experience while a staff workspace is open.
 @mixin clinical-dark {
   --ink: #e8edf5;
@@ -179,39 +179,5 @@ html[data-experience='clinical'] {
   }
   :is(.button, .text-button, .icon-button, button.metric, .tab-bar a, .tab-bar button):active {
     transform: none;
-  }
-
-  @media (max-width: 760px) {
-    .button,
-    .text-button,
-    .icon-button,
-    .date-filter,
-    .select-control,
-    .search-field {
-      min-height: 44px;
-    }
-    .icon-button {
-      width: 44px;
-    }
-    // A docked bar, not the patient app's floating one.
-    .tab-bar {
-      left: 0;
-      right: 0;
-      bottom: 0;
-      max-width: none;
-      padding: 4px 4px max(4px, env(safe-area-inset-bottom));
-      border-width: 1px 0 0;
-      border-radius: 0;
-      background: var(--surface);
-      box-shadow: none;
-      backdrop-filter: none;
-      -webkit-backdrop-filter: none;
-    }
-    .tab-bar :is(a, button) {
-      border-radius: 6px;
-    }
-    dialog {
-      border-radius: 12px 12px 0 0;
-    }
   }
 }

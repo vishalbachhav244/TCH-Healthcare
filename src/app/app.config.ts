@@ -1,6 +1,7 @@
 import { provideHttpClient, withInterceptors } from '@angular/common/http';
 import { isDevMode, type ApplicationConfig } from '@angular/core';
-import { provideRouter, withInMemoryScrolling } from '@angular/router';
+import { provideRouter, withInMemoryScrolling, withViewTransitions } from '@angular/router';
+import { animateNavigation } from './design-system/navigation-motion';
 import { provideIcons } from '@ng-icons/core';
 import { provideServiceWorker } from '@angular/service-worker';
 import { routes } from './app.routes';
@@ -13,6 +14,10 @@ export const appConfig: ApplicationConfig = {
   providers: [
     provideRouter(
       routes,
+      withViewTransitions({
+        skipInitialTransition: true,
+        onViewTransitionCreated: animateNavigation,
+      }),
       withInMemoryScrolling({ scrollPositionRestoration: 'enabled', anchorScrolling: 'enabled' }),
     ),
     provideHttpClient(withInterceptors([evaluationInterceptor])),

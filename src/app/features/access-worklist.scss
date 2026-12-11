@@ -99,3 +99,20 @@ button.worklist-metric:hover,
       border-color 160ms var(--motion-ease);
   }
 }
+
+.status-segments {
+  display: none;
+}
+@media (max-width: 760px) {
+  .status-segments {
+    display: flex;
+    width: 100%;
+    margin-bottom: 0.8rem;
+  }
+  .status-segments .button {
+    flex: 1 1 0;
+    min-width: 0;
+    padding-inline: 4px;
+    font-size: 0.8rem;
+  }
+}

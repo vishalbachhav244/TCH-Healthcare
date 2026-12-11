@@ -385,10 +385,10 @@ dialog::backdrop {
   .breadcrumbs strong {
     font-size: 1.06rem;
     color: var(--ink);
-    opacity: 0;
+    visibility: hidden;
   }
   .topbar.scrolled .breadcrumbs strong {
-    opacity: 1;
+    visibility: visible;
   }
   // The tab bar's More button replaces the menu button on phones.
   .breadcrumbs .mobile-only,
@@ -562,14 +562,6 @@ dialog::backdrop {
     transform: scale(0.95);
     transition-duration: 0.08s;
   }
-  .breadcrumbs strong {
-    transition: opacity 0.2s ease;
-  }
-  // Push-style page entrance
-  main > router-outlet + * {
-    display: block;
-    animation: slide-in 0.45s var(--motion-ease) backwards;
-  }
   dialog[open] {
     animation: dialog-in 0.5s var(--spring);
   }
@@ -592,11 +584,6 @@ dialog::backdrop {
   }
   .sidebar-open {
     animation: sheet-up 0.45s var(--spring);
-  }
-}
-@keyframes slide-in {
-  from {
-    translate: 16px 0;
   }
 }
 @keyframes dialog-in {
@@ -681,5 +668,85 @@ dialog::backdrop {
   }
   .app-shell.portal-shell .patient-tabs a:active {
     transform: scale(0.94);
+  }
+}
+
+// Screen transitions. The bars stay put while the content pushes, pops or fades.
+main {
+  view-transition-name: screen;
+}
+.topbar {
+  view-transition-name: topbar;
+}
+.tab-bar,
+.app-shell.portal-shell .patient-tabs {
+  view-transition-name: tabs;
+}
+main h1 {
+  view-transition-name: screen-title;
+}
+::view-transition-group(*) {
+  animation-duration: 0.42s;
+  animation-timing-function: var(--motion-ease);
+}
+::view-transition-group(tabs),
+::view-transition-group(topbar) {
+  z-index: 2;
+}
+::view-transition-old(screen) {
+  animation: 0.2s ease both vt-out;
+}
+::view-transition-new(screen) {
+  animation: 0.42s var(--motion-ease) both vt-fade;
+}
+:root[data-nav='push']::view-transition-old(screen) {
+  animation: 0.42s var(--motion-ease) both vt-to-left;
+}
+:root[data-nav='push']::view-transition-new(screen) {
+  animation: 0.42s var(--motion-ease) both vt-from-right;
+}
+:root[data-nav='pop']::view-transition-old(screen) {
+  animation: 0.42s var(--motion-ease) both vt-to-right;
+}
+:root[data-nav='pop']::view-transition-new(screen) {
+  animation: 0.42s var(--motion-ease) both vt-from-left;
+}
+@keyframes vt-out {
+  to {
+    opacity: 0;
+  }
+}
+@keyframes vt-fade {
+  from {
+    opacity: 0;
+    scale: 0.985;
+  }
+}
+@keyframes vt-from-right {
+  from {
+    translate: 100% 0;
+  }
+}
+@keyframes vt-to-left {
+  to {
+    translate: -28% 0;
+    opacity: 0;
+  }
+}
+@keyframes vt-from-left {
+  from {
+    translate: -28% 0;
+    opacity: 0;
+  }
+}
+@keyframes vt-to-right {
+  to {
+    translate: 100% 0;
+    opacity: 0;
+  }
+}
+@media (max-width: 760px) and (prefers-reduced-motion: no-preference) {
+  dialog[open] {
+    transition: translate 0.45s var(--spring);
   }
 }

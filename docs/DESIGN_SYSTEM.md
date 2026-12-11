@@ -23,4 +23,4 @@ The staff worklists use compact status cards with text labels, numeric counts an
 
 ## Two experiences
 
-The iOS layer (`_ios.scss`, `_premium.scss`) applies to patient and public screens. While a staff workspace is open, the shell sets `data-experience="clinical"` on the root and `_clinical.scss` applies neutral surfaces, navy type, small radii, compact tables, a docked phone navigation bar and no decorative motion. The patient dock has four tabs (Summary, Records, Care, Sharing); Updates opens from the header bell.
+The iOS layer (`_ios.scss`, `_premium.scss`) applies to patient and public screens, and to staff on phones. While a staff workspace is open on a screen wider than 760px, the shell sets `data-experience="clinical"` on the root and `_clinical.scss` applies neutral surfaces, navy type, small radii, compact tables and no decorative motion. The patient dock has four tabs (Summary, Records, Care, Sharing); Updates opens from the header bell.
