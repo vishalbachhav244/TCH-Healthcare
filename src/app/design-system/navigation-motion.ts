@@ -18,20 +18,21 @@ function screen(root: ActivatedRouteSnapshot) {
   return { key: joined + '?' + view, depth };
 }
 
-/** Chooses push, pop or fade for a route change, and skips changes that stay on one screen. */
+/** Chooses push, pop or fade for a route change, and keeps changes within one screen still. */
 export function animateNavigation({ transition, from, to }: ViewTransitionInfo) {
   const document = inject(DOCUMENT);
-  // Skipped or superseded transitions reject these promises; that is expected.
-  const ignore = () => undefined;
-  void transition.ready.catch(ignore);
-  void transition.finished.catch(ignore);
+  // A superseded transition rejects this promise; that is expected.
+  void transition.finished.catch(() => undefined);
   const before = screen(from);
   const after = screen(to);
   const reduced = document.defaultView?.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  if (reduced || before.key === after.key) {
-    transition.skipTransition();
-    return;
-  }
+  // Skipping would make the router log an error, so a still screen is styled instead.
   document.documentElement.dataset['nav'] =
-    after.depth > before.depth ? 'push' : after.depth < before.depth ? 'pop' : 'fade';
+    reduced || before.key === after.key
+      ? 'none'
+      : after.depth > before.depth
+        ? 'push'
+        : after.depth < before.depth
+          ? 'pop'
+          : 'fade';
 }

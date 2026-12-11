@@ -750,3 +750,13 @@ main h1 {
     transition: translate 0.45s var(--spring);
   }
 }
+
+:root[data-nav='none']::view-transition-group(*) {
+  animation-duration: 0s;
+}
+:root[data-nav='none']::view-transition-old(*) {
+  display: none;
+}
+:root[data-nav='none']::view-transition-new(*) {
+  animation: none;
+}
