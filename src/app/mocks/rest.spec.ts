@@ -3876,7 +3876,7 @@ describe('enterprise intelligence', () => {
 
   it('aggregates a bounded report window with verified facility and tenant relationships', async () => {
     const [analyst, receptionist] = await Promise.all(['analyst', 'reception'].map(login));
-    const day = shiftDay(dayInIndia(), -70);
+    const day = '2020-01-07';
     const previous = shiftDay(day, -1);
     const original = {
       facilityId: facility,
