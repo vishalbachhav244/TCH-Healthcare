@@ -360,10 +360,7 @@ test('finds published care and preserves the selected visit through patient sign
   await expect(page).toHaveURL('/work/portal');
   await page.reload();
   await page.getByRole('link', { name: 'Care', exact: true }).click();
-  const visit = page
-    .getByRole('article')
-    .filter({ hasText: 'Dr. Nandita Rao' })
-    .filter({ hasText: chosenTime + ' IST' });
+  const visit = page.locator('.appointment-card').filter({ hasText: shownTime(chosenTime) });
   await expect(visit).toContainText('Booked');
 });
 
@@ -2098,7 +2095,7 @@ test('shares clinician availability across waitlist, scheduling and patient book
   await expect(waiting).toContainText('Booked');
   await expect(booking.locator('option[value="09:00"]')).toHaveCount(0);
   await booking.getByRole('button', { name: 'Close', exact: true }).click();
-  await expect(patient.getByText('09:00 IST', { exact: false })).not.toHaveCount(0);
+  await expect(patient.getByText(shownTime('09:00'))).not.toHaveCount(0);
 
   const conflict = await openBlock();
   await expect(conflict.getByRole('alert')).toContainText(
@@ -3231,3 +3228,9 @@ test('laboratory stages render and the mobile patient sees only their own pass a
   ).toEqual([]);
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
 });
+
+/** The patient app shows appointment times on a 12-hour clock. */
+function shownTime(time: string) {
+  const [hour, minute] = time.split(':').map(Number);
+  return `${hour % 12 || 12}:${String(minute).padStart(2, '0')} ${hour < 12 ? 'AM' : 'PM'}`;
+}

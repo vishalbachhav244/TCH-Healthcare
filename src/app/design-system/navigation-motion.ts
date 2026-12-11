@@ -21,6 +21,10 @@ function screen(root: ActivatedRouteSnapshot) {
 /** Chooses push, pop or fade for a route change, and skips changes that stay on one screen. */
 export function animateNavigation({ transition, from, to }: ViewTransitionInfo) {
   const document = inject(DOCUMENT);
+  // Skipped or superseded transitions reject these promises; that is expected.
+  const ignore = () => undefined;
+  void transition.ready.catch(ignore);
+  void transition.finished.catch(ignore);
   const before = screen(from);
   const after = screen(to);
   const reduced = document.defaultView?.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -30,6 +34,4 @@ export function animateNavigation({ transition, from, to }: ViewTransitionInfo) 
   }
   document.documentElement.dataset['nav'] =
     after.depth > before.depth ? 'push' : after.depth < before.depth ? 'pop' : 'fade';
-  // A newer navigation may cancel this one; that rejection is expected.
-  void transition.finished.catch(() => undefined);
 }
