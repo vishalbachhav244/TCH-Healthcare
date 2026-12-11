@@ -3,6 +3,8 @@ import {
   ChangeDetectionStrategy,
   Component,
   computed,
+  DestroyRef,
+  DOCUMENT,
   effect,
   ElementRef,
   inject,
@@ -83,6 +85,13 @@ export class Shell {
   private readonly menuToggle = viewChild<ElementRef<HTMLButtonElement>>('menuToggle');
 
   constructor() {
+    // Staff workspaces use the clinical style layer. Patient and public screens keep the iOS one.
+    const root = inject(DOCUMENT).documentElement;
+    effect(() => {
+      if (this.patientLayout()) root.removeAttribute('data-experience');
+      else root.setAttribute('data-experience', 'clinical');
+    });
+    inject(DestroyRef).onDestroy(() => root.removeAttribute('data-experience'));
     afterEveryRender(() => {
       const main = this.main()?.nativeElement;
       if (main && !this.patientLayout()) labelStackedTables(main);

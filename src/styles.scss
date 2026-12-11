@@ -1624,3 +1624,4 @@ dialog::backdrop {
 // Loaded last so the design layer wins over the base rules above.
 @include meta.load-css('ios');
 @include meta.load-css('premium');
+@include meta.load-css('clinical');

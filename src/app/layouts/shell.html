@@ -106,6 +106,16 @@
             <ng-icon name="chevron" />
           </label>
         }
+        @if (patientLayout()) {
+          <a
+            class="icon-button topbar-bell"
+            aria-label="Updates"
+            routerLink="/work/portal"
+            [queryParams]="{ view: 'notifications' }"
+            info="focus-patient-heading"
+            ><ng-icon name="bell"
+          /></a>
+        }
         @if (store.allowed('overview')) {
           <a
             class="icon-button topbar-bell"

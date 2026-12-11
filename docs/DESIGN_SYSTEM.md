@@ -20,3 +20,7 @@ The staff worklists use compact status cards with text labels, numeric counts an
 - Page entrance, sheet, press and ring motion run only when Reduce Motion is off.
 - Mobile Safari gives web pages no vibration, so touch feedback is visual.
 
+
+## Two experiences
+
+The iOS layer (`_ios.scss`, `_premium.scss`) applies to patient and public screens. While a staff workspace is open, the shell sets `data-experience="clinical"` on the root and `_clinical.scss` applies neutral surfaces, navy type, small radii, compact tables, a docked phone navigation bar and no decorative motion. The patient dock has four tabs (Summary, Records, Care, Sharing); Updates opens from the header bell.

@@ -51,13 +51,13 @@ import { PatientTrends } from './patient-trends';
 
 const tabs = [
   { id: 'summary', label: 'Summary', icon: 'home' },
-  { id: 'visits', label: 'Care', icon: 'stethoscope' },
   { id: 'health', label: 'Records', icon: 'folder' },
-  { id: 'notifications', label: 'Updates', icon: 'bell' },
+  { id: 'visits', label: 'Care', icon: 'stethoscope' },
   { id: 'sharing', label: 'Sharing', icon: 'share' },
 ] as const;
 const views = [
   ...tabs.map(({ id }) => id),
+  'notifications',
   'records',
   'billing',
   'medications',
@@ -207,6 +207,7 @@ export class Portal {
   );
   protected readonly tab = computed(() => {
     const view = this.active();
+    if (view === 'notifications') return 'summary';
     if (
       ['records', 'documents', 'medications', 'history', 'timeline', 'profile', 'trends'].includes(
         view,

@@ -273,3 +273,14 @@ main
 .app-shell .view-controls .button.secondary[aria-pressed='true'] {
   background: var(--surface);
 }
+
+// Updates live behind the bell now that the patient dock has four tabs.
+.portal-shell .topbar .topbar-bell {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  min-width: 44px;
+  height: 44px;
+  background: var(--fill);
+}

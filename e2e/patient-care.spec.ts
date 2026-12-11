@@ -42,13 +42,7 @@ test('patient dock opens care workflows with keyboard focus and restores records
 }, testInfo) => {
   await signIn(page, 'patient', 'Summary');
   const navigation = page.getByRole('navigation', { name: 'Patient navigation' });
-  await expect(navigation.getByRole('link')).toHaveText([
-    'Summary',
-    'Care',
-    'Records',
-    'Updates',
-    'Sharing',
-  ]);
+  await expect(navigation.getByRole('link')).toHaveText(['Summary', 'Records', 'Care', 'Sharing']);
   await expect(page.getByRole('heading', { name: 'Recent' })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Appointment pass' })).toBeVisible();
   await expect(page.getByText(/Pinned measurements|Daily activity|Activity goals/)).toHaveCount(0);

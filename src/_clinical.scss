@@ -1,0 +1,217 @@
+// Enterprise clinical language for hospital staff. The iOS layer stays with patients.
+// Loaded last; the shell sets data-experience while a staff workspace is open.
+@mixin clinical-dark {
+  --ink: #e8edf5;
+  --muted: #a7b2c4;
+  --line: #2b3548;
+  --background: #0d1220;
+  --surface: #151c2c;
+  --fill: #1d2639;
+  --fill-strong: #273248;
+  --teal: #7fb2ff;
+  --teal-hover: #a8cbff;
+  --on-accent: #0b1a33;
+  --accent-soft: #1c2d4d;
+  --bar: #151c2c;
+}
+
+html[data-experience='clinical'] {
+  --ink: #14213d;
+  --muted: #4d5a72;
+  --line: #dde2ea;
+  --background: #f6f7f9;
+  --surface: #fff;
+  --fill: #f1f3f7;
+  --fill-strong: #e6eaf1;
+  --teal: #1a56a8;
+  --teal-hover: #123f7d;
+  --accent-soft: #e8f0fb;
+  --bar: #fff;
+  --radius: 8px;
+  --shadow: none;
+  font-size: 14px;
+}
+@media (prefers-color-scheme: dark) {
+  html[data-experience='clinical']:not([data-theme='light']) {
+    @include clinical-dark;
+  }
+}
+html[data-experience='clinical'][data-theme='dark'] {
+  @include clinical-dark;
+}
+
+html[data-experience='clinical'] {
+  .page-intro h1 {
+    font-size: 1.6rem;
+    font-weight: 700;
+    letter-spacing: -0.01em;
+  }
+  h2 {
+    font-size: 1.1rem;
+    letter-spacing: -0.005em;
+  }
+  .eyebrow {
+    font-size: 0.8rem;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+  }
+  .button,
+  .text-button,
+  .icon-button {
+    border-radius: 6px;
+  }
+  .button,
+  .text-button,
+  .icon-button,
+  .date-filter,
+  .select-control,
+  .search-field,
+  .facility-select {
+    min-height: 38px;
+  }
+  .icon-button {
+    width: 38px;
+    min-width: 38px;
+  }
+  .secondary {
+    background: var(--surface);
+    border: 1px solid var(--line);
+    color: var(--ink);
+  }
+  .date-filter,
+  .select-control,
+  .search-field,
+  .facility-select {
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: 6px;
+  }
+  .fields input,
+  .fields select,
+  .fields textarea,
+  main input,
+  main select {
+    border-radius: 6px;
+  }
+  .fields input,
+  .fields select {
+    border: 1px solid var(--line);
+    min-height: 40px;
+  }
+  .panel,
+  .metric,
+  .worklist-metric {
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    box-shadow: none;
+  }
+  th {
+    background: var(--fill);
+    font-weight: 700;
+    letter-spacing: 0.02em;
+    color: var(--muted);
+  }
+  th,
+  td {
+    padding-block: 8px;
+  }
+  .status {
+    border-radius: 4px;
+  }
+  .view-controls,
+  .view-controls .button {
+    border-radius: 6px;
+  }
+  .sidebar {
+    border-right: 1px solid var(--line);
+  }
+  .sidebar nav a {
+    min-height: 38px;
+    border-radius: 6px;
+    font-size: 0.93rem;
+  }
+  .sidebar nav a.active {
+    background: var(--accent-soft);
+    box-shadow: inset 3px 0 var(--teal);
+  }
+  .topbar {
+    background: var(--surface);
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+  }
+  dialog {
+    border: 1px solid var(--line);
+    border-radius: 10px;
+  }
+  // The current patient or token is context, not a hero card.
+  .focus-card {
+    padding: 0.8rem 1rem;
+    border: 1px solid var(--line);
+    border-left: 4px solid var(--teal);
+    border-radius: var(--radius);
+    background: var(--surface);
+    color: var(--ink);
+    box-shadow: none;
+  }
+  .focus-card small {
+    color: var(--muted);
+  }
+  .focus-token {
+    border-radius: 6px;
+    background: var(--accent-soft);
+    color: var(--teal);
+  }
+  .focus-state {
+    border-radius: 4px;
+    background: var(--accent-soft);
+    color: var(--teal);
+  }
+  .collection .ring,
+  .page .ring {
+    display: none;
+  }
+  // No decorative entrance motion or press springs on worklists.
+  main > router-outlet + *,
+  :is(.summary-grid, .worklist-metrics, .metric-grid) > *,
+  .focus-card,
+  dialog[open] {
+    animation: none;
+  }
+  :is(.button, .text-button, .icon-button, button.metric, .tab-bar a, .tab-bar button):active {
+    transform: none;
+  }
+
+  @media (max-width: 760px) {
+    .button,
+    .text-button,
+    .icon-button,
+    .date-filter,
+    .select-control,
+    .search-field {
+      min-height: 44px;
+    }
+    .icon-button {
+      width: 44px;
+    }
+    // A docked bar, not the patient app's floating one.
+    .tab-bar {
+      left: 0;
+      right: 0;
+      bottom: 0;
+      max-width: none;
+      padding: 4px 4px max(4px, env(safe-area-inset-bottom));
+      border-width: 1px 0 0;
+      border-radius: 0;
+      background: var(--surface);
+      box-shadow: none;
+      backdrop-filter: none;
+      -webkit-backdrop-filter: none;
+    }
+    .tab-bar :is(a, button) {
+      border-radius: 6px;
+    }
+    dialog {
+      border-radius: 12px 12px 0 0;
+    }
+  }
+}

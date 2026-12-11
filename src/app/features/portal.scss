@@ -390,7 +390,7 @@
   z-index: 5;
   inset: auto 0 0;
   display: grid;
-  grid-template-columns: repeat(5, minmax(0, 1fr));
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   max-inline-size: 33rem;
   margin-inline: auto;
   padding: 0.35rem max(0.25rem, env(safe-area-inset-right))
