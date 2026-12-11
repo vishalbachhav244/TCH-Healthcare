@@ -3153,8 +3153,14 @@ test('dispatches transport and hands the discharged bed to housekeeping', async 
   await tripEditor.getByLabel('Admission', { exact: true }).selectOption({ index: 1 });
   await tripEditor.getByLabel('Transport type').selectOption('Ambulance transfer');
   await tripEditor.getByLabel('Destination', { exact: true }).selectOption('External facility');
+  await tripEditor.getByLabel('Planned date').fill(shiftDay(dayInIndia(), 1));
+  await tripEditor.getByRole('button', { name: 'Add transport request' }).click();
+  await expect(tripEditor.getByRole('alert')).toContainText('both a planned date and time');
+  await tripEditor.getByLabel('Planned time (IST)').selectOption('10:30');
   await tripEditor.getByRole('button', { name: 'Add transport request' }).click();
   const trip = dispatcher.getByRole('row', { name: new RegExp(id) });
+  await expect(trip).toContainText('Planned for');
+  await expect(trip).toContainText('10:30 IST');
   await trip.getByRole('button', { name: 'Dispatch', exact: true }).click();
   await dispatcher.getByLabel('Available unit').selectOption({ label: 'Ambulance 1' });
   await dispatcher.getByRole('button', { name: 'Confirm dispatch' }).click();

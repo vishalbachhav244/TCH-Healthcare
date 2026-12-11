@@ -1522,9 +1522,13 @@ export class Api {
   }
 
   requestTransport(token: string, facility: string, fields: TransportFields) {
+    const { plannedDay, plannedTime, ...rest } = fields;
     return this.execute('patient-transport/trips', token, facility, {
-      ...fields,
+      ...rest,
       admissionVersion: String(fields.admissionVersion),
+      ...(plannedDay || plannedTime
+        ? { plannedDay: plannedDay ?? '', plannedTime: plannedTime ?? '' }
+        : {}),
     });
   }
 

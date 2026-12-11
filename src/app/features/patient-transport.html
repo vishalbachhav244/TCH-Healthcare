@@ -152,6 +152,12 @@
                   <td>
                     <strong>{{ trip.destination }}</strong
                     ><small>From {{ trip.pickup }}</small>
+                    @if (trip.plannedFor) {
+                      <small
+                        >Planned for
+                        {{ trip.plannedFor | date: 'd MMM, HH:mm' : '+0530' }} IST</small
+                      >
+                    }
                   </td>
                   <td>
                     <span [class]="trip.status | statusTone">{{ trip.status }}</span>
@@ -161,6 +167,8 @@
                       (trip.status === 'Requested' || trip.status === 'Dispatched')
                     ) {
                       <small>Pickup changed. Cancel and rebook from the current bed.</small>
+                    } @else if (late(trip)) {
+                      <small>Planned time has passed. Dispatch or cancel.</small>
                     } @else if (trip.status === 'Requested' && !dispatchUnits(trip.kind).length) {
                       <small>Awaiting a compatible unit</small>
                     }
@@ -246,6 +254,25 @@
             <option>{{ item }}</option>
           }
         </select>
+        <fieldset class="values">
+          <legend>Plan ahead (optional)</legend>
+          <label for="transport-day">Planned date</label>
+          <input
+            id="transport-day"
+            type="date"
+            formControlName="plannedDay"
+            [min]="today"
+            [max]="lastDay"
+          />
+          <label for="transport-time">Planned time (IST)</label>
+          <select id="transport-time" formControlName="plannedTime">
+            <option value="">Not planned</option>
+            @for (time of times; track time) {
+              <option>{{ time }}</option>
+            }
+          </select>
+          <p class="subtle">Leave both empty to ask for the trip now.</p>
+        </fieldset>
       } @else {
         <p>
           <strong>{{ edit.trip.patient.name }}</strong> · {{ edit.trip.patient.id }}<br />{{

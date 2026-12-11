@@ -390,3 +390,7 @@ The visual review covered the existing live desktop screens and the updated Chro
 ## 12 December 2026: stock count approvals
 
 - A stock count that changes the ledger by more than 5 units is held as a request. The stores officer who counted cannot approve it. A second stores user (new demo account `storeshead`) approves or rejects it on the new "Count approvals" view. Approving writes the count adjustment to the ledger, and rejecting leaves the ledger unchanged. Approval is refused if stock moved after the count was taken.
+
+## 12 December 2026: planned transport trips
+
+- A transport request can carry a planned date and time (IST, up to 7 days ahead, quarter-hour slots). Both are needed or neither. The dispatch queue sorts by planned time, shows "Planned for", and notes when the planned time has passed on a request still waiting.

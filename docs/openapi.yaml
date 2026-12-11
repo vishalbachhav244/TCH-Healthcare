@@ -7105,6 +7105,12 @@ paths:
                     - Diagnostics
                     - Procedure suite
                     - External facility
+                plannedDay:
+                  type: string
+                  description: Date the trip should leave, within the next 7 days. Send with plannedTime.
+                plannedTime:
+                  type: string
+                  description: Quarter-hour time in IST, for example 09:30.
       responses:
         '200':
           description: Success.

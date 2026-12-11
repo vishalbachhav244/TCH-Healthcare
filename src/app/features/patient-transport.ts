@@ -7,8 +7,11 @@ import { Api, errorMessage } from '../core/api';
 import { facilityQuery } from '../core/query';
 import { SessionStore } from '../core/session';
 import { StatusTone } from '../design-system/format';
+import { dayInIndia, shiftDay } from '../domain/operations';
 import {
   openTrip,
+  plannedDays,
+  plannedTimes,
   transportDestinations,
   transportKinds,
   transportStatuses,
@@ -77,7 +80,12 @@ export class PatientTransport {
     kind: this.forms.control<TransportKind | ''>(''),
     destination: [''],
     unitId: [''],
+    plannedDay: [''],
+    plannedTime: [''],
   });
+  protected readonly today = dayInIndia();
+  protected readonly lastDay = shiftDay(dayInIndia(), plannedDays);
+  protected readonly times = plannedTimes;
   private readonly tripKind = toSignal(this.form.controls.kind.valueChanges, {
     initialValue: '' as const,
   });
@@ -133,6 +141,14 @@ export class PatientTransport {
     this.limit.set(12);
   }
 
+  protected readonly now = Date.now();
+
+  protected late(trip: TransportRow) {
+    return (
+      trip.status === 'Requested' && trip.plannedFor !== undefined && trip.plannedFor < this.now
+    );
+  }
+
   protected dispatchUnits(kind: TransportKind) {
     return this.value()?.units.filter((unit) => unit.available && unit.kind === kind) ?? [];
   }
@@ -164,7 +180,8 @@ export class PatientTransport {
       this.error.set('The active facility changed. Close this form and start again.');
       return;
     }
-    const { admissionKey, kind, destination, unitId } = this.form.getRawValue();
+    const { admissionKey, kind, destination, unitId, plannedDay, plannedTime } =
+      this.form.getRawValue();
     this.error.set('');
     this.notice.set('');
     this.busy.set(true);
@@ -177,17 +194,27 @@ export class PatientTransport {
           this.error.set('Choose a current admission, transport type and destination.');
           return;
         }
+        if (!!plannedDay !== !!plannedTime) {
+          this.error.set('Choose both a planned date and time, or leave both empty.');
+          return;
+        }
         await this.api.requestTransport(token, facility, {
           admissionId: admission.admissionId,
           admissionVersion: admission.version,
           kind,
           destination,
+          plannedDay,
+          plannedTime,
         });
         this.show('queue');
       } else {
         await this.api.updateTransport(token, facility, edit.trip, edit.kind, unitId);
       }
-      this.notice.set(prompts[edit.kind].notice);
+      this.notice.set(
+        edit.kind === 'request' && plannedDay
+          ? 'Trip planned. It stays in the dispatch queue until its time.'
+          : prompts[edit.kind].notice,
+      );
       dialog.close();
     } catch (error) {
       this.error.set(errorMessage(error));

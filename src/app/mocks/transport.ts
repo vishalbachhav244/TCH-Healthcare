@@ -1,6 +1,16 @@
-import type { Admission, Bed, DomainEvent, Facility, Session } from '../domain/operations';
+import {
+  dayInIndia,
+  shiftDay,
+  type Admission,
+  type Bed,
+  type DomainEvent,
+  type Facility,
+  type Session,
+} from '../domain/operations';
 import {
   openTrip,
+  plannedDays,
+  plannedTimes,
   transportDestinations,
   transportKinds,
   tripUsesUnit,
@@ -11,6 +21,7 @@ import {
 } from '../domain/transport';
 import { ApiError } from './access';
 import { db } from './database';
+import { checkedDay } from './queries';
 
 function currentPickup(admission: Admission | undefined, bed: Bed | undefined, facilityId: string) {
   return (
@@ -92,7 +103,9 @@ export async function transportData(facility: Facility): Promise<TransportData> 
       .sort(
         (a, b) =>
           Number(openTrip(b)) - Number(openTrip(a)) ||
-          (openTrip(a) ? a.requestedAt - b.requestedAt : b.changedAt - a.changedAt),
+          (openTrip(a)
+            ? (a.plannedFor ?? a.requestedAt) - (b.plannedFor ?? b.requestedAt)
+            : b.changedAt - a.changedAt),
       ),
     units: units
       .map((unit) => ({ ...unit, available: !usedUnits.has(unit.id) }))
@@ -166,9 +179,23 @@ export async function transportCommand(
         .first()
     )
       throw new ApiError(409, 'This admission already has an active transport request.');
+    let plannedFor: number | undefined;
+    if (fields['plannedDay'] || fields['plannedTime']) {
+      const day = fields['plannedDay'];
+      const at = fields['plannedTime'];
+      if (typeof day !== 'string' || typeof at !== 'string' || !plannedTimes.includes(at))
+        throw new ApiError(422, 'Choose both a planned date and a planned time.');
+      plannedFor = Date.parse(checkedDay(day) + 'T' + at + ':00+05:30');
+      if (plannedFor < time || checkedDay(day) > shiftDay(dayInIndia(time), plannedDays))
+        throw new ApiError(
+          422,
+          'Plan the trip for a time from now up to ' + plannedDays + ' days ahead.',
+        );
+    }
     const id = crypto.randomUUID();
     await db.transportRequests.add({
       id,
+      ...(plannedFor === undefined ? {} : { plannedFor }),
       facilityId: facility.id,
       admissionId: admission.id,
       patientId: patient.id,

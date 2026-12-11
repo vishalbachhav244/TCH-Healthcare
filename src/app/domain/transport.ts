@@ -15,11 +15,22 @@ export type TransportKind = (typeof transportKinds)[number];
 export type TransportStatus = (typeof transportStatuses)[number];
 export type TransportAction = 'dispatch' | 'pickup' | 'complete' | 'cancel';
 
+/** Quarter-hour times for planning a trip ahead, in IST. */
+export const plannedTimes = Array.from(
+  { length: 96 },
+  (_, slot) =>
+    `${String(Math.floor(slot / 4)).padStart(2, '0')}:${String((slot % 4) * 15).padStart(2, '0')}`,
+);
+export const plannedDays = 7;
+
 export interface TransportFields {
   admissionId: string;
   admissionVersion: number;
   kind: TransportKind;
   destination: string;
+  /** Leave both out to ask for the trip now. */
+  plannedDay?: string;
+  plannedTime?: string;
 }
 
 export interface TransportUnit {
@@ -29,8 +40,13 @@ export interface TransportUnit {
   kind: TransportKind;
 }
 
-export interface TransportRequest extends Omit<TransportFields, 'admissionVersion'> {
+export interface TransportRequest extends Omit<
+  TransportFields,
+  'admissionVersion' | 'plannedDay' | 'plannedTime'
+> {
   id: string;
+  /** When the trip is planned to leave, as a timestamp. Unset for a trip needed now. */
+  plannedFor?: number;
   facilityId: string;
   patientId: string;
   pickupBedId: string;
