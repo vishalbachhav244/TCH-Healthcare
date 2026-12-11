@@ -55,7 +55,7 @@ for (let offset = 0; offset < dashboards.length; offset += groupSize) {
           await page.getByLabel('Account ID').fill(account);
           await page.getByLabel('Password', { exact: true }).fill(demoAccountPassword);
           await page.getByRole('button', { name: 'Sign in', exact: true }).click();
-          await expect(page).toHaveURL(/\/work\//, { timeout: 20_000 });
+          await expect(page).toHaveURL(/\/work\//, { timeout: 40_000 });
           const path = '/work/' + resource;
           if (!page.url().endsWith(path)) await page.goto(path);
           await expect(page).toHaveURL(path);

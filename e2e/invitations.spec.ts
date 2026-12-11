@@ -7,7 +7,7 @@ test('issues, claims and revokes facility enrollment invitations', async ({ page
   await page.getByLabel('Account ID').fill('reception');
   await page.getByLabel('Password', { exact: true }).fill(demoAccountPassword);
   await page.getByRole('button', { name: 'Sign in', exact: true }).click();
-  await expect(page).toHaveURL(/\/work\//, { timeout: 20_000 });
+  await expect(page).toHaveURL(/\/work\//, { timeout: 40_000 });
   await page.goto('/work/patients');
   await page.getByRole('button', { name: 'Enrollment invitations' }).click();
   const history = page.getByRole('region', { name: 'Invitation history' });

@@ -2,7 +2,9 @@ import { defineConfig, devices } from '@playwright/test';
 
 export default defineConfig({
   testDir: './e2e',
-  timeout: 65_000,
+  timeout: 90_000,
+  // Each fresh browser seeds its own demo database, which is slow when many run at once.
+  workers: 2,
   use: {
     baseURL: 'http://127.0.0.1:4317',
     trace: 'retain-on-failure',

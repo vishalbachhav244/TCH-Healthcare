@@ -9,7 +9,7 @@ test('links a newly registered caregiver and shares appointments by patient cons
   await page.getByLabel('Account ID').fill('patient');
   await page.getByLabel('Password', { exact: true }).fill(demoAccountPassword);
   await page.getByRole('button', { name: 'Sign in', exact: true }).click();
-  await expect(page).toHaveURL('/work/portal', { timeout: 20_000 });
+  await expect(page).toHaveURL('/work/portal', { timeout: 40_000 });
   const caregiver = await page.context().newPage();
   await caregiver.goto('/register');
   await caregiver.getByLabel('Facility', { exact: true }).selectOption('mer-central');

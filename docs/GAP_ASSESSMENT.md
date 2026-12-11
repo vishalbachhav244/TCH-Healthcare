@@ -25,3 +25,15 @@ Cross-device synchronisation, real authorization and tenant isolation, push deli
 
 ## Decisions for the product owner (proposals, not requirements)
 Identity merge rules; emergency (break-glass) access; consent per record or per category; applicable Indian rules (DPDP Act, ABDM); tax and package billing rules.
+
+## Update, 11 December 2026
+
+Closed since the table above: guided walk-in with duplicate warning and a front desk; nurse triage; specialist referrals; addenda to signed notes; measured laboratory values and amended reports; inpatient diet, medication administration record and discharge reconciliation; discounts, advances and printable bills.
+
+Still open:
+- Staff-facing unified patient timeline, family history, immunizations, timeline filters.
+- Missed-token follow-up.
+- Configurable tax, and billing of the remaining inpatient charge sources.
+- Advances are not yet part of finance collections reconciliation.
+- Consent for several records or a whole category, and external record import.
+- Remaining caregiver views, physical-device PWA checks, screen reader testing.

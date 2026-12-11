@@ -199,3 +199,36 @@ fieldset.values {
     color: var(--muted);
   }
 }
+
+// Depth and scanability for the desktop dashboards.
+@media (min-width: 761px) {
+  html[data-experience='clinical'] {
+    .panel {
+      box-shadow:
+        0 1px 2px rgb(16 24 40 / 6%),
+        0 4px 12px rgb(16 24 40 / 4%);
+    }
+
+    .page-intro h1 {
+      font-size: 1.75rem;
+      letter-spacing: -0.02em;
+    }
+
+    .metric strong,
+    td {
+      font-variant-numeric: tabular-nums;
+    }
+
+    tbody tr {
+      transition: background-color 0.15s;
+    }
+
+    tbody tr:hover {
+      background: var(--fill);
+    }
+
+    button.pipeline-step:hover {
+      border-color: var(--teal);
+    }
+  }
+}

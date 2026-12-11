@@ -337,3 +337,9 @@ The visual review covered the existing live desktop screens and the updated Chro
 - `mocks/clinic-history.ts` adds reason, vitals, notes, medicines and earlier visits for the demo clinician's last 15 days, two draft prescriptions to sign, and bookings for the next 15 days (Sundays off). Dexie version 43.
 - Schedule shows 31 days and opens a visit with its note and the patient's record. Patients shows the next or last visit.
 - Checks: lint clean, 84 unit tests, 52 of 53 browser tests; the one sideways-scroll failure on Schedule was fixed and passed on rerun.
+
+## 11 December 2026: end-to-end milestones
+
+- Front desk (`/work/front-desk`), triage (`/work/triage`, account `opdnurse`), referrals and addenda, report amendment, inpatient medicine chart, bill statement with discounts and advances. Dexie versions 44 to 46.
+- Checks: lint clean, production build (existing budget warnings), 84 unit tests, 58 of 58 browser tests with two workers.
+- Remaining gaps are listed in `GAP_ASSESSMENT.md`.

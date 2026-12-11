@@ -8,7 +8,9 @@ async function signIn(page: Page, account: string) {
   await page.getByLabel('Account ID').fill(account);
   await page.getByLabel('Password', { exact: true }).fill('Pass@2027');
   await page.getByRole('button', { name: 'Sign in', exact: true }).click();
-  await expect(page).toHaveURL(/\/work\//, { timeout: 20_000 });
+  await expect(page).toHaveURL(/\/work\//, { timeout: 40_000 });
+  // Reception opens on the front desk; these journeys start from the appointment list.
+  if (account === 'reception') await page.goto('/work/appointments');
 }
 
 async function signOut(page: Page) {
@@ -312,7 +314,7 @@ test('finds published care and preserves the selected visit through patient sign
   await page.getByRole('link', { name: 'Find care' }).click();
   await expect(page).toHaveURL('/find-care');
   const facilities = page.getByRole('region', { name: 'Facilities', exact: true });
-  await expect(facilities).toContainText('Sunrise Clinic', { timeout: 20_000 });
+  await expect(facilities).toContainText('Sunrise Clinic', { timeout: 40_000 });
   await expect(facilities).not.toContainText('Horizon Polyclinic');
   const search = page.getByRole('searchbox', { name: 'Search name, specialty or city' });
   await search.fill('unpublished');

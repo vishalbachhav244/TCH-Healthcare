@@ -8,7 +8,11 @@ async function signIn(page: Page, account: string, path: string) {
   await page.getByLabel('Account ID').fill(account);
   await page.getByLabel('Password', { exact: true }).fill(demoAccountPassword);
   await page.getByRole('button', { name: 'Sign in', exact: true }).click();
-  await expect(page).toHaveURL(path, { timeout: 20_000 });
+  if (account === 'reception') {
+    await page.waitForURL(/work\/front-desk/, { timeout: 40_000 });
+    await page.goto(path);
+  }
+  await expect(page).toHaveURL(path, { timeout: 40_000 });
 }
 
 async function checkMobile(page: Page) {

@@ -8,7 +8,7 @@ async function signIn(page: Page, account: string) {
   await page.getByLabel('Account ID').fill(account);
   await page.getByLabel('Password', { exact: true }).fill(demoAccountPassword);
   await page.getByRole('button', { name: 'Sign in', exact: true }).click();
-  await expect(page).toHaveURL('/work/portal', { timeout: 20_000 });
+  await expect(page).toHaveURL('/work/portal', { timeout: 40_000 });
 }
 
 async function book(page: Page, day: string) {
