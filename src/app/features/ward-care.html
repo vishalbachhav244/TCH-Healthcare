@@ -350,6 +350,20 @@
             <div>
               <strong>{{ entry.kind }}</strong>
               <p>{{ entry.result }}</p>
+              @if (entry.vitals; as v) {
+                <p class="vitals-line">
+                  @for (field of vitalFields; track field.key) {
+                    @if (v[field.key] !== undefined) {
+                      <span
+                        >{{ field.label.split(' (')[0] }} {{ v[field.key] }} {{ field.unit }}</span
+                      >
+                    }
+                  }
+                </p>
+                @if (flagsOf(v).length) {
+                  <p class="field-error">Outside the usual range: {{ flagsOf(v).join(', ') }}</p>
+                }
+              }
               <small
                 >{{ entry.actor }} ·
                 {{ entry.createdAt | date: 'd MMM, HH:mm' : '+0530' }} IST</small
@@ -556,6 +570,22 @@
         @case ('withdraw-blood') {
           <p>Withdraw the request for {{ current.request.component.toLowerCase() }}?</p>
         }
+      }
+      @if (
+        (current.action === 'observation' && kindValue() === 'Ward observations') ||
+        (current.action === 'complete' && current.order.kind === 'Record ward observations')
+      ) {
+        <fieldset class="values">
+          <legend>Vital signs (optional)</legend>
+          <div [formGroup]="vitals" class="vitals-grid">
+            @for (field of vitalFields; track field.key) {
+              <label
+                >{{ field.label }}
+                <input [formControlName]="field.key" inputmode="decimal" autocomplete="off" />
+              </label>
+            }
+          </div>
+        </fieldset>
       }
       @if (current.action === 'observation' || current.action === 'complete') {
         <label for="ward-observation-result">Observation status</label>

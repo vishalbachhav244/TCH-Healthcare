@@ -12,6 +12,7 @@ import {
   type WardPatient,
   type WardRole,
   type WardWorklistRow,
+  parseVitals,
 } from '../domain/ward-care';
 import { ApiError } from './access';
 import { accountNames, membershipId } from './accounts';
@@ -221,10 +222,11 @@ export async function wardDetail(
       })),
     observations: observations
       .sort((a, b) => b.createdAt - a.createdAt)
-      .map(({ id, kind, result, createdAt, actor, taskId }) => ({
+      .map(({ id, kind, result, createdAt, actor, taskId, vitals }) => ({
         id,
         kind,
         result,
+        ...(vitals ? { vitals } : {}),
         createdAt,
         actor: accountNames[actor],
         taskId,
@@ -377,7 +379,15 @@ export async function wardCareCommand(
     const result = observationResults.find((value) => value === body['result']);
     if (!kind || !result) throw new ApiError(422, 'Select an observation and its status.');
     const id = crypto.randomUUID();
-    await db.wardObservations.add({ ...base, id, kind, result });
+    const vitals = kind === 'Ward observations' ? parseVitals(body) : {};
+    if (typeof vitals === 'string') throw new ApiError(422, vitals);
+    await db.wardObservations.add({
+      ...base,
+      id,
+      kind,
+      result,
+      ...(Object.keys(vitals).length ? { vitals } : {}),
+    });
     return event('WardObservationRecorded', id);
   }
   const task = await db.nursingTasks.get(field(body, 'taskId'));
@@ -402,12 +412,15 @@ export async function wardCareCommand(
     const result = observationResults.find((value) => value === body['result']);
     if (!kind || !result)
       throw new ApiError(422, 'Select an observation status to complete this task.');
+    const vitals = kind === 'Ward observations' ? parseVitals(body) : {};
+    if (typeof vitals === 'string') throw new ApiError(422, vitals);
     await db.wardObservations.add({
       ...base,
       id: crypto.randomUUID(),
       taskId: task.id,
       kind,
       result,
+      ...(Object.keys(vitals).length ? { vitals } : {}),
     });
     await db.nursingTasks.update(task.id, { ...update, status: 'Completed' });
     return event('NursingTaskCompleted', task.id);

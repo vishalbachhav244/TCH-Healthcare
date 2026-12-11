@@ -369,3 +369,7 @@ The visual review covered the existing live desktop screens and the updated Chro
 ## 11 December 2026: payment method and network comparison
 
 - Counter settlements record Cash, Card or UPI, and daily collections total each. Network performance compares with the same day a week earlier and exports CSV. Updated stale entries in the implementation status.
+
+## 11 December 2026: ward vital signs
+
+- Nursing observations take optional temperature, pulse, blood pressure, oxygen saturation and breathing rate, checked for plausible ranges. Readings outside the usual adult range are marked on the chart. Not done: a shift roster on the nursing station.

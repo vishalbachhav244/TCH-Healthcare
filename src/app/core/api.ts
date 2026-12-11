@@ -1045,11 +1045,13 @@ export class Api {
     token: string,
     facility: string,
     context: WardRecordVersion,
-    fields: ObservationFields,
+    fields: ObservationFields & { vitals?: Record<string, string> },
   ) {
+    const { vitals, ...rest } = fields;
     return this.execute('nursing-station/observations', token, facility, {
       ...this.wardVersions(context),
-      ...fields,
+      ...rest,
+      ...vitals,
     });
   }
 
@@ -1058,7 +1060,9 @@ export class Api {
     facility: string,
     context: WardRecordVersion,
     task: Pick<NursingTask, 'id' | 'version'>,
-    command: { action: 'cancel' | 'start' } | { action: 'complete'; result: ObservationResult },
+    command:
+      | { action: 'cancel' | 'start' }
+      | { action: 'complete'; result: ObservationResult; vitals?: Record<string, string> },
   ) {
     const path =
       command.action === 'cancel'
@@ -1072,7 +1076,7 @@ export class Api {
         ...this.wardVersions(context),
         taskId: task.id,
         taskVersion: String(task.version),
-        ...(command.action === 'complete' ? { result: command.result } : {}),
+        ...(command.action === 'complete' ? { result: command.result, ...command.vitals } : {}),
       },
       'PATCH',
     );

@@ -49,3 +49,23 @@ test('carries an inpatient medicine from order to dose and discharge decision', 
     true,
   );
 });
+
+test('records vital signs and flags readings outside the usual range', async ({ page }) => {
+  await open(page, 'wardnurse', /work\/nursing-station/);
+  await page.getByRole('button', { name: 'Record observation' }).click();
+  const form = page.getByRole('dialog', { name: 'Record nursing observation' });
+  await form.getByLabel('Observation type').selectOption('Ward observations');
+  await form.getByLabel('Pulse (per minute)').fill('900');
+  await form.getByLabel('Observation status').selectOption('Recorded');
+  await form.getByRole('button', { name: 'Save observation' }).click();
+  await expect(form.getByRole('alert')).toContainText('pulse');
+  await form.getByLabel('Pulse (per minute)').fill('128');
+  await form.getByLabel('Oxygen saturation (%)').fill('96');
+  await form.getByRole('button', { name: 'Save observation' }).click();
+  const list = page.getByRole('region', { name: 'Nursing observations' });
+  await expect(list).toContainText('Pulse 128 bpm');
+  await expect(list).toContainText('Outside the usual range: Pulse high');
+  await page.reload();
+  await expect(list).toContainText('Oxygen saturation 96 %');
+  expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+});

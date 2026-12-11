@@ -30,6 +30,8 @@ import {
   type WardOrderRow,
   type WardRecordVersion,
   type WardRole,
+  vitalFields,
+  vitalFlags,
 } from '../domain/ward-care';
 import { CareChartPanel } from './care-chart';
 
@@ -97,6 +99,19 @@ export class WardCare {
   protected readonly order = this.forms.control<WardOrderKind | ''>('');
   protected readonly observation = this.forms.control<ObservationKind | ''>('');
   protected readonly result = this.forms.control<ObservationResult | ''>('');
+  protected readonly vitalFields = vitalFields;
+  protected readonly flagsOf = vitalFlags;
+  protected readonly vitals = this.forms.group(
+    Object.fromEntries(vitalFields.map((field) => [field.key, this.forms.control('')])),
+  );
+  protected readonly kindValue = toSignal(this.observation.valueChanges, { initialValue: '' });
+
+  /** Fields are written as text so a blank reading stays blank. */
+  private enteredVitals() {
+    return Object.fromEntries(
+      Object.entries(this.vitals.getRawValue()).filter(([, value]) => value.trim()),
+    ) as Record<string, string>;
+  }
   protected readonly bloodComponents = bloodComponents;
   protected readonly bloodComponent = this.forms.control<BloodComponent | ''>('');
   protected readonly submitLabels = submitLabels;
@@ -252,7 +267,11 @@ export class WardCare {
       if (!kind || !result) return;
       success = await this.save(
         (token, facility) =>
-          this.api.recordWardObservation(token, facility, context, { kind, result }),
+          this.api.recordWardObservation(token, facility, context, {
+            kind,
+            result,
+            vitals: kind === 'Ward observations' ? this.enteredVitals() : {},
+          }),
         'Nursing observation recorded.',
         true,
       );
@@ -264,6 +283,7 @@ export class WardCare {
           this.api.updateWardTask(token, facility, context, editor.order.task, {
             action: 'complete',
             result,
+            vitals: editor.order.kind === 'Record ward observations' ? this.enteredVitals() : {},
           }),
         'Task completed and observation recorded.',
         true,
@@ -323,6 +343,7 @@ export class WardCare {
     this.order.reset();
     this.observation.reset();
     this.result.reset();
+    this.vitals.reset();
     this.bloodComponent.reset();
     dialog.showModal();
   }
