@@ -762,6 +762,7 @@
               [(editing)]="editingChart"
             />
           </div>
+          <tc-visit-extras [encounterId]="encounter.id" />
           <div class="clinical-orders">
             <tc-clinical-prescriptions id="visit-medicines" [encounter]="encounter" />
           </div>

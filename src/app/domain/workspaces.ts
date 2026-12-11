@@ -1,5 +1,6 @@
 export type Resource =
   | 'front-desk'
+  | 'triage'
   | 'platform'
   | 'subscriptions'
   | 'platform-operations'
@@ -329,6 +330,7 @@ export const navigation = [
   { title: 'Appointments', resource: 'appointments', icon: 'calendar', workspace: 'D10' },
   { title: 'Scheduling', resource: 'scheduling', icon: 'clock', workspace: 'D10' },
   { title: 'Patients', resource: 'patients', icon: 'users', workspace: 'D09' },
+  { title: 'Triage', resource: 'triage', icon: 'heart', workspace: 'D11' },
   { title: 'Consultation queue', resource: 'queue', icon: 'list', workspace: 'D11' },
   { title: 'Today', resource: 'clinical', icon: 'stethoscope', workspace: 'D13' },
   { title: 'My patients', resource: 'my-patients', icon: 'users', workspace: 'D13' },

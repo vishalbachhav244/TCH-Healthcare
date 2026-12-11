@@ -1,0 +1,85 @@
+@let state = data();
+<section class="page-intro">
+  <div>
+    <p class="eyebrow"><span></span> OUTPATIENT</p>
+    <h1>Triage</h1>
+    <p>Record why each waiting patient came and their vital signs.</p>
+  </div>
+</section>
+@if (notice()) {
+  <p class="inline-notice success" role="status">{{ notice() }}</p>
+}
+@if (state.state === 'loading') {
+  <p class="state-panel" role="status">Loading waiting patients…</p>
+} @else if (state.state === 'error') {
+  <div class="state-panel">
+    <p role="alert">{{ state.message }}</p>
+    <button type="button" class="button secondary" (click)="reload.set(reload() + 1)">Retry</button>
+  </div>
+} @else {
+  <div class="columns">
+    @for (group of groups(); track group.title) {
+      <section class="panel" [attr.aria-label]="group.title">
+        <header>
+          <h2>{{ group.title }}</h2>
+          <span>{{ group.rows.length }}</span>
+        </header>
+        <ul>
+          @for (row of group.rows; track row.appointmentId) {
+            <li>
+              <button type="button" (click)="open(row)">
+                <span class="token">{{ row.token }}</span>
+                <span class="main">
+                  <strong>{{ row.patient }}</strong>
+                  <small>{{ row.age }} years · {{ row.clinician }}</small>
+                  <small>
+                    @if (row.brief; as brief) {
+                      {{ brief.reason }} · BP {{ brief.vitals.systolic }}/{{
+                        brief.vitals.diastolic
+                      }}
+                    } @else {
+                      Arrived {{ row.arrivedAt | date: 'HH:mm' : '+0530' }}
+                    }
+                  </small>
+                </span>
+                <ng-icon name="next" aria-hidden="true" />
+              </button>
+            </li>
+          } @empty {
+            <li class="empty">Nobody here.</li>
+          }
+        </ul>
+      </section>
+    }
+  </div>
+}
+
+<dialog #sheet aria-labelledby="triage-title" (close)="selected.set(undefined)">
+  <div class="dialog-head">
+    <h2 id="triage-title">{{ selected()?.patient }}</h2>
+    <button type="button" class="icon-button" aria-label="Close" (click)="sheet.close()">
+      <ng-icon name="close" />
+    </button>
+  </div>
+  <form class="dialog-body fields" [formGroup]="form" (submit)="$event.preventDefault(); save()">
+    <label>Reason for visit<input formControlName="reason" maxlength="80" /></label>
+    <label>Since when<input formControlName="since" maxlength="40" /></label>
+    <label>Symptoms, separated by commas<input formControlName="symptoms" maxlength="200" /></label>
+    <div class="vitals">
+      @for (item of vitals; track item.key) {
+        <label
+          >{{ item.label
+          }}<input [formControlName]="item.key" inputmode="decimal" autocomplete="off"
+        /></label>
+      }
+    </div>
+    <label
+      >Medicines the patient reports<input formControlName="medicines" maxlength="200"
+    /></label>
+    <label>Nurse note<textarea formControlName="note" rows="2" maxlength="300"></textarea></label>
+    @if (error()) {
+      <p class="field-error" role="alert">{{ error() }}</p>
+    }
+    <button type="submit" class="button primary" [disabled]="busy()">Save assessment</button>
+  </form>
+</dialog>

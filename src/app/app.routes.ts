@@ -174,6 +174,13 @@ export const routes: Routes = [
         title: 'Front desk · TrueCare',
       },
       {
+        path: 'triage',
+        data: { resource: 'triage' },
+        canActivate: [workspaceAccess],
+        loadComponent: () => import('./features/triage').then((m) => m.TriagePage),
+        title: 'Triage · TrueCare',
+      },
+      {
         path: 'appointments',
         data: { resource: 'appointments' },
         canActivate: [workspaceAccess],

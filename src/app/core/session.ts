@@ -133,7 +133,9 @@ export class SessionStore {
         ? !!this.session()?.workspaces.includes(entry.workspace) && this.canPerform(resource)
         : !!this.access()?.workspaces.includes(entry.workspace)) &&
       workspaceEnabled(this.facility(), entry.workspace) &&
-      (!clinicianResources.includes(resource) || this.clinician())
+      (!clinicianResources.includes(resource) || this.clinician()) &&
+      // Assessment belongs to nursing staff, not to everyone who can see the queue.
+      (resource !== 'triage' || this.canPerform(resource))
     );
   }
 

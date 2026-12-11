@@ -1,3 +1,4 @@
+import type { TriageList, VisitExtras } from '../domain/opd';
 import type { FrontDesk } from '../domain/front-desk';
 import { HttpClient, HttpErrorResponse, HttpHeaders } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
@@ -775,6 +776,18 @@ export class Api {
   frontDesk(token: string, facility: string) {
     return this.get('reception/desk', token, facility).pipe(
       map((value) => objectShape<FrontDesk>(value, ['totals', 'arrivals', 'doctors'])),
+    );
+  }
+
+  triageList(token: string, facility: string) {
+    return this.get('triage/list', token, facility).pipe(
+      map((value) => objectShape<TriageList>(value, ['rows'])),
+    );
+  }
+
+  visitExtras(token: string, facility: string, encounterId: string) {
+    return this.get('clinical/visit-extras', token, facility, { encounterId }).pipe(
+      map((value) => objectShape<VisitExtras>(value, ['signed', 'addenda', 'referrals'])),
     );
   }
 

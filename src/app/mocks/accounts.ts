@@ -44,6 +44,7 @@ export const staff = {
   },
   executive: { name: 'Aditi Mehra', role: 'executive', facilities: ['mer-central', 'mer-north'] },
   reception: { name: 'Meera Shah', role: 'reception', facilities: ['mer-central'] },
+  opdnurse: { name: 'Sr. Latha Joseph', role: 'opdNurse', facilities: ['mer-central'] },
   clinician: { name: 'Dr. Nandita Rao', role: 'clinician', facilities: ['mer-central'] },
   wardphysician: {
     name: 'Dr. Mira Desai',

@@ -17,6 +17,7 @@ export const staffRoles = {
     workspaces: ['D09', 'D10', 'D11'],
     writes: ['patients', 'appointments', 'queue'],
   },
+  opdNurse: { label: 'OPD nurse', workspaces: ['D11'], writes: ['triage'] },
   clinician: { label: 'Clinician', workspaces: ['D13', 'D36'], writes: ['clinical', 'automation'] },
   wardPhysician: {
     label: 'Inpatient physician',

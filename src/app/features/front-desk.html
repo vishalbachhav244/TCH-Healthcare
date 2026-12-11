@@ -135,6 +135,34 @@
   </div>
 }
 
+@if (state.state === 'ready' && state.data.referrals.length) {
+  <section class="panel referrals" aria-labelledby="referrals-title">
+    <header><h2 id="referrals-title">Referrals to book</h2></header>
+    <ul>
+      @for (item of state.data.referrals; track item.id) {
+        <li>
+          <span class="main">
+            <strong>{{ item.patient }} · {{ item.specialty }}</strong>
+            <small>{{ item.urgency }} · {{ item.fromDoctor }}: {{ item.reason }}</small>
+          </span>
+          @if (store.writeAllowed('appointments')) {
+            <a class="button secondary" routerLink="/work/appointments">Book</a>
+            <button
+              type="button"
+              class="text-button"
+              [disabled]="!!busy()"
+              [attr.aria-label]="'Mark booked for ' + item.patient"
+              (click)="referralBooked(item.id)"
+            >
+              Mark booked
+            </button>
+          }
+        </li>
+      }
+    </ul>
+  </section>
+}
+
 <dialog #walkIn aria-labelledby="walk-in-title">
   <div class="dialog-head">
     <h2 id="walk-in-title">Walk-in patient</h2>

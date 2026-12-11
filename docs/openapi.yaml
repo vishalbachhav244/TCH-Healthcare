@@ -1355,6 +1355,115 @@ paths:
         '403': { $ref: '#/components/responses/Error403' }
         '409': { description: The visit or patient conflicts with an existing record. }
         '422': { description: The request is invalid. }
+  /triage/list:
+    get:
+      operationId: getTriageList
+      summary: Waiting patients and any assessment already recorded.
+      parameters:
+        - $ref: '#/components/parameters/Facility'
+      responses:
+        '200':
+          description: Success.
+          content:
+            application/json:
+              schema: { type: object, required: [rows] }
+        '401': { $ref: '#/components/responses/Error401' }
+        '403': { $ref: '#/components/responses/Error403' }
+  /triage/record:
+    post:
+      operationId: recordTriage
+      summary: Record vital signs and reason before consultation.
+      parameters:
+        - $ref: '#/components/parameters/Facility'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              {
+                type: object,
+                required:
+                  [appointmentId, reason, temperature, pulse, systolic, diastolic, oxygen, weight],
+              }
+      responses:
+        '200':
+          description: Success.
+        '401': { $ref: '#/components/responses/Error401' }
+        '403': { $ref: '#/components/responses/Error403' }
+        '409': { description: The record is no longer in a state that allows this. }
+        '422': { description: The request is invalid. }
+  /clinical/visit-extras:
+    get:
+      operationId: getVisitExtras
+      summary: Addenda and referrals for the clinician’s own encounter.
+      parameters:
+        - $ref: '#/components/parameters/Facility'
+        - name: encounterId
+          in: query
+          required: true
+          schema: { type: string }
+      responses:
+        '200':
+          description: Success.
+          content:
+            application/json:
+              schema: { type: object, required: [signed, addenda, referrals] }
+        '401': { $ref: '#/components/responses/Error401' }
+        '403': { $ref: '#/components/responses/Error403' }
+  /clinical/addendum:
+    post:
+      operationId: addAddendum
+      summary: Add to a signed consultation without changing it.
+      parameters:
+        - $ref: '#/components/parameters/Facility'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, required: [encounterId, text] }
+      responses:
+        '200':
+          description: Success.
+        '401': { $ref: '#/components/responses/Error401' }
+        '403': { $ref: '#/components/responses/Error403' }
+        '409': { description: The record is no longer in a state that allows this. }
+        '422': { description: The request is invalid. }
+  /clinical/referrals:
+    post:
+      operationId: raiseReferral
+      summary: Refer the patient to another department.
+      parameters:
+        - $ref: '#/components/parameters/Facility'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, required: [encounterId, specialty, urgency, reason] }
+      responses:
+        '200':
+          description: Success.
+        '401': { $ref: '#/components/responses/Error401' }
+        '403': { $ref: '#/components/responses/Error403' }
+        '409': { description: The record is no longer in a state that allows this. }
+        '422': { description: The request is invalid. }
+  /reception/referral-booked:
+    post:
+      operationId: markReferralBooked
+      summary: Close a referral once its appointment is booked.
+      parameters:
+        - $ref: '#/components/parameters/Facility'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, required: [referralId] }
+      responses:
+        '200':
+          description: Success.
+        '401': { $ref: '#/components/responses/Error401' }
+        '403': { $ref: '#/components/responses/Error403' }
+        '409': { description: The record is no longer in a state that allows this. }
+        '422': { description: The request is invalid. }
   /clinical/schedule:
     get:
       operationId: getOwnSchedule

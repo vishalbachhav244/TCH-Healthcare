@@ -1,3 +1,5 @@
+import type { Referral } from './opd';
+
 export interface DeskArrival {
   appointmentId: string;
   time: string;
@@ -23,4 +25,5 @@ export interface FrontDesk {
   totals: { arriving: number; waiting: number; consulting: number; completed: number };
   arrivals: DeskArrival[];
   doctors: DeskDoctor[];
+  referrals: Referral[];
 }

@@ -44,6 +44,7 @@ import { documentCommand } from './patient-documents';
 import { bookFamilyVisit, changeFamilyAccess, issueFamilyPass } from './family-access';
 import { checkInAppointment } from './arrival';
 import { deskArrival, walkIn } from './front-desk';
+import { addAddendum, bookReferral, recordTriage, refer } from './opd';
 import { requireDiscovery } from './public-care';
 import { checkedDay } from './queries';
 import type { PortalPaymentAttempt } from '../domain/portal';
@@ -138,6 +139,9 @@ export async function command(
       db.scheduleExceptions,
       db.followUps,
       db.resultReviews,
+      db.addenda,
+      db.referrals,
+      db.visitBriefs,
       db.wardAssignments,
       db.wardRounds,
       db.wardOrders,
@@ -195,6 +199,31 @@ export async function command(
             ...event(facility, 'PatientCheckedIn', result.appointmentId),
             actor: session.account,
           };
+          break;
+        }
+        case 'triage/record': {
+          const facility = scope(session, facilityRecord, 'D11', 'triage');
+          const id = await recordTriage(facility, session, payload);
+          changed = { ...event(facility, 'TriageRecorded', id), actor: session.account };
+          break;
+        }
+        case 'clinical/addendum': {
+          const facility = scope(session, facilityRecord, 'D13', 'clinical');
+          const id = await addAddendum(facility, session, payload);
+          changed = { ...event(facility, 'AddendumAdded', id), actor: session.account };
+          break;
+        }
+        case 'clinical/referrals': {
+          const facility = scope(session, facilityRecord, 'D13', 'clinical');
+          const id = await refer(facility, session, payload);
+          changed = { ...event(facility, 'ReferralRaised', id), actor: session.account };
+          break;
+        }
+        case 'reception/referral-booked': {
+          const facility = scope(session, facilityRecord, 'D10', 'appointments');
+          const id = field(payload, 'referralId');
+          await bookReferral(facility, id);
+          changed = { ...event(facility, 'ReferralBooked', id), actor: session.account };
           break;
         }
         case 'appointments':

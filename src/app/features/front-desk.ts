@@ -112,6 +112,20 @@ export class FrontDeskPage {
     }
   }
 
+  protected async referralBooked(referralId: string) {
+    if (this.busy()) return;
+    this.busy.set(referralId);
+    this.error.set('');
+    try {
+      await this.run('reception/referral-booked', { referralId });
+      this.notice.set('Referral closed.');
+    } catch (error) {
+      this.error.set(errorMessage(error));
+    } finally {
+      this.busy.set('');
+    }
+  }
+
   protected async submitWalkIn() {
     if (this.busy()) return;
     const { confirmNew, ...values } = this.form.getRawValue();

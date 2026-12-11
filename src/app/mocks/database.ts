@@ -1,3 +1,4 @@
+import type { Addendum, Referral } from '../domain/opd';
 import { clinicHistory } from './clinic-history';
 import type { ResultReview } from '../domain/doctor-workspace';
 import type { VisitBrief } from '../domain/clinical-day';
@@ -100,6 +101,8 @@ export const db = new Dexie('truecare-evaluation-v1') as Dexie & {
   labOrders: EntityTable<LabOrder, 'id'>;
   facilities: EntityTable<Facility, 'id'>;
   memberships: EntityTable<StaffMembership, 'id'>;
+  addenda: EntityTable<Addendum, 'id'>;
+  referrals: EntityTable<Referral, 'id'>;
   prescriptions: EntityTable<Prescription, 'id'>;
   stockLots: EntityTable<StockLot, 'id'>;
   stockMovements: EntityTable<StockMovement, 'id'>;
@@ -809,6 +812,15 @@ async function addClinicHistory(
     table('prescriptions').bulkAdd(history.prescriptions),
   ]);
 }
+
+db.version(44)
+  .stores({ addenda: 'id, encounterId', referrals: 'id, encounterId, facilityId' })
+  .upgrade(async (transaction) => {
+    const memberships = transaction.table<StaffMembership, string>('memberships');
+    for (const grant of initialStaff.filter((row) => row.account === 'opdnurse')) {
+      if (!(await memberships.get(grant.id))) await memberships.add(grant);
+    }
+  });
 
 db.version(43)
   .stores({})

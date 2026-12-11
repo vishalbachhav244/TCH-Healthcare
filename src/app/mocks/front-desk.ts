@@ -2,6 +2,7 @@ import { dayInIndia, type Facility, type Patient } from '../domain/operations';
 import type { FrontDesk } from '../domain/front-desk';
 import { db } from './database';
 import { ApiError } from './access';
+import { openReferrals } from './opd';
 
 const clock = () =>
   new Intl.DateTimeFormat('en-GB', {
@@ -89,6 +90,7 @@ export async function frontDesk(facility: Facility): Promise<FrontDesk> {
     },
     arrivals,
     doctors,
+    referrals: await openReferrals(facility),
   };
 }
 

@@ -64,6 +64,12 @@ test('takes the doctor from a waiting patient to a signed visit on one screen', 
       .violations,
   ).toEqual([]);
 
+  await visit.getByText('Refer to another department').click();
+  await visit.getByRole('combobox', { name: 'Department' }).selectOption('ENT');
+  await visit.getByRole('textbox', { name: 'Reason', exact: true }).fill('Recurring tonsillitis');
+  await visit.getByRole('button', { name: 'Send referral' }).click();
+  await expect(visit.getByRole('region', { name: 'Referrals' })).toContainText('ENT: Recurring');
+
   await visit
     .getByLabel('Consultation observation')
     .selectOption('Observation completed. Follow-up discussed.');
@@ -74,4 +80,10 @@ test('takes the doctor from a waiting patient to a signed visit on one screen', 
   await expect(doctor.getByRole('region', { name: 'Waiting room' })).toContainText(
     'Diabetes follow-up',
   );
+
+  await desk.goto('/work/front-desk');
+  const referrals = desk.getByRole('region', { name: 'Referrals to book' });
+  await expect(referrals).toContainText('Recurring tonsillitis');
+  await referrals.getByRole('button', { name: /^Mark booked/ }).click();
+  await expect(referrals).toBeHidden();
 });

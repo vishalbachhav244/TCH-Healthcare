@@ -35,6 +35,7 @@ import { ConsultationImaging } from './consultation-imaging';
 import { ConsultationContinuity } from './consultation-continuity';
 import { DoctorDay } from './doctor-day';
 import { PatientGlancePanel } from './patient-glance';
+import { VisitExtrasPanel } from './visit-extras';
 import { OutpatientChartPanel } from './outpatient-chart';
 import { PatientTimeline } from './patient-timeline';
 import { LivePassCamera } from './live-pass-camera';
@@ -115,6 +116,7 @@ const dailyMetrics: Record<WorklistKind, readonly DailyMetric[]> = {
     ConsultationImaging,
     ConsultationContinuity,
     OutpatientChartPanel,
+    VisitExtrasPanel,
     PatientTimeline,
     DatePipe,
     LivePassCamera,
