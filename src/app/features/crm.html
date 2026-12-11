@@ -7,6 +7,9 @@
     <button class="button primary" type="button" (click)="open(editorDialog, { kind: 'capture' })">
       <ng-icon name="plus" /> Capture enquiry
     </button>
+    <button class="button secondary" type="button" (click)="open(editorDialog, { kind: 'lead' })">
+      <ng-icon name="plus" /> Capture new caller
+    </button>
   }
 </section>
 @if (notice()) {
@@ -88,9 +91,13 @@
             @for (row of rows().slice(0, limit()); track row.id) {
               <tr>
                 <td>
-                  <strong>{{ row.patient.name }}</strong
-                  ><small>{{ row.patient.id }}</small
-                  ><small>{{ row.source }} · {{ row.specialty }}</small>
+                  <strong>{{ row.patient.name }}</strong>
+                  @if (row.lead; as lead) {
+                    <small>Not registered · {{ lead.phone }}</small>
+                  } @else {
+                    <small>{{ row.patient.id }}</small>
+                  }
+                  <small>{{ row.source }} · {{ row.specialty }}</small>
                 </td>
                 <td>
                   {{ row.assigneeName ?? 'Unassigned' }}
@@ -214,6 +221,35 @@
               <option>{{ specialty }}</option>
             }
           </select>
+        } @else if (edit.kind === 'lead') {
+          <label for="lead-name">Caller name</label>
+          <input id="lead-name" formControlName="leadName" maxlength="80" required />
+          <label for="lead-phone">Mobile number</label>
+          <input
+            id="lead-phone"
+            formControlName="leadPhone"
+            inputmode="numeric"
+            maxlength="10"
+            autocomplete="off"
+            required
+          />
+          <p class="subtle">
+            For people who have not registered. A coordinator links a patient record later.
+          </p>
+          <label for="lead-source">Enquiry source</label>
+          <select id="lead-source" formControlName="source" required>
+            <option value="">Choose a source</option>
+            @for (source of sources; track source) {
+              <option>{{ source }}</option>
+            }
+          </select>
+          <label for="lead-specialty">Specialty</label>
+          <select id="lead-specialty" formControlName="specialty" required>
+            <option value="">Choose a specialty</option>
+            @for (specialty of specialties; track specialty) {
+              <option>{{ specialty }}</option>
+            }
+          </select>
         } @else {
           <p>
             <strong>{{ edit.row.patient.name }}</strong> · {{ edit.row.specialty }}
@@ -236,6 +272,28 @@
                 [max]="lastDay"
                 required
               />
+            }
+            @case ('link') {
+              <label for="link-patient-search">Find registered patient</label>
+              <input
+                #lp
+                id="link-patient-search"
+                type="search"
+                (input)="patientSearch.set(lp.value); form.controls.patientId.reset()"
+              />
+              <label for="link-patient">Patient</label>
+              @let found = patients();
+              <select id="link-patient" formControlName="patientId" required>
+                <option value="">Choose a patient</option>
+                @if (found.state === 'ready') {
+                  @for (patient of found.data; track patient.id) {
+                    <option [value]="patient.id">{{ patient.name }} · {{ patient.id }}</option>
+                  }
+                }
+              </select>
+              @if (patientSearch().trim().length < 2) {
+                <p class="subtle">Enter at least 2 characters to search.</p>
+              }
             }
             @case ('contact') {
               <label for="enquiry-outcome">Contact outcome</label>

@@ -89,12 +89,14 @@ export async function crmData(facility: Facility, session: Session): Promise<Crm
     enquiries: enquiries
       .flatMap<EnquiryRow>((enquiry, index) => {
         const patient = patients[index];
-        if (patient?.tenantId !== facility.tenantId) return [];
+        if (!enquiry.lead && patient?.tenantId !== facility.tenantId) return [];
         const booking = bookings[index];
         return [
           {
             ...enquiry,
-            patient: { id: patient.id, name: patient.name },
+            patient: enquiry.lead
+              ? { id: '', name: enquiry.lead.name }
+              : { id: patient!.id, name: patient!.name },
             booking,
             status: enquiryStatus(enquiry, booking),
             assignmentCurrent: active.has(enquiry.assignee ?? ''),
@@ -114,7 +116,7 @@ async function authorizedEnquiry(facility: Facility, session: Session, id: unkno
     (!coordinator(session, facility) && enquiry.assignee !== session.account)
   )
     throw new ApiError(404, 'Enquiry unavailable at this facility.');
-  if ((await db.patients.get(enquiry.patientId))?.tenantId !== facility.tenantId)
+  if (!enquiry.lead && (await db.patients.get(enquiry.patientId))?.tenantId !== facility.tenantId)
     throw new ApiError(404, 'Enquiry unavailable at this facility.');
   return enquiry;
 }
@@ -127,6 +129,8 @@ async function bookingEnquiry(
 ) {
   if (enquiry.assignee !== session.account)
     throw new ApiError(403, 'Only the assigned contact agent can book this enquiry.');
+  if (enquiry.lead)
+    throw new ApiError(409, 'Link this caller to a registered patient before booking.');
   const [current] = await enquiryBookings([enquiry]);
   if (enquiryStatus(enquiry, current) !== 'Contacted')
     throw new ApiError(409, 'Record that the patient was reached before booking.');
@@ -166,6 +170,41 @@ export async function crmCommand(
   });
   if (create) {
     if (!manage) throw new ApiError(403, 'Only CRM coordinators can open a new enquiry.');
+    if (body['leadName'] !== undefined) {
+      const name = typeof body['leadName'] === 'string' ? body['leadName'].trim() : '';
+      const phone = typeof body['leadPhone'] === 'string' ? body['leadPhone'].trim() : '';
+      const source = enquirySources.find((value) => value === body['source']);
+      const specialty = specialties.find((value) => value === body['specialty']);
+      if (name.length < 2 || name.length > 80)
+        throw new ApiError(422, 'Enter the caller name, 2 to 80 characters.');
+      if (!/^[6-9][0-9]{9}$/.test(phone))
+        throw new ApiError(422, 'Enter a 10-digit mobile number.');
+      if (!source || !specialty) throw new ApiError(422, 'Choose an enquiry source and specialty.');
+      const duplicate = await db.enquiries
+        .where('facilityId')
+        .equals(facility.id)
+        .filter(
+          (record) =>
+            record.lead?.phone === phone && record.specialty === specialty && !record.closedReason,
+        )
+        .first();
+      if (duplicate)
+        throw new ApiError(409, 'This caller already has an open enquiry for this specialty.');
+      const id = crypto.randomUUID();
+      await db.enquiries.add({
+        id,
+        facilityId: facility.id,
+        patientId: '',
+        lead: { name, phone },
+        source,
+        specialty,
+        version: 1,
+        createdAt: now,
+        changedAt: now,
+        attempts: [],
+      });
+      return event('EnquiryCaptured', id);
+    }
     const patient =
       typeof body['patientId'] === 'string' ? await db.patients.get(body['patientId']) : undefined;
     if (patient?.tenantId !== facility.tenantId)
@@ -254,6 +293,26 @@ export async function crmCommand(
         ...event('AppointmentBooked', appointment.id),
         id: crypto.randomUUID(),
       });
+      break;
+    }
+    case 'link': {
+      if (!manage) throw new ApiError(403, 'Only CRM coordinators can link a patient record.');
+      if (!enquiry.lead) throw new ApiError(409, 'This enquiry already has a patient.');
+      const patient =
+        typeof body['patientId'] === 'string'
+          ? await db.patients.get(body['patientId'])
+          : undefined;
+      if (patient?.tenantId !== facility.tenantId)
+        throw new ApiError(404, 'Patient unavailable at this facility.');
+      const open = await db.enquiries
+        .where('[facilityId+patientId]')
+        .equals([facility.id, patient.id])
+        .filter((record) => record.specialty === enquiry.specialty && !record.closedReason)
+        .first();
+      if (open)
+        throw new ApiError(409, 'This patient already has an open enquiry for this specialty.');
+      next.patientId = patient.id;
+      next.lead = undefined;
       break;
     }
     case 'close': {

@@ -394,3 +394,7 @@ The visual review covered the existing live desktop screens and the updated Chro
 ## 12 December 2026: planned transport trips
 
 - A transport request can carry a planned date and time (IST, up to 7 days ahead, quarter-hour slots). Both are needed or neither. The dispatch queue sorts by planned time, shows "Planned for", and notes when the planned time has passed on a request still waiting.
+
+## 12 December 2026: CRM callers who are not registered
+
+- A CRM coordinator can capture an enquiry from a caller with a name and a 10-digit mobile number, without a patient record. The enquiry can be assigned and contacted like any other, but it cannot be booked until a coordinator links a registered patient, which also checks for a duplicate open enquiry for that specialty.

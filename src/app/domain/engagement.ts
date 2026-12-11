@@ -6,7 +6,7 @@ export const contactOutcomes = ['Reached', 'No answer', 'Callback requested'] as
 export const enquiryReasons = ['Resolved without booking', 'Patient declined'] as const;
 export type EnquirySource = (typeof enquirySources)[number];
 export type EnquiryStatus = (typeof enquiryStatuses)[number];
-export type EnquiryAction = 'assign' | 'contact' | 'book' | 'close';
+export type EnquiryAction = 'assign' | 'contact' | 'book' | 'close' | 'link';
 export type ContactOutcome = (typeof contactOutcomes)[number];
 export type EnquiryReason = (typeof enquiryReasons)[number];
 
@@ -14,10 +14,24 @@ export type EnquiryUpdate =
   | { action: 'assign'; assignee: string; followUpOn: string }
   | { action: 'contact'; outcome: ContactOutcome }
   | { action: 'book'; practitionerId: string; day: string; time: string }
-  | { action: 'close'; reason: EnquiryReason };
+  | { action: 'close'; reason: EnquiryReason }
+  | { action: 'link'; patientId: string };
 
 export interface EnquiryFields {
   patientId: string;
+  specialty: Specialty;
+  source: EnquirySource;
+}
+
+/** A caller who is not registered yet. The enquiry has no patient until a coordinator links one. */
+export interface EnquiryLead {
+  name: string;
+  phone: string;
+}
+
+export interface LeadFields {
+  leadName: string;
+  leadPhone: string;
   specialty: Specialty;
   source: EnquirySource;
 }
@@ -35,6 +49,7 @@ export interface Enquiry extends EnquiryFields {
   version: number;
   createdAt: number;
   changedAt: number;
+  lead?: EnquiryLead;
   assignee?: string;
   followUpOn?: string;
   attempts: ContactAttempt[];

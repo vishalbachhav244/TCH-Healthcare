@@ -103,6 +103,7 @@ import type {
   EngagementChannel,
   Enquiry,
   EnquiryFields,
+  LeadFields,
   EnquiryPatient,
   EnquiryUpdate,
   MarketingData,
@@ -1576,7 +1577,7 @@ export class Api {
     );
   }
 
-  captureEnquiry(token: string, facility: string, fields: EnquiryFields) {
+  captureEnquiry(token: string, facility: string, fields: EnquiryFields | LeadFields) {
     return this.execute('crm/enquiries', token, facility, { ...fields });
   }
 

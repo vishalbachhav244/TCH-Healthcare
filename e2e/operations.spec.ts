@@ -799,6 +799,62 @@ test('governs and reviews a synthetic documentation draft', async ({ page }, tes
   await clinician.close();
 });
 
+test('keeps an enquiry from an unregistered caller until a patient record is linked', async ({
+  page,
+}) => {
+  test.setTimeout(120_000);
+  await signIn(page, 'crm');
+  const agent = await page.context().newPage();
+  await signIn(agent, 'crmagent');
+  await page.getByRole('button', { name: 'Capture new caller' }).click();
+  const editor = page.getByRole('dialog', { name: 'Capture new caller' });
+  await editor.getByLabel('Caller name').fill('Meera Joshi');
+  await editor.getByLabel('Mobile number').fill('12345');
+  await editor.getByLabel('Enquiry source').selectOption('Phone');
+  await editor.getByLabel('Specialty').selectOption('Cardiology');
+  await editor.getByRole('button', { name: 'Save caller enquiry' }).click();
+  await expect(editor.getByRole('alert')).toHaveText('Enter a 10-digit mobile number.');
+  await editor.getByLabel('Mobile number').fill('9876543210');
+  await editor.getByRole('button', { name: 'Save caller enquiry' }).click();
+  const lead = page.getByRole('row', { name: /Meera Joshi/ });
+  await expect(lead).toContainText('Not registered · 9876543210');
+  await expect(lead).toContainText('New');
+  await page.getByRole('button', { name: 'Capture new caller' }).click();
+  await editor.getByLabel('Caller name').fill('Meera Joshi');
+  await editor.getByLabel('Mobile number').fill('9876543210');
+  await editor.getByLabel('Enquiry source').selectOption('Reception');
+  await editor.getByLabel('Specialty').selectOption('Cardiology');
+  await editor.getByRole('button', { name: 'Save caller enquiry' }).click();
+  await expect(editor.getByRole('alert')).toContainText('already has an open enquiry');
+  await page.keyboard.press('Escape');
+  await lead.getByRole('button', { name: 'Assign follow-up' }).click();
+  await page.getByLabel('Contact agent').selectOption('crmagent');
+  await page.getByRole('button', { name: 'Save assignment' }).click();
+  const task = agent.getByRole('row', { name: /Meera Joshi/ });
+  await agent.reload();
+  await task.getByRole('button', { name: 'Record contact' }).click();
+  await agent.getByLabel('Contact outcome').selectOption('Reached');
+  await agent.getByRole('button', { name: 'Save contact outcome' }).click();
+  await expect(task).toContainText('Contacted');
+  await expect(task.getByRole('button', { name: 'Book appointment' })).toHaveCount(0);
+  await expect(task.getByRole('button', { name: 'Link patient record' })).toHaveCount(0);
+  await lead.getByRole('button', { name: 'Link patient record' }).click();
+  const link = page.getByRole('dialog', { name: 'Link patient record' });
+  await link.getByLabel('Find registered patient').fill('TC-MERIDIAN-01002');
+  await link.getByLabel('Patient', { exact: true }).selectOption('TC-MERIDIAN-01002');
+  await link.getByRole('button', { name: 'Link patient' }).click();
+  const linked = page.getByRole('row', { name: /TC-MERIDIAN-01002/ });
+  await expect(linked).toContainText('Contacted');
+  await expect(linked).not.toContainText('Not registered');
+  await agent.reload();
+  await expect(
+    agent.getByRole('row', { name: /TC-MERIDIAN-01002/ }).getByRole('button', {
+      name: 'Book appointment',
+    }),
+  ).toBeVisible();
+  await agent.close();
+});
+
 test('converts an assigned enquiry and simulates outreach with current permission', async ({
   page,
 }, testInfo) => {

@@ -7283,7 +7283,8 @@ paths:
   /crm/enquiries:
     post:
       operationId: captureCrmEnquiry
-      summary: Open a facility enquiry for an existing tenant patient.
+      summary: Open a facility enquiry for an existing tenant patient, or for a caller who is not
+        registered yet (send leadName and leadPhone instead of patientId).
       parameters:
         - $ref: '#/components/parameters/Facility'
       requestBody:
@@ -7293,12 +7294,18 @@ paths:
             schema:
               type: object
               required:
-                - patientId
                 - specialty
                 - source
               properties:
                 patientId:
                   type: string
+                leadName:
+                  type: string
+                  minLength: 2
+                  maxLength: 80
+                leadPhone:
+                  type: string
+                  pattern: ^[6-9][0-9]{9}$
                 specialty:
                   type: string
                   enum:
@@ -7412,6 +7419,23 @@ paths:
                     time:
                       type: string
                       pattern: ^(?:[01][0-9]|2[0-3]):(?:00|15|30|45)$
+                - type: object
+                  required:
+                    - enquiryId
+                    - version
+                    - action
+                    - patientId
+                  properties:
+                    enquiryId:
+                      type: string
+                    version:
+                      type: string
+                      pattern: ^[0-9]+$
+                    action:
+                      type: string
+                      const: link
+                    patientId:
+                      type: string
                 - type: object
                   required:
                     - enquiryId

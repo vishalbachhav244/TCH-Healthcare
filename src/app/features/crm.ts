@@ -21,9 +21,22 @@ import {
 } from '../domain/engagement';
 import { dayInIndia, shiftDay, specialties, type Specialty } from '../domain/operations';
 
-type Editor = { kind: 'capture' } | { kind: EnquiryAction | 'history'; row: EnquiryRow };
+type Editor =
+  | { kind: 'capture' }
+  | { kind: 'lead' }
+  | { kind: EnquiryAction | 'history'; row: EnquiryRow };
 const labels = {
   capture: { title: 'Capture enquiry', save: 'Save enquiry', notice: 'Enquiry added.' },
+  lead: {
+    title: 'Capture new caller',
+    save: 'Save caller enquiry',
+    notice: 'Caller enquiry added. Link a patient record before booking.',
+  },
+  link: {
+    title: 'Link patient record',
+    save: 'Link patient',
+    notice: 'Patient record linked. The enquiry can now be booked.',
+  },
   assign: { title: 'Assign follow-up', save: 'Save assignment', notice: 'Follow-up assigned.' },
   contact: {
     title: 'Record contact',
@@ -71,6 +84,8 @@ export class Crm {
   );
   protected readonly form = this.forms.group({
     patientId: [''],
+    leadName: [''],
+    leadPhone: [''],
     specialty: this.forms.control<Specialty | ''>(''),
     source: this.forms.control<EnquirySource | ''>(''),
     assignee: [''],
@@ -100,7 +115,10 @@ export class Crm {
     return {
       ...this.scope(),
       q,
-      facility: this.editor()?.kind === 'capture' && q.length >= 2 ? this.editorFacility : '',
+      facility:
+        ['capture', 'link'].includes(this.editor()?.kind ?? '') && q.length >= 2
+          ? this.editorFacility
+          : '',
     };
   });
   protected readonly patients = facilityQuery(this.patientScope, ({ token, facility, q }) =>
@@ -164,9 +182,10 @@ export class Crm {
     const actions: (EnquiryAction | 'history')[] = [];
     if (row.status !== 'Booked' && row.status !== 'Closed' && this.store.writeAllowed('crm')) {
       if (this.canAssign()) actions.push('assign');
+      if (this.canAssign() && row.lead) actions.push('link');
       if (row.assignee === this.store.session()?.account) {
         actions.push('contact');
-        if (row.status === 'Contacted') actions.push('book');
+        if (row.status === 'Contacted' && !row.lead) actions.push('book');
       }
       actions.push('close');
     }
@@ -203,7 +222,23 @@ export class Crm {
     this.notice.set('');
     this.busy.set(true);
     try {
-      if (edit.kind === 'capture') {
+      if (edit.kind === 'lead') {
+        if (
+          !fields.leadName.trim() ||
+          !fields.leadPhone.trim() ||
+          !fields.source ||
+          !fields.specialty
+        ) {
+          this.error.set('Enter the caller name, mobile number, source and specialty.');
+          return;
+        }
+        await this.api.captureEnquiry(token, facility, {
+          leadName: fields.leadName,
+          leadPhone: fields.leadPhone,
+          source: fields.source,
+          specialty: fields.specialty,
+        });
+      } else if (edit.kind === 'capture') {
         if (!fields.patientId || !fields.source || !fields.specialty) {
           this.error.set('Choose a patient, source and specialty.');
           return;
@@ -222,7 +257,7 @@ export class Crm {
         await this.api.updateEnquiry(token, facility, edit.row, change);
       }
       this.status.set('');
-      if (edit.kind === 'capture') this.search.set('');
+      if (edit.kind === 'capture' || edit.kind === 'lead') this.search.set('');
       this.notice.set(labels[edit.kind].notice);
       dialog.close();
     } catch (error) {
@@ -249,6 +284,8 @@ export class Crm {
           : undefined;
       case 'close':
         return fields.reason ? { action, reason: fields.reason } : undefined;
+      case 'link':
+        return fields.patientId ? { action, patientId: fields.patientId } : undefined;
     }
   }
 }
