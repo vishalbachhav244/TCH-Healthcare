@@ -510,6 +510,9 @@ export async function handle(request: HttpRequest<unknown>): Promise<unknown> {
         patient,
         facility: facility.name,
         profile: profile?.tenantId === facility.tenantId ? profile : null,
+        ...(session.facilityAccess[facility.id]?.workspaces.includes('D10')
+          ? { visits: await patientVisits(facility.id, patientId) }
+          : {}),
       } satisfies PatientProfileView;
     }
     case 'patients':
@@ -862,4 +865,22 @@ export async function handle(request: HttpRequest<unknown>): Promise<unknown> {
     default:
       throw new ApiError(404, 'Resource not found.');
   }
+}
+
+async function patientVisits(facilityId: string, patientId: string) {
+  const rows = await db.appointments
+    .where('facilityId')
+    .equals(facilityId)
+    .filter((row) => row.patientId === patientId)
+    .toArray();
+  rows.sort((a, b) => (b.day + b.time).localeCompare(a.day + a.time));
+  const recent = rows.slice(0, 10);
+  const clinicians = await db.practitioners.bulkGet(recent.map((row) => row.practitionerId));
+  return recent.map(({ id, day, time, status }, index) => ({
+    id,
+    day,
+    time,
+    status,
+    clinician: clinicians[index]?.name ?? 'Clinician unavailable',
+  }));
 }

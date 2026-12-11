@@ -75,3 +75,35 @@ dd {
     gap: 0.14rem;
   }
 }
+.visit-list {
+  margin: 0.5rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+.visit-list li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding-block: 0.7rem;
+}
+.visit-list li + li {
+  border-block-start: 1px solid var(--line);
+}
+:host-context([data-experience='clinical']) .profile-identity {
+  padding: 0.9rem 1rem;
+  color: var(--ink);
+  background: var(--accent-soft);
+  border-radius: var(--radius);
+}
+:host-context([data-experience='clinical']) .profile-identity .profile-subtitle {
+  color: var(--muted);
+}
+:host-context([data-experience='clinical']) .profile-avatar {
+  color: var(--on-accent);
+  background: var(--teal);
+}
+:host-context([data-experience='clinical']) .profile-name {
+  font-size: 1.35rem;
+}

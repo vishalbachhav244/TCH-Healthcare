@@ -1,10 +1,11 @@
 import { DatePipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, input } from '@angular/core';
 import type { PatientProfileView } from '../domain/patient-profile';
+import { StatusTone } from '../design-system/format';
 
 @Component({
   selector: 'tc-patient-profile',
-  imports: [DatePipe],
+  imports: [DatePipe, StatusTone],
   template: `
     <div class="profile-identity">
       <span class="profile-avatar" aria-hidden="true">{{ patient().initials }}</span>
@@ -57,6 +58,26 @@ import type { PatientProfileView } from '../domain/patient-profile';
         </dl>
       </section>
     }
+    @if (visits(); as rows) {
+      <section class="panel profile-group" aria-label="Visit history">
+        <h2>Visit history</h2>
+        @if (rows.length) {
+          <ul class="visit-list">
+            @for (visit of rows; track visit.id) {
+              <li>
+                <span
+                  ><strong>{{ visit.day + 'T12:00Z' | date: 'd MMM y' : 'UTC' }}</strong>
+                  {{ visit.time }} · {{ visit.clinician }}</span
+                >
+                <span [class]="visit.status | statusTone">{{ visit.status }}</span>
+              </li>
+            }
+          </ul>
+        } @else {
+          <p class="profile-subtitle">No appointments at this facility yet.</p>
+        }
+      </section>
+    }
   `,
   styleUrl: './patient-profile-card.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -65,4 +86,5 @@ export class PatientProfileCard {
   readonly patient = input.required<PatientProfileView['patient']>();
   readonly facility = input.required<PatientProfileView['facility']>();
   readonly profile = input.required<PatientProfileView['profile']>();
+  readonly visits = input<PatientProfileView['visits']>();
 }

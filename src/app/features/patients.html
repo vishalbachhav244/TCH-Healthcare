@@ -116,6 +116,7 @@
       profileResponse.state === 'ready' && profileResponse.data.patient.id === selectedPatient()
     ) {
       <tc-patient-profile
+        [visits]="profileResponse.data.visits"
         [patient]="profileResponse.data.patient"
         [facility]="profileResponse.data.facility"
         [profile]="profileResponse.data.profile"

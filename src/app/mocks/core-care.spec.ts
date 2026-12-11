@@ -5,6 +5,7 @@ import { beforeAll, expect, it, vi } from 'vitest';
 import { dayInIndia, invoiceStatus, shiftDay, type Session } from '../domain/operations';
 import type { PatientPortal } from '../domain/portal';
 import type { PharmacyData } from '../domain/pharmacy';
+import type { PatientProfileView } from '../domain/patient-profile';
 import type { TimelineEvent } from '../domain/timeline';
 import { demoAccountPassword } from './credentials';
 import { db, initialize } from './database';
@@ -402,4 +403,23 @@ it('marks a booking as missed only after its grace period and at the current ver
     version: version + 1,
   });
   await expect(mark(version + 1)).rejects.toMatchObject({ status: 409 });
+}, 60_000);
+
+it('shows visit history on the patient record only to staff who manage appointments', async () => {
+  const reception = await login('reception');
+  const patientId = (await db.appointments.where('facilityId').equals(facility).first())!.patientId;
+  const record = (await send(
+    'GET',
+    'patients/profile?patientId=' + patientId,
+    undefined,
+    reception,
+  )) as PatientProfileView;
+  expect(record.visits?.length).toBeGreaterThan(0);
+  expect(Object.keys(record.visits![0]).sort()).toEqual([
+    'clinician',
+    'day',
+    'id',
+    'status',
+    'time',
+  ]);
 }, 60_000);

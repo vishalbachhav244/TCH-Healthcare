@@ -8340,6 +8340,19 @@ components:
           oneOf:
             - { $ref: '#/components/schemas/PatientProfile' }
             - { type: 'null' }
+        visits:
+          type: array
+          maxItems: 10
+          description: Recent bookings at this facility, only for staff who manage appointments.
+          items:
+            type: object
+            required: [id, day, time, status, clinician]
+            properties:
+              id: { type: string }
+              day: { type: string, format: date }
+              time: { type: string }
+              status: { type: string }
+              clinician: { type: string }
     Practitioner:
       type: 'object'
       required: ['id', 'facilityId', 'name', 'specialty']
