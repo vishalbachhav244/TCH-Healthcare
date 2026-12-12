@@ -16,7 +16,7 @@ h2 {
   margin: 0.1rem 0;
 }
 tc-plan-rings {
-  --rings-size: 5.75rem;
+  --rings-size: 7rem;
   flex: none;
 }
 ul {
@@ -87,4 +87,39 @@ small {
   from {
     scale: 0.5;
   }
+}
+
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem 1.2rem;
+  margin: 0.8rem 0 0;
+}
+.legend div {
+  display: flex;
+  gap: 0.45rem;
+  align-items: baseline;
+  font-size: 0.9rem;
+}
+.legend dt {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  color: #e6e9ff;
+}
+.legend dd {
+  margin: 0;
+  font-weight: 700;
+}
+.legend i {
+  inline-size: 0.6rem;
+  block-size: 0.6rem;
+  border-radius: 50%;
+  background: #5aa2ff;
+}
+.legend i.mint {
+  background: #4fe0a0;
+}
+.legend i.amber {
+  background: #ffb43d;
 }

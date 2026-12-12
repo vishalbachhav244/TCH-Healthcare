@@ -29,6 +29,16 @@ import type { PatientMedication } from '../domain/pharmacy';
           <tc-plan-rings [rings]="rings()" />
         }
       </header>
+      @if (legend().length) {
+        <dl class="legend">
+          @for (row of legend(); track row.key) {
+            <div>
+              <dt><i [class]="row.tone"></i>{{ row.label }}</dt>
+              <dd>{{ row.value }}</dd>
+            </div>
+          }
+        </dl>
+      }
       <ul>
         @for (item of medications(); track item.id) {
           <li>
@@ -104,6 +114,21 @@ export class CareToday {
       : []),
     ...(this.balanceDue() ? [{ key: 'bills', done: 0, total: 1, tone: 'amber' as const }] : []),
   ]);
+  protected readonly legend = computed(() =>
+    this.rings().map((ring) => ({
+      key: ring.key,
+      tone: ring.tone,
+      label: ring.key === 'medicines' ? 'Medicines' : ring.key === 'visit' ? 'Visit' : 'Bill',
+      value:
+        ring.key === 'medicines'
+          ? ring.done + ' of ' + ring.total
+          : ring.key === 'visit'
+            ? ring.done
+              ? 'Checked in'
+              : 'Not yet'
+            : 'Due',
+    })),
+  );
   protected readonly summary = computed(() => {
     if (!this.total()) return 'No medicines to track today.';
     if (this.done() === this.total()) return 'All medicines marked for today.';

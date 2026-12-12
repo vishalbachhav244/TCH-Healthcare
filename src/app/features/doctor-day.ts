@@ -18,6 +18,20 @@ import type { AppointmentRow } from '../domain/operations';
   selector: 'tc-doctor-day',
   imports: [NgIcon, VitalTiles],
   template: `
+    <section class="glance" aria-label="Day at a glance">
+      <div>
+        <strong>{{ counts().waiting }}</strong
+        ><span>Waiting</span>
+      </div>
+      <div>
+        <strong>{{ counts().inRoom }}</strong
+        ><span>With you</span>
+      </div>
+      <div>
+        <strong>{{ day().tasks.length }}</strong
+        ><span>To review</span>
+      </div>
+    </section>
     @if (next(); as row) {
       <section class="next-patient" aria-label="Next patient">
         <span class="token" aria-hidden="true">{{ row.ticket?.number }}</span>
@@ -165,6 +179,16 @@ export class DoctorDay {
         ? minutes + ' min'
         : Math.floor(minutes / 60) + ' h ' + (minutes % 60) + ' min';
   }
+
+  protected readonly counts = computed(() => {
+    const queue = this.day().queue;
+    return {
+      waiting: queue.filter(
+        (row) => row.ticket?.status === 'Waiting' || row.ticket?.status === 'Called',
+      ).length,
+      inRoom: queue.filter((row) => row.ticket?.status === 'In consultation').length,
+    };
+  });
 
   protected readonly rest = computed(() => this.day().queue.slice(1));
 

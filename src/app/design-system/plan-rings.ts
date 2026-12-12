@@ -36,25 +36,33 @@ let nextId = 0;
       <g transform="rotate(-90 50 50)">
         @for (ring of drawn(); track ring.key) {
           <circle class="track" cx="50" cy="50" [attr.r]="ring.radius" />
-          <circle
-            class="arc"
-            cx="50"
-            cy="50"
-            pathLength="100"
-            [attr.r]="ring.radius"
-            [attr.stroke]="'url(#' + id + ring.tone + ')'"
-            [style.--fill]="ring.fraction * 100"
-            [style.--glow]="ring.glow"
-            [style.--order]="ring.order"
-          />
+          @if (ring.fraction > 0) {
+            <circle
+              class="arc"
+              cx="50"
+              cy="50"
+              pathLength="100"
+              [attr.r]="ring.radius"
+              [attr.stroke]="'url(#' + id + ring.tone + ')'"
+              [style.--fill]="ring.fraction * 100"
+              [style.--glow]="ring.glow"
+              [style.--order]="ring.order"
+            />
+          }
         }
       </g>
+      @if (rings().length) {
+        <text x="50" y="50" text-anchor="middle" dominant-baseline="central">
+          <tspan class="pct">{{ percent() }}</tspan>
+          <tspan class="sign">%</tspan>
+        </text>
+      }
     </svg>
   `,
   styles: `
     :host {
       display: block;
-      inline-size: var(--rings-size, 5.75rem);
+      inline-size: var(--rings-size, 7rem);
       aspect-ratio: 1;
     }
     svg {
@@ -65,8 +73,20 @@ let nextId = 0;
     }
     circle {
       fill: none;
-      stroke-width: 9;
+      stroke-width: 8;
       stroke-linecap: round;
+    }
+    text {
+      fill: #fff;
+      font-weight: 700;
+      letter-spacing: -0.04em;
+    }
+    .pct {
+      font-size: 17px;
+    }
+    .sign {
+      font-size: 9px;
+      opacity: 0.8;
     }
     .track {
       stroke: #ffffff2e;
@@ -98,13 +118,19 @@ export class PlanRings {
     key,
     ...tones[key],
   }));
+  protected readonly percent = computed(() => {
+    const rings = this.rings().filter((ring) => ring.total > 0);
+    if (!rings.length) return 0;
+    const sum = rings.reduce((total, ring) => total + Math.min(1, ring.done / ring.total), 0);
+    return Math.round((sum / rings.length) * 100);
+  });
   protected readonly drawn = computed(() =>
     this.rings().map((ring, order) => ({
       key: ring.key,
       tone: ring.tone,
       glow: tones[ring.tone].glow,
       order,
-      radius: 43 - order * 14,
+      radius: 44 - order * 12,
       fraction: ring.total > 0 ? Math.min(1, ring.done / ring.total) : 0,
     })),
   );

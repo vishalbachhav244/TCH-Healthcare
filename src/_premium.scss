@@ -407,3 +407,89 @@ main
     stroke-dashoffset: 0;
   }
 }
+
+// The visit that matters today is the hero of the Summary.
+.portal-view .care-card.visit-hero {
+  position: relative;
+  overflow: hidden;
+  background: linear-gradient(135deg, #0a63e6, #0a4fb8 55%, #1b7bff);
+  background-size: 200% 200%;
+  box-shadow:
+    0 22px 44px -14px #0a63e680,
+    inset 0 1px 0 #ffffff59;
+  color: #fff;
+  --care-accent: #ffffffc7;
+}
+.portal-view .visit-hero::before,
+.portal-view .visit-hero::after {
+  content: '';
+  position: absolute;
+  border-radius: 50%;
+  filter: blur(30px);
+  opacity: 0.45;
+  pointer-events: none;
+}
+.portal-view .visit-hero::before {
+  inline-size: 10rem;
+  block-size: 10rem;
+  inset: -3.5rem -2.5rem auto auto;
+  background: #6fb1ff;
+}
+.portal-view .visit-hero::after {
+  inline-size: 7.5rem;
+  block-size: 7.5rem;
+  inset: auto auto -3rem -2rem;
+  background: #2fd3c2;
+}
+.portal-view .visit-hero > * {
+  position: relative;
+  z-index: 1;
+}
+.portal-view .visit-hero .care-row,
+.portal-view .care-card.visit-hero .care-copy small,
+.portal-view .visit-hero .care-chevron,
+.portal-view .visit-hero .care-symbol,
+.portal-view .visit-hero .care-action {
+  color: #fff;
+}
+.portal-view .care-card.visit-hero .care-copy small {
+  opacity: 0.85;
+}
+.portal-view .visit-hero .care-category {
+  font-size: 0.8rem;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+.portal-view .visit-hero .care-copy strong {
+  font-size: 1.7rem;
+  letter-spacing: -0.035em;
+}
+.portal-view .visit-hero > .care-action-group {
+  border-block-start-color: #ffffff33;
+}
+.portal-view .visit-hero .care-action:hover {
+  background: #ffffff1f;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .portal-view .care-card.visit-hero {
+    animation: hero-shift 12s ease-in-out infinite;
+  }
+  .portal-view .visit-hero::before,
+  .portal-view .visit-hero::after {
+    animation: hero-float 9s ease-in-out infinite;
+  }
+  .portal-view .visit-hero::after {
+    animation-delay: -4s;
+  }
+}
+@keyframes hero-shift {
+  50% {
+    background-position: 100% 100%;
+  }
+}
+@keyframes hero-float {
+  50% {
+    translate: -18px 14px;
+    scale: 1.1;
+  }
+}
