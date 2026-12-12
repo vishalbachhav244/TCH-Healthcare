@@ -10,13 +10,13 @@ import {
 import { NgIcon } from '@ng-icons/core';
 import { SessionStore } from '../core/session';
 import { tapFeedback } from '../design-system/haptics';
-import { Ring } from '../design-system/ring';
+import { PlanRings, type PlanRing } from '../design-system/plan-rings';
 import { DoseLog } from '../domain/dose-log';
 import type { PatientMedication } from '../domain/pharmacy';
 
 @Component({
   selector: 'tc-care-today',
-  imports: [NgIcon, Ring],
+  imports: [NgIcon, PlanRings],
   template: `
     <section class="care-today" aria-labelledby="care-today-heading">
       <header>
@@ -25,8 +25,8 @@ import type { PatientMedication } from '../domain/pharmacy';
           <h2 id="care-today-heading">Your plan</h2>
           <p role="status">{{ summary() }}</p>
         </div>
-        @if (total()) {
-          <tc-ring [done]="done()" [total]="total()" />
+        @if (rings().length) {
+          <tc-plan-rings [rings]="rings()" />
         }
       </header>
       <ul>
@@ -73,6 +73,7 @@ export class CareToday {
   readonly day = input.required<string>();
   readonly visitTime = input<string>('');
   readonly balanceDue = input(false);
+  readonly checkedIn = input(false);
   readonly openVisit = output<void>();
   readonly openBills = output<void>();
   private readonly session = inject(SessionStore);
@@ -94,6 +95,15 @@ export class CareToday {
   protected readonly done = computed(
     () => this.medications().filter(({ id }) => this.taken().has(id)).length,
   );
+  protected readonly rings = computed<PlanRing[]>(() => [
+    ...(this.total()
+      ? [{ key: 'medicines', done: this.done(), total: this.total(), tone: 'sky' as const }]
+      : []),
+    ...(this.visitTime() || this.checkedIn()
+      ? [{ key: 'visit', done: this.checkedIn() ? 1 : 0, total: 1, tone: 'mint' as const }]
+      : []),
+    ...(this.balanceDue() ? [{ key: 'bills', done: 0, total: 1, tone: 'amber' as const }] : []),
+  ]);
   protected readonly summary = computed(() => {
     if (!this.total()) return 'No medicines to track today.';
     if (this.done() === this.total()) return 'All medicines marked for today.';

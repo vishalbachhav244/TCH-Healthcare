@@ -15,8 +15,9 @@ h2 {
   font-size: 1.75rem;
   margin: 0.1rem 0;
 }
-tc-ring {
-  --ring-color: #7df0c4;
+tc-plan-rings {
+  --rings-size: 5.75rem;
+  flex: none;
 }
 ul {
   display: grid;

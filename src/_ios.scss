@@ -639,8 +639,22 @@ dialog::backdrop {
   border-radius: 28px;
 }
 .app-shell.portal-shell .patient-tabs [aria-current] {
-  background: var(--fill-strong);
   color: var(--teal);
+}
+// One highlight glides between the destinations instead of each tab painting its own.
+.app-shell.portal-shell .patient-tabs::before {
+  content: '';
+  position: absolute;
+  inset-block: 5px;
+  inset-inline-start: 5px;
+  inline-size: calc((100% - 10px) / 4);
+  border-radius: 28px;
+  background: var(--fill-strong);
+  translate: calc(var(--tab, 0) * 100%) 0;
+  pointer-events: none;
+}
+.app-shell.portal-shell .patient-tabs a {
+  position: relative;
 }
 .app-shell.portal-shell .patient-tabs .dock-icon {
   min-block-size: 1.7rem;
@@ -668,6 +682,9 @@ dialog::backdrop {
   }
   .app-shell.portal-shell .patient-tabs a:active {
     transform: scale(0.94);
+  }
+  .app-shell.portal-shell .patient-tabs::before {
+    transition: translate 0.55s var(--spring);
   }
 }
 

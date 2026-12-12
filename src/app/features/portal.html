@@ -193,6 +193,7 @@
                 : ''
             "
             [balanceDue]="outstanding() > 0"
+            [checkedIn]="!!(visit && visit.ticket && visit.appointment.day === today)"
             (openVisit)="go('visits')"
             (openBills)="go('billing')"
           />
@@ -598,7 +599,7 @@
   }
 </div>
 
-<nav class="patient-tabs" aria-label="Patient navigation">
+<nav class="patient-tabs" aria-label="Patient navigation" [style.--tab]="tabIndex()">
   @for (item of tabs; track item.id) {
     <a
       [routerLink]="[]"

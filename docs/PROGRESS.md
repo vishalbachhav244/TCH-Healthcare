@@ -419,3 +419,11 @@ The visual review covered the existing live desktop screens and the updated Chro
 ## 12 December 2026: reopening a closed collection day
 
 - Finance can reopen a closed collection day within 7 days by giving a reason of 10 to 200 characters. The day unlocks for corrections, the earlier close (counted amount, who and when) stays in a visible "Reopened before" history, and the day is reconciled and closed again as before.
+
+## 12 December 2026: premium phone polish (concept C)
+
+- Today's plan on the patient Summary now draws concentric gradient rings for medicines taken, visit check-in and an open bill, with the same figures kept as text beside them (new `PlanRings`).
+- The patient dock highlight now glides between destinations with a spring instead of each tab painting its own.
+- The full health trend chart can be scrubbed by finger or pointer, showing the nearest reading and its date.
+- The installed app (home-screen launch only, once per session) shows a short launch screen. Browser tabs are unaffected.
+- Design concepts A, B and C were shared as mock-ups first; only parts that fit the existing iOS-style shell were built. Not built yet: a live-activity pill and dark ambient glow. Not checked: a physical iPhone and the installed launch screen.

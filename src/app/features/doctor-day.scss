@@ -148,6 +148,64 @@ summary:hover,
 .who small {
   display: block;
 }
+.live-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  margin-block-start: 0.35rem;
+  padding: 0.25rem 0.7rem;
+  border-radius: 999px;
+  background: var(--tint-green, #e6f6ec);
+  color: var(--c-green, #1e7d4a);
+  font-size: 0.85rem;
+  font-weight: 700;
+}
+.dot {
+  position: relative;
+  inline-size: 0.5rem;
+  block-size: 0.5rem;
+  border-radius: 50%;
+  background: currentColor;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .dot::after {
+    content: '';
+    position: absolute;
+    inset: -0.25rem;
+    border: 2px solid currentColor;
+    border-radius: 50%;
+    animation: live-ping 1.6s ease-out infinite;
+  }
+  section {
+    animation: day-rise 0.6s var(--motion-ease) both;
+  }
+  .waiting {
+    animation-delay: 80ms;
+  }
+  .tray {
+    animation-delay: 160ms;
+  }
+  .task:active,
+  summary:active {
+    transform: scale(0.97);
+  }
+}
+@keyframes live-ping {
+  from {
+    transform: scale(0.4);
+    opacity: 1;
+  }
+  to {
+    transform: scale(1.6);
+    opacity: 0;
+  }
+}
+@keyframes day-rise {
+  from {
+    opacity: 0;
+    translate: 0 14px;
+  }
+}
 .warn {
   color: var(--c-red);
   font-size: 0.8rem;

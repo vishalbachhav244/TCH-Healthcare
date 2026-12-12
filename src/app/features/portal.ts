@@ -218,6 +218,12 @@ export class Portal {
     if (view === 'family' || view === 'preferences') return 'sharing';
     return view;
   });
+  protected readonly tabIndex = computed(() =>
+    Math.max(
+      0,
+      tabs.findIndex((item) => item.id === this.tab()),
+    ),
+  );
   private readonly fromSummary = toSignal(
     this.route.queryParamMap.pipe(map((params) => params.get('from') === 'summary')),
     { initialValue: false },

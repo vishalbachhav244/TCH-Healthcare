@@ -339,3 +339,71 @@ main
     }
   }
 }
+
+// Launch screen for the installed app.
+.launch-splash {
+  position: fixed;
+  z-index: 1000;
+  inset: 0;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 1rem;
+  background: var(--background);
+  color: var(--ink);
+  pointer-events: none;
+}
+.launch-splash strong {
+  font-size: 1.6rem;
+  letter-spacing: -0.03em;
+}
+.launch-logo {
+  display: grid;
+  place-items: center;
+  inline-size: 5.75rem;
+  block-size: 5.75rem;
+  border-radius: 1.75rem;
+  background: linear-gradient(145deg, #2a86ff, #0a4fb8);
+  box-shadow: 0 24px 50px -12px #0a63e699;
+}
+.launch-logo svg {
+  inline-size: 3.25rem;
+  block-size: 3.25rem;
+  fill: none;
+  stroke: #fff;
+  stroke-width: 3.2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .launch-splash {
+    animation: launch-out 0.5s ease 1.2s forwards;
+  }
+  .launch-logo {
+    animation: launch-in 0.8s var(--spring) both;
+  }
+  .launch-logo svg {
+    stroke-dasharray: 140;
+    stroke-dashoffset: 140;
+    animation: launch-draw 1s var(--motion-ease) 0.3s forwards;
+  }
+  .launch-splash strong {
+    animation: fade-in 0.6s ease 0.4s both;
+  }
+}
+@keyframes launch-out {
+  to {
+    opacity: 0;
+  }
+}
+@keyframes launch-in {
+  from {
+    scale: 0.6;
+    opacity: 0;
+  }
+}
+@keyframes launch-draw {
+  to {
+    stroke-dashoffset: 0;
+  }
+}

@@ -1,5 +1,5 @@
 import { DatePipe, DecimalPipe } from '@angular/common';
-import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, input, signal } from '@angular/core';
 import type { HealthMeasurement } from '../domain/health-measurements';
 
 const dateValue = (day: string) => Date.parse(day + 'T00:00:00Z');
@@ -16,31 +16,58 @@ const dateValue = (day: string) => Date.parse(day + 'T00:00:00Z');
           }
         </div>
       }
-      <svg viewBox="0 0 100 100" preserveAspectRatio="none" focusable="false">
-        @if (!compact()) {
-          @for (y of [5, 35, 65, 95]; track y) {
-            <path class="rule" [attr.d]="'M 3 ' + y + ' H 97'" vector-effect="non-scaling-stroke" />
+      <div class="canvas">
+        <svg
+          viewBox="0 0 100 100"
+          preserveAspectRatio="none"
+          focusable="false"
+          (pointermove)="scrub($event)"
+          (pointerdown)="scrub($event)"
+          (pointerleave)="hovered.set(null)"
+        >
+          @if (!compact()) {
+            @for (y of [5, 35, 65, 95]; track y) {
+              <path
+                class="rule"
+                [attr.d]="'M 3 ' + y + ' H 97'"
+                vector-effect="non-scaling-stroke"
+              />
+            }
+            @for (x of [3, 26.5, 50, 73.5, 97]; track x) {
+              <path
+                class="rule"
+                [attr.d]="'M ' + x + ' 5 V 95'"
+                vector-effect="non-scaling-stroke"
+              />
+            }
           }
-          @for (x of [3, 26.5, 50, 73.5, 97]; track x) {
-            <path class="rule" [attr.d]="'M ' + x + ' 5 V 95'" vector-effect="non-scaling-stroke" />
-          }
-        }
-        @for (series of layout().series; track $index; let secondary = $index) {
-          <polyline
-            [attr.points]="series.path"
-            [class.secondary]="secondary"
-            vector-effect="non-scaling-stroke"
-          />
-          @for (point of compact() ? series.points.slice(-1) : series.points; track point.id) {
-            <path
-              class="marker"
+          @for (series of layout().series; track $index; let secondary = $index) {
+            <polyline
+              [attr.points]="series.path"
               [class.secondary]="secondary"
-              [attr.d]="'M ' + point.x + ' ' + point.y + ' h 0.02'"
+              vector-effect="non-scaling-stroke"
+            />
+            @for (point of compact() ? series.points.slice(-1) : series.points; track point.id) {
+              <path
+                class="marker"
+                [class.secondary]="secondary"
+                [attr.d]="'M ' + point.x + ' ' + point.y + ' h 0.02'"
+                vector-effect="non-scaling-stroke"
+              />
+            }
+          }
+          @if (tip(); as tip) {
+            <path
+              class="cursor"
+              [attr.d]="'M ' + tip.x + ' 5 V 95'"
               vector-effect="non-scaling-stroke"
             />
           }
+        </svg>
+        @if (tip(); as tip) {
+          <span class="tip" [style.left.%]="tip.x">{{ tip.label }}</span>
         }
-      </svg>
+      </div>
       @if (!compact()) {
         <div class="axis days">
           <span>{{ start() + 'T00:00Z' | date: 'd MMM' : 'UTC' }}</span>
@@ -65,13 +92,38 @@ const dateValue = (day: string) => Date.parse(day + 'T00:00:00Z');
       display: block;
       height: 2.65rem;
     }
+    .canvas {
+      position: relative;
+      grid-area: 1 / 1;
+      min-inline-size: 0;
+      min-block-size: 0;
+    }
     svg {
       display: block;
       width: 100%;
       height: 100%;
       overflow: visible;
-      grid-area: 1 / 1;
       color: var(--trend-color);
+      touch-action: pan-y;
+    }
+    .cursor {
+      stroke: var(--muted);
+      stroke-width: 1;
+      stroke-dasharray: 3 4;
+    }
+    .tip {
+      position: absolute;
+      inset-block-start: -1.6rem;
+      translate: -50% 0;
+      padding: 0.2rem 0.5rem;
+      border-radius: 0.6rem;
+      background: var(--ink);
+      color: var(--surface);
+      font-size: 0.8125rem;
+      font-weight: 600;
+      white-space: nowrap;
+      pointer-events: none;
+      font-variant-numeric: tabular-nums;
     }
     polyline,
     path {
@@ -120,6 +172,45 @@ export class HealthTrendChart {
   readonly start = input.required<string>();
   readonly end = input.required<string>();
   readonly compact = input(false);
+
+  protected readonly hovered = signal<number | null>(null);
+
+  protected readonly tip = computed(() => {
+    const index = this.hovered();
+    const point = index === null ? undefined : this.layout().series[0]?.points[index];
+    const reading = index === null ? undefined : this.readings()[index];
+    if (this.compact() || !point || !reading) return undefined;
+    const value =
+      reading.metric === 'pressure'
+        ? reading.value + '/' + reading.diastolic
+        : String(Math.round(reading.value * 100) / 100);
+    const day = new Date(reading.day + 'T00:00:00Z').toLocaleDateString('en-IN', {
+      day: 'numeric',
+      month: 'short',
+      timeZone: 'UTC',
+    });
+    return { x: Math.min(88, Math.max(12, point.x)), label: value + ' · ' + day };
+  });
+
+  /** Follows a finger or pointer along the chart and names the nearest reading. */
+  protected scrub(event: PointerEvent) {
+    if (this.compact()) return;
+    const svg = event.currentTarget as SVGSVGElement;
+    const box = svg.getBoundingClientRect();
+    if (!box.width) return;
+    const x = ((event.clientX - box.left) / box.width) * 100;
+    const points = this.layout().series[0]?.points ?? [];
+    let nearest = -1;
+    let distance = Infinity;
+    points.forEach((point, index) => {
+      const gap = Math.abs(point.x - x);
+      if (gap < distance) {
+        distance = gap;
+        nearest = index;
+      }
+    });
+    this.hovered.set(nearest < 0 ? null : nearest);
+  }
 
   protected readonly layout = computed(() => {
     const readings = this.readings();

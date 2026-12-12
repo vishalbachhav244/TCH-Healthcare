@@ -1,4 +1,13 @@
-import { ChangeDetectionStrategy, Component, computed, input, output } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  DestroyRef,
+  computed,
+  inject,
+  input,
+  output,
+  signal,
+} from '@angular/core';
 import { NgIcon } from '@ng-icons/core';
 import { VitalTiles } from './vital-tiles';
 import { vitalReadings, type ClinicalDay } from '../domain/clinical-day';
@@ -17,6 +26,11 @@ import type { AppointmentRow } from '../domain/operations';
             {{ row.ticket?.status === 'In consultation' ? 'In your room' : 'Next patient' }}
           </p>
           <p class="name">{{ row.patient.name }}</p>
+          @if (row.ticket?.status === 'In consultation') {
+            <p class="live-pill" role="status">
+              <span class="dot" aria-hidden="true"></span>In room {{ inRoom(row) }}
+            </p>
+          }
           <p class="meta">
             Age {{ row.patient.age }} · Token {{ row.ticket?.number }}
             @if (row.ticket?.status !== 'In consultation') {
@@ -134,6 +148,23 @@ export class DoctorDay {
   readonly start = output<AppointmentRow>();
   readonly open = output<AppointmentRow>();
   protected readonly next = computed(() => this.day().queue[0]);
+  private readonly now = signal(Date.now());
+
+  constructor() {
+    const timer = setInterval(() => this.now.set(Date.now()), 20_000);
+    inject(DestroyRef).onDestroy(() => clearInterval(timer));
+  }
+
+  /** How long the patient has been with the clinician, to the minute. */
+  protected inRoom(row: AppointmentRow) {
+    const since = row.ticket?.calledAt ?? row.ticket?.arrivedAt ?? this.now();
+    const minutes = Math.max(0, Math.floor((this.now() - since) / 60_000));
+    return minutes < 1
+      ? 'just now'
+      : minutes < 60
+        ? minutes + ' min'
+        : Math.floor(minutes / 60) + ' h ' + (minutes % 60) + ' min';
+  }
 
   protected readonly rest = computed(() => this.day().queue.slice(1));
 
