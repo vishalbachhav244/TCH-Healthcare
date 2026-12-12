@@ -135,7 +135,7 @@ export function patientNotifications(
       const update = change ? notificationReadRequest(change.body) : undefined;
       const preferences = await savedPreferences(facilityId, patientId);
 
-      const [appointments, followUps, labOrders, imagingOrders, invoices, events, receipts] =
+      const [appointments, followUps, labOrders, imagingOrders, events, receipts] =
         await Promise.all([
           db.appointments
             .where('facilityId')
@@ -152,11 +152,6 @@ export function patientNotifications(
             .filter((row) => row.facilityId === facilityId && row.status === 'Published')
             .primaryKeys(),
           releasedImaging(facility, patientId),
-          db.invoices
-            .where('facilityId')
-            .equals(facilityId)
-            .filter((row) => row.patientId === patientId)
-            .primaryKeys(),
           db.events
             .where('facilityId')
             .equals(facilityId)
@@ -167,15 +162,27 @@ export function patientNotifications(
             .equals([facilityId, patientId])
             .toArray(),
         ]);
+      // Only the bills and payments named by an event are looked up, so a large ledger is not scanned.
+      const billIds = events
+        .filter((row) => row.type === 'InvoiceCreated')
+        .map((row) => row.entityId);
+      const paymentIds = events
+        .filter((row) => row.type === 'PaymentRecorded')
+        .map((row) => row.entityId);
+      const [bills, paid] = await Promise.all([
+        db.invoices.bulkGet(billIds),
+        db.payments.bulkGet(paymentIds),
+      ]);
+      const ownBill = (bill: { facilityId: string; patientId: string } | undefined) =>
+        bill?.facilityId === facilityId && bill.patientId === patientId;
+      const paidInvoices = await db.invoices.bulkGet(paid.map((row) => row?.invoiceId ?? ''));
       const owned = {
         appointments: new Set(appointments),
         followUps: new Set(followUps),
         labOrders: new Set(labOrders),
         imagingOrders: new Set(imagingOrders.map((order) => order.id)),
-        invoices: new Set(invoices),
-        payments: new Set(
-          (await db.payments.where('invoiceId').anyOf(invoices).primaryKeys()) as string[],
-        ),
+        invoices: new Set(billIds.filter((_, index) => ownBill(bills[index]))),
+        payments: new Set(paymentIds.filter((_, index) => ownBill(paidInvoices[index]))),
       };
       const read = new Map(receipts.map(({ notificationId, readAt }) => [notificationId, readAt]));
       const notices = events

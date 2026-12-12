@@ -276,6 +276,7 @@ export async function handle(request: HttpRequest<unknown>): Promise<unknown> {
     'procurement/orders/cancel',
     'workforce/shifts/status',
     'biomedical/maintenance/status',
+    'biomedical/equipment/schedule',
     'hospital-support/tasks/status',
     'patient-transport/trips/status',
     'crm/enquiries/status',

@@ -795,11 +795,18 @@ export async function command(
         case 'biomedical/equipment':
         case 'biomedical/maintenance':
         case 'biomedical/maintenance/status':
+        case 'biomedical/equipment/schedule':
           changed = await biomedicalCommand(
             scope(session, facilityRecord, 'D30', 'biomedical'),
             session,
             payload,
-            path.endsWith('/equipment') ? 'register' : path.endsWith('/status') ? 'update' : 'open',
+            path.endsWith('/equipment')
+              ? 'register'
+              : path.endsWith('/schedule')
+                ? 'schedule'
+                : path.endsWith('/status')
+                  ? 'update'
+                  : 'open',
           );
           break;
         case 'hospital-support/tasks':

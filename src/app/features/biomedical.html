@@ -117,7 +117,18 @@
                     <strong>{{ asset.tag }}</strong
                     ><small>{{ asset.category }}</small>
                   </td>
-                  <td>{{ asset.location }}</td>
+                  <td>
+                    {{ asset.location }}
+                    @let service = serviceOf(asset);
+                    @if (service === 'No schedule') {
+                      <small>No service schedule</small>
+                    } @else {
+                      <small
+                        >Service {{ service === 'Scheduled' ? 'due' : service.toLowerCase() }}
+                        {{ serviceDueOn(asset)! + 'T12:00:00Z' | date: 'd MMM y' : 'UTC' }}</small
+                      >
+                    }
+                  </td>
                   <td>
                     <span [class]="asset.status | statusTone">{{ asset.status }}</span>
                   </td>
@@ -129,6 +140,13 @@
                         (click)="open(editorDialog, { kind: 'open', asset })"
                       >
                         Open work order
+                      </button>
+                      <button
+                        type="button"
+                        class="text-button"
+                        (click)="open(editorDialog, { kind: 'schedule', asset })"
+                      >
+                        Set service schedule
                       </button>
                     } @else if (asset.activeWorkId) {
                       <button
@@ -232,6 +250,29 @@
             <option>{{ item }}</option>
           }
         </select>
+      } @else if (edit.kind === 'schedule') {
+        <p>
+          <strong>{{ edit.asset.tag }}</strong> · {{ edit.asset.category }}
+        </p>
+        <label for="service-every">Preventive service every</label>
+        <select id="service-every" formControlName="serviceEveryDays" required>
+          <option value="">Choose an interval</option>
+          @for (days of intervals; track days) {
+            <option [value]="'' + days">{{ days }} days</option>
+          }
+        </select>
+        <label for="service-last">Last serviced on</label>
+        <input
+          id="service-last"
+          type="date"
+          formControlName="lastServicedOn"
+          [max]="today"
+          required
+        />
+        <p class="subtle">
+          The next service date is counted from this day. Releasing a preventive service work order
+          resets it.
+        </p>
       } @else if (edit.kind === 'open') {
         <p>
           <strong>{{ edit.asset.tag }}</strong> · {{ edit.asset.location }}. Opening the work order

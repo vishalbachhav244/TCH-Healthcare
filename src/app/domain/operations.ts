@@ -361,6 +361,7 @@ export type EventType =
   | 'BiomedicalAssetRegistered'
   | 'MaintenanceOpened'
   | 'MaintenanceUpdated'
+  | 'MaintenanceScheduled'
   | 'SupportRequested'
   | 'SupportUpdated'
   | 'TransportRequested'

@@ -6873,6 +6873,55 @@ paths:
           $ref: '#/components/responses/Error422'
         '503':
           $ref: '#/components/responses/Error503'
+  /biomedical/equipment/schedule:
+    patch:
+      operationId: scheduleBiomedicalService
+      summary: Set how often preventive service is due and the day of the last service.
+      parameters:
+        - *a1
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - assetId
+                - version
+                - serviceEveryDays
+                - lastServicedOn
+              properties:
+                assetId:
+                  type: string
+                version: *a4
+                serviceEveryDays:
+                  type: string
+                  enum:
+                    - '90'
+                    - '180'
+                    - '365'
+                lastServicedOn:
+                  type: string
+                  format: date
+      responses:
+        '200':
+          description: Success.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Command'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '404':
+          $ref: '#/components/responses/Error404'
+        '409':
+          $ref: '#/components/responses/Error409'
+        '422':
+          $ref: '#/components/responses/Error422'
+        '503':
+          $ref: '#/components/responses/Error503'
   /biomedical/maintenance/status:
     patch:
       operationId: updateBiomedicalMaintenance
@@ -12461,6 +12510,12 @@ components:
           type: string
         imagingRoom:
           type: string
+        serviceEveryDays:
+          type: integer
+          description: Days between preventive services, when a schedule is set.
+        lastServicedOn:
+          type: string
+          format: date
         activeWorkId:
           type: string
         status:

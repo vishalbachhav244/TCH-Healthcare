@@ -402,3 +402,8 @@ The visual review covered the existing live desktop screens and the updated Chro
 ## 12 December 2026: bill and payment notifications
 
 - Patients now get a "New bill available" update when an invoice is issued and a "Payment received" update when a payment is recorded. Both link to Bills and can be switched off with a new "Bills and payments" preference. Older saved preferences count as on.
+
+## 12 December 2026: preventive service schedule for equipment
+
+- Biomedical staff can set a service interval (90, 180 or 365 days) and the last service day for an available asset. The register shows when service is due, marks it due soon (within 30 days) or overdue, and counts due or overdue equipment. Releasing a preventive service work order resets the last service day.
+- Open issue: two older browser tests ("takes the doctor from a waiting patient to a signed visit on one screen" and "filters scoped analytics and downloads an aggregate report") passed earlier on 12 December 2026 and failed from about 05:50 IST, on the committed code as well as on this batch. They look time-of-day dependent and are not caused by this change. Not yet diagnosed.

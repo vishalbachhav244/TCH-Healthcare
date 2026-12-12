@@ -6,12 +6,16 @@ import { Api, errorMessage } from '../core/api';
 import { facilityQuery } from '../core/query';
 import { SessionStore } from '../core/session';
 import { StatusTone } from '../design-system/format';
+import { dayInIndia } from '../domain/operations';
 import {
   equipmentLocations,
   maintenanceReasons,
   maintenanceStatuses,
   openMaintenance,
   registeringEquipment,
+  serviceDueOn,
+  serviceIntervals,
+  serviceState,
   type BiomedicalAsset,
   type EquipmentFields,
   type MaintenanceAction,
@@ -24,12 +28,18 @@ type View = 'equipment' | 'orders';
 type Editor =
   | { kind: 'register' }
   | { kind: 'open'; asset: BiomedicalAsset }
+  | { kind: 'schedule'; asset: BiomedicalAsset }
   | { kind: MaintenanceAction; order: MaintenanceRow };
 const prompts = {
   register: {
     title: 'Register equipment',
     confirm: 'Save equipment',
     notice: 'Equipment registered.',
+  },
+  schedule: {
+    title: 'Set service schedule',
+    confirm: 'Save schedule',
+    notice: 'Preventive service schedule saved.',
   },
   open: {
     title: 'Open work order',
@@ -86,6 +96,12 @@ export class Biomedical {
     this.store.facility()?.inpatient ? equipmentLocations : equipmentLocations.slice(0, 1),
   );
   protected readonly reasons = maintenanceReasons;
+  protected readonly today = dayInIndia();
+  protected readonly intervals = serviceIntervals;
+  protected readonly serviceDueOn = serviceDueOn;
+  protected serviceOf(asset: BiomedicalAsset) {
+    return serviceState(asset, this.today);
+  }
   protected readonly statuses = computed(() =>
     this.view() === 'equipment' ? ['Available', 'Unavailable'] : maintenanceStatuses,
   );
@@ -95,6 +111,8 @@ export class Biomedical {
     location: this.forms.control<EquipmentFields['location'] | ''>(''),
     reason: this.forms.control<MaintenanceReason | ''>(''),
     verified: [false],
+    serviceEveryDays: [''],
+    lastServicedOn: [dayInIndia()],
   });
   private readonly scope = computed(() => ({
     token: this.store.session()?.token ?? '',
@@ -120,6 +138,13 @@ export class Biomedical {
         count: data?.equipment.filter((item) => item.status === 'Unavailable').length ?? 0,
       },
       { label: 'Active work orders', count: data?.orders.filter(openMaintenance).length ?? 0 },
+      {
+        label: 'Service due or overdue',
+        count:
+          data?.equipment.filter((item) =>
+            ['Overdue', 'Due soon'].includes(serviceState(item, this.today)),
+          ).length ?? 0,
+      },
     ];
   });
   protected readonly equipment = computed(
@@ -145,7 +170,15 @@ export class Biomedical {
   protected open(dialog: HTMLDialogElement, edit: Editor) {
     this.error.set('');
     this.editor.set(edit);
-    this.form.reset();
+    this.form.reset({
+      lastServicedOn: this.today,
+      serviceEveryDays:
+        edit.kind === 'schedule' && edit.asset.serviceEveryDays
+          ? String(edit.asset.serviceEveryDays)
+          : '',
+    });
+    if (edit.kind === 'schedule' && edit.asset.lastServicedOn)
+      this.form.controls.lastServicedOn.setValue(edit.asset.lastServicedOn);
     dialog.showModal();
   }
 
@@ -153,7 +186,8 @@ export class Biomedical {
     const edit = this.editor();
     if (!edit || this.busy()) return;
     const { token, facility } = this.scope();
-    const { tag, category, location, reason, verified } = this.form.getRawValue();
+    const { tag, category, location, reason, verified, serviceEveryDays, lastServicedOn } =
+      this.form.getRawValue();
     this.error.set('');
     this.notice.set('');
     this.busy.set(true);
@@ -165,6 +199,18 @@ export class Biomedical {
         }
         await this.api.registerEquipment(token, facility, { tag, category, location });
         this.show('equipment');
+      } else if (edit.kind === 'schedule') {
+        if (!serviceEveryDays || !lastServicedOn) {
+          this.error.set('Choose a service interval and the day of the last service.');
+          return;
+        }
+        await this.api.scheduleService(
+          token,
+          facility,
+          edit.asset,
+          Number(serviceEveryDays),
+          lastServicedOn,
+        );
       } else if (edit.kind === 'open') {
         if (!reason) {
           this.error.set('Choose a maintenance reason.');

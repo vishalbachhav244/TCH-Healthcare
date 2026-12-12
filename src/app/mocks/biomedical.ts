@@ -3,11 +3,13 @@ import {
   maintenanceReasons,
   openMaintenance,
   registeringEquipment,
+  serviceIntervals,
   type BiomedicalData,
   type MaintenanceOrder,
   type MaintenanceStatus,
 } from '../domain/biomedical';
 import type { DomainEvent, Facility, Session } from '../domain/operations';
+import { dayInIndia } from '../domain/operations';
 import { ApiError } from './access';
 import { db } from './database';
 
@@ -57,7 +59,7 @@ export async function biomedicalCommand(
   facility: Facility,
   session: Session,
   body: Record<string, unknown>,
-  operation: 'register' | 'open' | 'update',
+  operation: 'register' | 'open' | 'update' | 'schedule',
 ): Promise<DomainEvent> {
   const now = Date.now();
   const event = (type: DomainEvent['type'], id: string): DomainEvent => ({
@@ -94,6 +96,28 @@ export async function biomedicalCommand(
       version: 1,
     });
     return event('BiomedicalAssetRegistered', id);
+  }
+  if (operation === 'schedule') {
+    const asset =
+      typeof body['assetId'] === 'string'
+        ? await db.biomedicalAssets.get(body['assetId'])
+        : undefined;
+    if (asset?.facilityId !== facility.id)
+      throw new ApiError(404, 'Equipment unavailable at this facility.');
+    if (body['version'] !== String(asset.version))
+      throw new ApiError(409, 'Equipment changed. Reopen the register.');
+    const every = serviceIntervals.find((value) => String(value) === body['serviceEveryDays']);
+    const last = body['lastServicedOn'];
+    if (!every || typeof last !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(last))
+      throw new ApiError(422, 'Choose a service interval and the day of the last service.');
+    if (Number.isNaN(Date.parse(last + 'T12:00:00Z')) || last > dayInIndia(now))
+      throw new ApiError(422, 'The last service day cannot be in the future.');
+    await db.biomedicalAssets.update(asset.id, {
+      serviceEveryDays: every,
+      lastServicedOn: last,
+      version: asset.version + 1,
+    });
+    return event('MaintenanceScheduled', asset.id);
   }
   if (operation === 'open') {
     const asset =
@@ -170,6 +194,9 @@ export async function biomedicalCommand(
       status: 'Available',
       activeWorkId: undefined,
       version: asset.version + 1,
+      ...(action === 'release' && order.reason === 'Preventive service' && asset.serviceEveryDays
+        ? { lastServicedOn: dayInIndia(now) }
+        : {}),
     });
   }
   await db.maintenanceOrders.update(order.id, next);

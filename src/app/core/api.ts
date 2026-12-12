@@ -1467,6 +1467,27 @@ export class Api {
     return this.execute('biomedical/equipment', token, facility, { ...fields });
   }
 
+  scheduleService(
+    token: string,
+    facility: string,
+    asset: BiomedicalAsset,
+    serviceEveryDays: number,
+    lastServicedOn: string,
+  ) {
+    return this.execute(
+      'biomedical/equipment/schedule',
+      token,
+      facility,
+      {
+        assetId: asset.id,
+        version: String(asset.version),
+        serviceEveryDays: String(serviceEveryDays),
+        lastServicedOn,
+      },
+      'PATCH',
+    );
+  }
+
   openMaintenance(
     token: string,
     facility: string,

@@ -20,6 +20,10 @@ export type MaintenanceStatus = (typeof maintenanceStatuses)[number];
 export type MaintenanceReason = (typeof maintenanceReasons)[number];
 export type MaintenanceAction = 'start' | 'verify' | 'release' | 'cancel';
 
+export const serviceIntervals = [90, 180, 365] as const;
+/** Preventive service counts as due soon this many days before its date. */
+export const serviceWarningDays = 30;
+
 export interface EquipmentFields {
   tag: string;
   category: (typeof registeringEquipment)[number];
@@ -34,6 +38,10 @@ export interface BiomedicalAsset {
   location: string;
   imagingRoom?: string;
   activeWorkId?: string;
+  /** Days between preventive services. Unset when no schedule has been agreed. */
+  serviceEveryDays?: number;
+  /** The day the equipment was last serviced, or the day the schedule started. */
+  lastServicedOn?: string;
   status: 'Available' | 'Unavailable';
   version: number;
 }
@@ -59,6 +67,30 @@ export interface MaintenanceRow extends MaintenanceOrder {
 export interface BiomedicalData {
   equipment: BiomedicalAsset[];
   orders: MaintenanceRow[];
+}
+
+export function serviceDueOn(asset: Pick<BiomedicalAsset, 'serviceEveryDays' | 'lastServicedOn'>) {
+  if (!asset.serviceEveryDays || !asset.lastServicedOn) return undefined;
+  return new Date(
+    Date.parse(asset.lastServicedOn + 'T12:00:00Z') + asset.serviceEveryDays * 86_400_000,
+  )
+    .toISOString()
+    .slice(0, 10);
+}
+
+export type ServiceState = 'Overdue' | 'Due soon' | 'Scheduled' | 'No schedule';
+
+export function serviceState(
+  asset: Pick<BiomedicalAsset, 'serviceEveryDays' | 'lastServicedOn'>,
+  today: string,
+): ServiceState {
+  const due = serviceDueOn(asset);
+  if (!due) return 'No schedule';
+  if (due < today) return 'Overdue';
+  const soon = new Date(Date.parse(today + 'T12:00:00Z') + serviceWarningDays * 86_400_000)
+    .toISOString()
+    .slice(0, 10);
+  return due <= soon ? 'Due soon' : 'Scheduled';
 }
 
 export function openMaintenance(order: Pick<MaintenanceOrder, 'status'>) {

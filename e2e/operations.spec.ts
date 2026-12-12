@@ -2538,6 +2538,44 @@ test('platform provisions organizations and revokes active inpatient workspaces'
   await staff.close();
 });
 
+test('schedules preventive service and resets it when a preventive work order is released', async ({
+  page,
+}) => {
+  test.setTimeout(100_000);
+  await signIn(page, 'biomedical');
+  const light = page.getByRole('row', { name: /LIGHT-05/ });
+  await page.getByRole('button', { name: 'Register equipment' }).click();
+  const register = page.getByRole('dialog', { name: 'Register equipment' });
+  await register.getByLabel('Equipment tag').fill('LIGHT-05');
+  await register.getByLabel('Category').selectOption('Examination light');
+  await register.getByLabel('Location').selectOption({ index: 1 });
+  await register.getByRole('button', { name: 'Save equipment' }).click();
+  await expect(light).toContainText('No service schedule');
+  await light.getByRole('button', { name: 'Set service schedule' }).click();
+  const schedule = page.getByRole('dialog', { name: 'Set service schedule' });
+  await schedule.getByLabel('Preventive service every').selectOption('90 days');
+  await schedule.getByLabel('Last serviced on').fill(shiftDay(dayInIndia(), -100));
+  await schedule.getByRole('button', { name: 'Save schedule' }).click();
+  await expect(light).toContainText('Service overdue');
+  await page.reload();
+  await expect(light).toContainText('Service overdue');
+  await light.getByRole('button', { name: 'Open work order' }).click();
+  const work = page.getByRole('dialog', { name: 'Open work order' });
+  await work.getByLabel('Maintenance reason').selectOption('Preventive service');
+  await work.getByRole('button', { name: 'Open work order' }).click();
+  const order = page.getByRole('row', { name: /LIGHT-05/ });
+  await order.getByRole('button', { name: 'Start maintenance' }).click();
+  await page.getByRole('button', { name: 'Confirm start' }).click();
+  await order.getByRole('button', { name: 'Record functional check' }).click();
+  await page.getByLabel('I recorded the local functional check.').check();
+  await page.getByRole('button', { name: 'Save functional check' }).click();
+  await order.getByRole('button', { name: 'Return to service' }).click();
+  await page.getByRole('button', { name: 'Confirm return to service' }).click();
+  await page.getByRole('button', { name: 'Equipment register', exact: true }).click();
+  await expect(light).toContainText('Service due');
+  await expect(light).not.toContainText('overdue');
+});
+
 test('overview renders, filters, persists alert acknowledgement and exports through the UI', async ({
   page,
 }, testInfo) => {
