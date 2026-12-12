@@ -1,5 +1,13 @@
 # Progress ledger
 
+## Ten complete clinic-day records, 12 December 2026
+
+- Added ten synthetic Meridian patients, `TC-MERIDIAN-09001` through `TC-MERIDIAN-09010`, to Dr. Nandita Rao’s current IST clinic day. `clinician` can find them in Today or search `TC-MERIDIAN-090` in Patients. `todaypatient01` through `todaypatient10` each open their own patient portal. [Demo accounts](../README.md#run-the-evaluation-workspace)
+- Each patient has a complete profile, a waiting ticket, six intake vital values, two signed visits, all seven health trend metrics, a released lab and imaging report, a signed prescription, history and documents, follow-up and referral records, and bills with a receipt. [Fixture records](../src/app/mocks/today-clinic.ts)
+- The browser adds the cohort once on its first load of this release. An upgrade from the previous hosted bundle preserved the browser’s earlier clinic date and existing patient record, added ten visits for the current IST date, and retained them across reload. The contract checks confirmed separate ownership, unique queue tickets, and denial of cross-account and cross-facility access. [Contract checks](../src/app/mocks/today-clinic.spec.ts)
+- The hosted build, lint, formatting and focused Chromium journey passed locally. The initial unit run passed 94 of 97 checks. Two portal assertions used global fixture counts and one new assertion expected the documents array without its response wrapper. Both affected test files passed the rerun with five checks. [Browser journey](../e2e/today-clinic.spec.ts)
+- Cloudflare published the update. Both the new cohort journey and the existing signed-consultation journey passed on the public build. Reflow and automated accessibility checks passed for the clinician list and patient queue. [Deployed commit](https://github.com/vishalbachhav244/TCH-Healthcare/commit/f60abff938ad8428ebafba4f915281a13c9bd7da) · [Clinician list at 390 px](screenshots/today-clinician-release-390.png) · [Patient Summary at 390 px](screenshots/today-patient-release-390.png)
+
 ## Phone experience release, 12 December 2026
 
 - Published the patient plan rings, moving dock selection, chart scrubbing, clinician in-room indicator and standalone launch screen to the hosted demo. The release uses the existing Angular 22 lockfile. [Deployed commit](https://github.com/vishalbachhav244/TCH-Healthcare/commit/a138fd27ba81718c5b8ec7a7c7390308016e6f55)
