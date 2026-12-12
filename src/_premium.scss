@@ -412,13 +412,14 @@ main
 .portal-view .care-card.visit-hero {
   position: relative;
   overflow: hidden;
-  background: linear-gradient(135deg, #0a63e6, #0a4fb8 55%, #1b7bff);
+  background: linear-gradient(135deg, #094baa, #0a4fb8 55%, #1256ba);
   background-size: 200% 200%;
   box-shadow:
     0 22px 44px -14px #0a63e680,
     inset 0 1px 0 #ffffff59;
   color: #fff;
-  --care-accent: #ffffffc7;
+  --care-accent: #fff;
+  --muted: #fff;
 }
 .portal-view .visit-hero::before,
 .portal-view .visit-hero::after {
@@ -426,7 +427,7 @@ main
   position: absolute;
   border-radius: 50%;
   filter: blur(30px);
-  opacity: 0.45;
+  opacity: 0.25;
   pointer-events: none;
 }
 .portal-view .visit-hero::before {
@@ -452,9 +453,6 @@ main
 .portal-view .visit-hero .care-action {
   color: #fff;
 }
-.portal-view .care-card.visit-hero .care-copy small {
-  opacity: 0.85;
-}
 .portal-view .visit-hero .care-category {
   font-size: 0.8rem;
   letter-spacing: 0.04em;
@@ -467,8 +465,12 @@ main
 .portal-view .visit-hero > .care-action-group {
   border-block-start-color: #ffffff33;
 }
-.portal-view .visit-hero .care-action:hover {
-  background: #ffffff1f;
+.portal-view .visit-hero :is(.care-row, .care-action):hover {
+  background: #ffffff14;
+}
+.portal-view .visit-hero :is(.care-row, .care-action):focus-visible {
+  outline-color: #fff;
+  outline-offset: -3px;
 }
 @media (prefers-reduced-motion: no-preference) {
   .portal-view .care-card.visit-hero {
