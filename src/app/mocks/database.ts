@@ -75,7 +75,7 @@ import type { BedStay, DischargePlan, InpatientAccount } from '../domain/dischar
 import { initialBedStays } from '../domain/bed-charges';
 import type { BloodRequest, BloodUnit } from '../domain/blood-bank';
 import type { ImagingOrder } from '../domain/radiology';
-import type { CollectionClose, RefundDecision } from '../domain/finance';
+import type { CollectionClose, CollectionReopen, RefundDecision } from '../domain/finance';
 import type { InsuranceClaim, InsuranceCoverage } from '../domain/insurance';
 import type {
   GoodsReceipt,
@@ -124,6 +124,7 @@ export const db = new Dexie('truecare-evaluation-v1') as Dexie & {
   stockMovements: EntityTable<StockMovement, 'id'>;
   refundDecisions: EntityTable<RefundDecision, 'movementId'>;
   collectionCloses: EntityTable<CollectionClose, 'id'>;
+  collectionReopens: EntityTable<CollectionReopen, 'id'>;
   insuranceCoverages: EntityTable<InsuranceCoverage, 'id'>;
   insuranceClaims: EntityTable<InsuranceClaim, 'id'>;
   suppliers: EntityTable<Supplier, 'id'>;
@@ -878,6 +879,8 @@ db.version(49)
       if (!(await memberships.get(grant.id))) await memberships.add(grant);
     }
   });
+
+db.version(50).stores({ collectionReopens: 'id, facilityId, [facilityId+day]' });
 
 async function addCareCharts(table: <T>(name: string) => Dexie.Table<T, string>) {
   const assignments = await table<WardAssignment>('wardAssignments').toArray();

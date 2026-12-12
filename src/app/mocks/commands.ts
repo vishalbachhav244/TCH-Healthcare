@@ -30,7 +30,7 @@ import { pharmacyCommand } from './pharmacy';
 import { stockCommand } from './pharmacy-stock';
 import { saveOutpatientChart } from './outpatient-chart';
 import { invoiceBalances, settleInvoiceBalance } from './invoice-balances';
-import { closeCollections, decideRefund } from './finance';
+import { closeCollections, decideRefund, reopenCollections } from './finance';
 import { claimCommand, recordCoverage } from './insurance';
 import { postGoodsReceipt, decideStockCount, recordStockCount } from './inventory';
 import { purchaseOrderCommand, requisitionCommand } from './procurement';
@@ -118,6 +118,7 @@ export async function command(
       db.stockCountRequests,
       db.refundDecisions,
       db.collectionCloses,
+      db.collectionReopens,
       db.insuranceCoverages,
       db.insuranceClaims,
       db.billingAdjustments,
@@ -711,6 +712,14 @@ export async function command(
             session,
             checkedDay(field(payload, 'day')),
             payload['countedMinor'],
+          );
+          break;
+        case 'finance/reopens':
+          changed = await reopenCollections(
+            scope(session, facilityRecord, 'D25', 'finance'),
+            session,
+            checkedDay(field(payload, 'day')),
+            payload['reason'],
           );
           break;
         case 'finance/refund-reviews':

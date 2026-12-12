@@ -116,6 +116,15 @@
           >Counted {{ close.countedMinor | rupees }} ·
           {{ close.closedAt | date: 'd MMM y, HH:mm' : '+0530' }} IST</span
         >
+        @if (store.writeAllowed('finance')) {
+          <button
+            type="button"
+            class="button secondary"
+            (click)="open(editorDialog, { kind: 'reopen', day: day() })"
+          >
+            Reopen day
+          </button>
+        }
       } @else if (store.writeAllowed('finance')) {
         <button
           type="button"
@@ -126,6 +135,21 @@
         </button>
       }
     </div>
+    @if (state.data.reopens.length) {
+      <h3>Reopened before</h3>
+      <ul class="plain-list">
+        @for (item of state.data.reopens; track item.id) {
+          <li>
+            {{ item.reopenedAt | date: 'd MMM y, HH:mm' : '+0530' }} IST · {{ item.actor }}:
+            {{ item.reason }}
+            <small
+              >Previously closed by {{ item.previousClosedBy }} with
+              {{ item.previousCountedMinor | rupees }}</small
+            >
+          </li>
+        }
+      </ul>
+    }
   </section>
 } @else {
   <section class="panel table-panel" aria-labelledby="review-title">
@@ -219,7 +243,13 @@
 <dialog #editorDialog aria-labelledby="finance-dialog-title" (close)="editor.set(undefined)">
   <div class="dialog-head">
     <h2 id="finance-dialog-title">
-      {{ editor()?.kind === 'review' ? 'Review medication return' : 'Reconcile collections' }}
+      {{
+        editor()?.kind === 'review'
+          ? 'Review medication return'
+          : editor()?.kind === 'reopen'
+            ? 'Reopen collection day'
+            : 'Reconcile collections'
+      }}
     </h2>
     <button class="icon-button" type="button" aria-label="Close" (click)="editorDialog.close()">
       <ng-icon name="close" />
@@ -236,6 +266,14 @@
         <p class="subtle">Closing this date locks its recorded payments and refunds.</p>
         <label for="counted-collection">Counted net collection (₹)</label>
         <input id="counted-collection" [formControl]="counted" inputmode="decimal" required />
+      } @else if (edit.kind === 'reopen') {
+        <p>
+          Reopening {{ edit.day }} unlocks its payments and refunds so a correction can be posted.
+          The earlier close stays on record.
+        </p>
+        <label for="reopen-reason">Reason for reopening</label>
+        <textarea id="reopen-reason" [formControl]="reason" rows="3" maxlength="200" required>
+        </textarea>
       } @else {
         <div class="document-identity">
           <strong>{{ edit.review.patient }}</strong>
@@ -254,7 +292,13 @@
         <p class="field-error" role="alert">{{ failure() }}</p>
       }
       <button type="submit" class="button primary" [disabled]="busy()">
-        {{ edit.kind === 'close' ? 'Confirm close' : 'Save decision' }}
+        {{
+          edit.kind === 'close'
+            ? 'Confirm close'
+            : edit.kind === 'reopen'
+              ? 'Confirm reopen'
+              : 'Save decision'
+        }}
       </button>
     </form>
   }

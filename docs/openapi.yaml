@@ -5969,6 +5969,50 @@ paths:
           $ref: '#/components/responses/Error422'
         '503':
           $ref: '#/components/responses/Error503'
+  /finance/reopens:
+    post:
+      operationId: reopenCollectionDay
+      summary:
+        Reopen a closed collection day, within 7 days, so corrections can be posted. The earlier
+        close is kept in the day's reopen history.
+      parameters:
+        - $ref: '#/components/parameters/Facility'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - day
+                - reason
+              properties:
+                day:
+                  type: string
+                  format: date
+                reason:
+                  type: string
+                  minLength: 10
+                  maxLength: 200
+      responses:
+        '201':
+          description: Success.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Command'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '404':
+          $ref: '#/components/responses/Error404'
+        '409':
+          $ref: '#/components/responses/Error409'
+        '422':
+          $ref: '#/components/responses/Error422'
+        '503':
+          $ref: '#/components/responses/Error503'
   /finance/refund-reviews:
     post:
       operationId: decideMedicationRefund
@@ -11900,11 +11944,35 @@ components:
       required:
         - summary
         - reviews
+        - reopens
       properties:
         summary:
           $ref: '#/components/schemas/CollectionSummary'
         close:
           $ref: '#/components/schemas/CollectionClose'
+        reopens:
+          type: array
+          items:
+            type: object
+            required: [id, day, reason, reopenedAt, actor]
+            properties:
+              id:
+                type: string
+              day:
+                type: string
+                format: date
+              reason:
+                type: string
+              previousCountedMinor:
+                type: integer
+              previousClosedAt:
+                type: integer
+              previousClosedBy:
+                type: string
+              reopenedAt:
+                type: integer
+              actor:
+                type: string
         reviews:
           type: array
           items:

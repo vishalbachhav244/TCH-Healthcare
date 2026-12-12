@@ -17,6 +17,7 @@ import { dayInIndia } from '../domain/operations';
 
 type Editor =
   | { kind: 'close'; day: string; summary: CollectionSummary }
+  | { kind: 'reopen'; day: string }
   | { kind: 'review'; review: RefundReviewRow };
 
 @Component({
@@ -37,6 +38,7 @@ export class Finance {
   protected readonly busy = signal(false);
   protected readonly editor = signal<Editor | undefined>(undefined);
   protected readonly counted = this.forms.control('');
+  protected readonly reason = this.forms.control('');
   protected readonly decision = this.forms.control<RefundOutcome | ''>('');
   protected readonly outcomes = refundOutcomes;
   protected readonly query = signal('');
@@ -68,6 +70,7 @@ export class Finance {
   protected open(dialog: HTMLDialogElement, editor: Editor) {
     this.failure.set('');
     this.counted.reset();
+    this.reason.reset();
     this.decision.reset();
     this.editor.set(editor);
     dialog.showModal();
@@ -80,7 +83,12 @@ export class Finance {
     this.failure.set('');
     const amount = parseRupees(this.counted.value);
     const outcome = this.decision.value;
-    if (editor.kind === 'close' ? amount === undefined : !outcome) {
+    if (editor.kind === 'reopen') {
+      if (this.reason.value.trim().length < 10) {
+        this.failure.set('Explain why the day is being reopened, at least 10 characters.');
+        return;
+      }
+    } else if (editor.kind === 'close' ? amount === undefined : !outcome) {
       this.failure.set(
         editor.kind === 'close'
           ? 'Enter the counted amount in rupees and paise.'
@@ -91,7 +99,10 @@ export class Finance {
     this.busy.set(true);
     this.notice.set('');
     try {
-      if (editor.kind === 'close' && amount !== undefined) {
+      if (editor.kind === 'reopen') {
+        await this.api.reopenCollections(token, facility, editor.day, this.reason.value);
+        this.notice.set('Collection day reopened. Reconcile it again once corrections are posted.');
+      } else if (editor.kind === 'close' && amount !== undefined) {
         await this.api.closeCollections(token, facility, editor.day, amount);
         this.notice.set('Collections reconciled and closed.');
       } else if (editor.kind === 'review' && outcome) {

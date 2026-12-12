@@ -34,6 +34,19 @@ export interface CollectionClose {
   actor: string;
 }
 
+/** A closed day that was opened again, kept so a correction can always be traced. */
+export interface CollectionReopen {
+  id: string;
+  facilityId: string;
+  day: string;
+  reason: string;
+  previousCountedMinor: number;
+  previousClosedAt: number;
+  previousClosedBy: string;
+  reopenedAt: number;
+  actor: string;
+}
+
 export interface RefundReviewRow {
   id: string;
   patient: string;
@@ -47,6 +60,7 @@ export interface RefundReviewRow {
 export interface FinanceData {
   summary: CollectionSummary;
   close?: CollectionClose;
+  reopens: CollectionReopen[];
   reviews: RefundReviewRow[];
 }
 

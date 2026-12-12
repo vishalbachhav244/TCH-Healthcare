@@ -3192,6 +3192,20 @@ test('tracks pharmacy receipts, supplier returns and a credited patient return',
   await expect(finance.getByText('Closed', { exact: true })).toBeVisible();
   await finance.reload();
   await expect(finance.getByText('Closed', { exact: true })).toBeVisible();
+  await finance.getByRole('button', { name: 'Reopen day' }).click();
+  const reopen = finance.getByRole('dialog', { name: 'Reopen collection day' });
+  await reopen.getByLabel('Reason for reopening').fill('too short');
+  await reopen.getByRole('button', { name: 'Confirm reopen' }).click();
+  await expect(reopen.getByRole('alert')).toContainText('at least 10 characters');
+  await reopen.getByLabel('Reason for reopening').fill('Late cash deposit to correct');
+  await reopen.getByRole('button', { name: 'Confirm reopen' }).click();
+  await expect(finance.getByRole('button', { name: 'Reconcile day' })).toBeVisible();
+  await expect(finance.getByText('Late cash deposit to correct')).toBeVisible();
+  await finance.getByRole('button', { name: 'Reconcile day' }).click();
+  await amount.fill(counted);
+  await reconcile.getByRole('button', { name: 'Confirm close' }).click();
+  await expect(finance.getByText('Closed', { exact: true })).toBeVisible();
+  await expect(finance.getByText('Late cash deposit to correct')).toBeVisible();
   await checkReflow(finance);
   await finance.setViewportSize({ width: 390, height: 844 });
   expect(

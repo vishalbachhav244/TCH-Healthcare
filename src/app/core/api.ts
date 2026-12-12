@@ -1290,7 +1290,7 @@ export class Api {
 
   finance(token: string, facility: string, day: string) {
     return this.get('finance', token, facility, { day }).pipe(
-      map((value) => objectShape<FinanceData>(value, ['summary', 'reviews'])),
+      map((value) => objectShape<FinanceData>(value, ['summary', 'reviews', 'reopens'])),
     );
   }
 
@@ -1299,6 +1299,10 @@ export class Api {
       day,
       countedMinor: String(countedMinor),
     });
+  }
+
+  reopenCollections(token: string, facility: string, day: string, reason: string) {
+    return this.execute('finance/reopens', token, facility, { day, reason });
   }
 
   decideRefund(token: string, facility: string, movementId: string, outcome: RefundOutcome) {

@@ -1,7 +1,14 @@
-import { refundOutcomes, type CollectionSummary, type FinanceData } from '../domain/finance';
+import {
+  refundOutcomes,
+  type CollectionReopen,
+  type CollectionSummary,
+  type FinanceData,
+} from '../domain/finance';
+import { accountNames } from './accounts';
 import {
   dayInIndia,
   invoiceTotal,
+  shiftDay,
   type DomainEvent,
   type Facility,
   type Session,
@@ -59,9 +66,10 @@ async function summaryFor(facility: Facility, day: string): Promise<CollectionSu
 }
 
 export async function financeData(facility: Facility, day: string): Promise<FinanceData> {
-  const [summary, close, movements, decisions] = await Promise.all([
+  const [summary, close, reopens, movements, decisions] = await Promise.all([
     summaryFor(facility, day),
     db.collectionCloses.get(closeId(facility.id, day)),
+    db.collectionReopens.where('[facilityId+day]').equals([facility.id, day]).toArray(),
     db.stockMovements
       .where('facilityId')
       .equals(facility.id)
@@ -96,7 +104,18 @@ export async function financeData(facility: Facility, day: string): Promise<Fina
       ];
     })
     .sort((a, b) => Number(!!a.decision) - Number(!!b.decision) || b.requestedAt - a.requestedAt);
-  return { summary, close, reviews };
+  return {
+    summary,
+    close,
+    reopens: reopens
+      .sort((a, b) => b.reopenedAt - a.reopenedAt)
+      .map((row) => ({
+        ...row,
+        actor: accountNames[row.actor] ?? row.actor,
+        previousClosedBy: accountNames[row.previousClosedBy] ?? row.previousClosedBy,
+      })),
+    reviews,
+  };
 }
 
 export async function closeCollections(
@@ -126,6 +145,51 @@ export async function closeCollections(
   });
   return {
     type: 'CollectionDayClosed',
+    facilityId: facility.id,
+    entityId: id,
+    occurredAt: now,
+    actor: session.account,
+  };
+}
+
+/** A closed day can be opened again for up to this many days, so late corrections stay possible. */
+export const reopenWindowDays = 7;
+
+export async function reopenCollections(
+  facility: Facility,
+  session: Session,
+  day: string,
+  reason: unknown,
+): Promise<DomainEvent> {
+  const text = typeof reason === 'string' ? reason.trim() : '';
+  if (text.length < 10 || text.length > 200)
+    throw new ApiError(422, 'Explain why the day is being reopened, 10 to 200 characters.');
+  const close = await db.collectionCloses.get(closeId(facility.id, day));
+  if (close?.facilityId !== facility.id)
+    throw new ApiError(409, 'This collection day is not closed.');
+  const today = dayInIndia();
+  if (day < shiftDay(today, -reopenWindowDays))
+    throw new ApiError(
+      409,
+      'Days older than ' + reopenWindowDays + ' days can no longer be reopened.',
+    );
+  const now = Date.now();
+  const id = crypto.randomUUID();
+  const record: CollectionReopen = {
+    id,
+    facilityId: facility.id,
+    day,
+    reason: text,
+    previousCountedMinor: close.countedMinor,
+    previousClosedAt: close.closedAt,
+    previousClosedBy: close.actor,
+    reopenedAt: now,
+    actor: session.account,
+  };
+  await db.collectionReopens.add(record);
+  await db.collectionCloses.delete(close.id);
+  return {
+    type: 'CollectionDayReopened',
     facilityId: facility.id,
     entityId: id,
     occurredAt: now,

@@ -749,6 +749,7 @@ export async function handle(request: HttpRequest<unknown>): Promise<unknown> {
           db.payments,
           db.refundDecisions,
           db.collectionCloses,
+          db.collectionReopens,
           db.stockMovements,
           db.patients,
           db.billingAdjustments,

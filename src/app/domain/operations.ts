@@ -344,6 +344,7 @@ export type EventType =
   | 'PharmacyStockReturned'
   | 'MedicationReturnRecorded'
   | 'CollectionDayClosed'
+  | 'CollectionDayReopened'
   | 'RefundReviewDecided'
   | 'InsuranceCoverageRecorded'
   | 'InsuranceClaimUpdated'
