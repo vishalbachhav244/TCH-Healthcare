@@ -1,5 +1,11 @@
 # Progress ledger
 
+## Visit card and clinician dashboard release, 12 December 2026
+
+- Published the blue visit card on patient Summary, the plan percentage and legend, and the clinician’s Waiting, With you and To review counts to the hosted demo. [Deployed commit](https://github.com/vishalbachhav244/TCH-Healthcare/commit/811864bb759565c33c0f43c74e8aa98d0c2114dc)
+- Corrected visit-card text and focus contrast before deployment. Rendered text samples in Chromium measured at least 5.03:1 on the updated card, including hover. The hosted build, lint, formatting and 18 domain tests passed. The existing stylesheet budget and QR dependency warnings remain.
+- Live Chromium checks verified that the visit card opens the queue, plan completion survives reload, and the clinician counts update when a visit starts. Both workspaces reflowed at 390, 768, 1024 and 1440 px. The Summary passed automated accessibility checks in light and dark appearance. [Live demo](https://tch-healthcare-demo.pages.dev/) · [Patient Summary at 390 px](screenshots/release-visit-hero-390.png) · [Clinician Today at 390 px](screenshots/release-doctor-glance-390.png)
+
 ## Ten complete clinic-day records, 12 December 2026
 
 - Added ten synthetic Meridian patients, `TC-MERIDIAN-09001` through `TC-MERIDIAN-09010`, to Dr. Nandita Rao’s current IST clinic day. `clinician` can find them in Today or search `TC-MERIDIAN-090` in Patients. `todaypatient01` through `todaypatient10` each open their own patient portal. [Demo accounts](../README.md#run-the-evaluation-workspace)
