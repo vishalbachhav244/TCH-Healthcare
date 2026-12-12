@@ -48,7 +48,10 @@ it('projects persisted measurements for the signed-in patient and denies disable
     login('reception'),
   ]);
   const path = 'portal/measurements';
-  const stored = await db.healthMeasurements.toArray();
+  const stored = await db.healthMeasurements
+    .where('[tenantId+facilityId+patientId]')
+    .equals(['meridian', facility, owner.patientId!])
+    .toArray();
   expect(stored).toHaveLength(87);
   const sample = stored.find((item) => item.metric === 'pressure')!;
   expect(sample).toMatchObject({
@@ -99,7 +102,7 @@ it('links complete synthetic profiles and released reports to the matching visit
   ]);
   const profiles = await db.patientProfiles.toArray();
   const patients = new Map((await db.patients.toArray()).map((patient) => [patient.id, patient]));
-  expect(profiles).toHaveLength(2500);
+  expect(profiles).toHaveLength(patients.size);
   expect(new Set(profiles.map(({ email }) => email)).size).toBe(profiles.length);
   for (const profile of profiles) {
     const patient = patients.get(profile.patientId);

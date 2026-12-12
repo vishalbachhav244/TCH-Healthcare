@@ -5,7 +5,7 @@ import { expect, it, vi } from 'vitest';
 import type { ClinicalDay } from '../domain/clinical-day';
 import { healthMetrics, type HealthMeasurements } from '../domain/health-measurements';
 import { dayInIndia, type Session } from '../domain/operations';
-import type { DocumentSummary } from '../domain/patient-documents';
+import type { PatientDocuments } from '../domain/patient-documents';
 import type { PatientPortal } from '../domain/portal';
 import { patientFacility } from './accounts';
 import { demoAccountPassword } from './credentials';
@@ -56,7 +56,7 @@ it('seeds ten complete, private patient records linked to the clinician’s curr
         const [portal, trend, documents] = await Promise.all([
           get<PatientPortal>('portal', session),
           get<HealthMeasurements>('portal/measurements', session),
-          get<DocumentSummary[]>('portal/documents', session),
+          get<PatientDocuments>('portal/documents', session),
         ]);
         expect(portal.patient).toMatchObject({ id: sample.id, name: sample.name });
         expect(portal.profile).toMatchObject({
@@ -84,7 +84,9 @@ it('seeds ten complete, private patient records linked to the clinician’s curr
         expect(portal.followUps).toHaveLength(1);
         expect(portal.invoices).toHaveLength(2);
         expect(portal.invoices.some((invoice) => invoice.payments.length === 1)).toBe(true);
-        expect(documents).toEqual([expect.objectContaining({ origin: 'Facility release' })]);
+        expect(documents.documents).toEqual([
+          expect.objectContaining({ origin: 'Facility release' }),
+        ]);
       }),
     );
     await expect(get('clinical/day', sessions[0])).rejects.toMatchObject({ status: 403 });
