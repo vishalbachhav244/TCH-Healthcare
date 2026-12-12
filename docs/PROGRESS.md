@@ -1,5 +1,12 @@
 # Progress ledger
 
+## Phone experience release, 12 December 2026
+
+- Published the patient plan rings, moving dock selection, chart scrubbing, clinician in-room indicator and standalone launch screen to the hosted demo. The release uses the existing Angular 22 lockfile. [Deployed commit](https://github.com/vishalbachhav244/TCH-Healthcare/commit/a138fd27ba81718c5b8ec7a7c7390308016e6f55)
+- A clean hosted build, lint, formatting and 18 domain tests passed. Chromium checks exercised the chart pointer interaction, the keyboard-accessible readings table and dock, the in-room indicator after starting a visit, and one launch screen per session in emulated standalone mode.
+- The public build passed the same Chromium checks. Health Trends reflowed at 390, 768, 1024 and 1440 px. Automated accessibility checks passed on Summary and Health Trends, including dark appearance for Health Trends. [Live demo](https://tch-healthcare-demo.pages.dev/) · [Patient plan](screenshots/release-phone-plan-rings.png) · [Clinician in-room indicator](screenshots/release-phone-in-room.png)
+- The existing stylesheet budget and QR dependency warnings remain. Physical iPhone installation remains unverified.
+
 ## Hosted demo release, 12 December 2026
 
 - Published multi-record consent, inpatient tariff and ward-dose billing, separate stock-count approval, equipment service schedules, patient bill notifications, and collection-day reopening. The release uses the existing Angular 22 lockfile and Dexie schema 50. [Deployed commit](https://github.com/vishalbachhav244/TCH-Healthcare/commit/451b98c1768313a94ea0ff349da5d0c6d59280f3)
