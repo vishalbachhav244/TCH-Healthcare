@@ -1,5 +1,12 @@
 # Progress ledger
 
+## Hosted demo release, 12 December 2026
+
+- Published multi-record consent, inpatient tariff and ward-dose billing, separate stock-count approval, equipment service schedules, patient bill notifications, and collection-day reopening. The release uses the existing Angular 22 lockfile and Dexie schema 50. [Deployed commit](https://github.com/vishalbachhav244/TCH-Healthcare/commit/451b98c1768313a94ea0ff349da5d0c6d59280f3)
+- Lint, formatting, the hosted build, 18 domain tests and the bill-notification ownership and preference contract passed. An upgrade from the previous hosted bundle preserved a closed collection day. Live Chromium checks verified reason validation, reopening, closing again, audit history after reload and denial of Finance access for the stores supervisor. [Live demo](https://tch-healthcare-demo.pages.dev/) · [Finance history at 390 px](screenshots/release-finance-reopen-390.png)
+- Two Playwright journeys passed on the live build. They verified second-user stock-count approval and the resulting ledger entry, plus multi-record consent, connector suspension, revocation and automated accessibility checks. [Browser coverage](../e2e/operations.spec.ts)
+- The existing stylesheet budget and QR dependency warnings remain. The earlier time-of-day test issue is recorded under the preventive service update below.
+
 ## Clinician and front desk release, 11 December 2026
 
 - Published the five-tab clinician workspace and patient timeline, front desk walk-ins and missed-appointment follow-up, nurse triage, clinical referrals and addenda, amended lab reports, inpatient medication chart and billing advances and discounts. The hosted demo uses the existing Angular 22 lockfile and Dexie schema 48. [Deployed commit](https://github.com/vishalbachhav244/TCH-Healthcare/commit/358fac30f3cd9e55ba8206000887e9b5f09fb615) · [Remaining product gaps](GAP_ASSESSMENT.md)
