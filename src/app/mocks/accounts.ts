@@ -1,5 +1,6 @@
 import type { StaffMembership, StaffRole } from '../domain/access';
 import type { FamilyRelationship } from '../domain/family-access';
+import { todayClinicPatients } from './today-clinic';
 
 export const platformAccount = 'platform';
 export const subscriptionAccount = 'success';
@@ -12,7 +13,11 @@ export const familyAccount = 'family';
 const patientAccounts: Readonly<Record<string, string>> = {
   [patientAccount]: examplePatientId,
   [familyAccount]: 'TC-MERIDIAN-01002',
+  ...Object.fromEntries(todayClinicPatients.map(({ account, id }) => [account, id])),
 };
+
+export const isTodayClinicAccount = (account: string) =>
+  todayClinicPatients.some((patient) => patient.account === account);
 
 export function patientIdentity(account: string) {
   return Object.hasOwn(patientAccounts, account) ? patientAccounts[account] : undefined;
@@ -120,6 +125,7 @@ export const accountNames: Readonly<Record<string, string>> = {
   [integrationAccount]: 'Maya Menon',
   [patientAccount]: 'Ananya Sharma',
   [familyAccount]: 'Rajesh Patel',
+  ...Object.fromEntries(todayClinicPatients.map(({ account, name }) => [account, name])),
   ...Object.fromEntries(Object.entries(staff).map(([key, value]) => [key, value.name])),
   ...Object.fromEntries(recordRecipients.map(({ account, name }) => [account, name])),
 };

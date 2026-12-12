@@ -5,6 +5,7 @@ import { workspaceEnabled, type Resource } from '../domain/workspaces';
 import {
   accountNames,
   globalAccess,
+  isTodayClinicAccount,
   patientFacility,
   patientIdentity,
   platformAccount,
@@ -25,9 +26,14 @@ export class ApiError extends Error {
 type Identity = Pick<Session, 'token' | 'account' | 'expiresAt'>;
 const patientAccess: FacilityAccess = { workspaces: ['D12'], writes: ['portal'] };
 
+function enrolledAccount(account: string, builtIn: boolean) {
+  // Preserve an enrollment made before today's demo account names were introduced.
+  return !builtIn || isTodayClinicAccount(account) ? db.patientAccounts.get(account) : undefined;
+}
+
 async function project(identity: Identity): Promise<Session> {
   const builtIn = Object.hasOwn(accountNames, identity.account);
-  const enrolled = builtIn ? undefined : await db.patientAccounts.get(identity.account);
+  const enrolled = await enrolledAccount(identity.account, builtIn);
   const global = Object.hasOwn(globalAccess, identity.account)
     ? globalAccess[identity.account]
     : undefined;
@@ -103,11 +109,12 @@ export async function startSession(body: unknown): Promise<Session> {
     password.length > 128
   )
     throw invalid();
-  if (Object.hasOwn(accountNames, account)) {
+  const builtIn = Object.hasOwn(accountNames, account);
+  const enrolled = await enrolledAccount(account, builtIn);
+  if (builtIn && !enrolled) {
     if (password !== demoAccountPassword) throw invalid();
     return issueSession(account);
   }
-  const enrolled = await db.patientAccounts.get(account);
   if (!enrolled || (await passwordVerifier(password, enrolled.salt)) !== enrolled.verifier)
     throw invalid();
   return db.transaction(

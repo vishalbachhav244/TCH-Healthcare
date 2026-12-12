@@ -50,6 +50,7 @@ The kiosk and reception arrival form can scan a QR pass using a camera after the
 | `quality` | Case intake, investigation ownership, resolution and history |
 | `reception` | Patient registration, appointments, waitlist, arrival verification and queue |
 | `clinician` | Assigned consultations, signed visit history, follow-up requests, laboratory orders and prescriptions |
+| `todaypatient01` through `todaypatient10` | Ten individual patient portals for the Meridian clinic day |
 | `pharmacy` | Signed prescriptions, stock receipts, dispensing, supplier and patient returns, and batch ledger |
 | `admissions` | Admission requests, bed allocation and transfer, care-team assignment and discharge |
 | `wardphysician`, `wardcover` | Assigned inpatient care plans, rounds, ward orders and discharge sign-off |
@@ -81,6 +82,8 @@ The kiosk and reception arrival form can scan a QR pass using a camera after the
 | `sunrise` | Clinic overview and reception without inpatient access |
 
 Registration accepts evaluation codes such as `REG-1001` that generate a fictional profile. A new appointment yields a QR image and opaque code for same-date reception check-in. Booking, check-in, consultation, laboratory and invoice records persist in this browser across role sign-ins.
+
+The first time a browser opens the updated demo, it adds ten synthetic patients to the current India Standard Time clinic day at Meridian Medical Centre. Sign in as `clinician` and open **Today** for their queue, or search `TC-MERIDIAN-090` in **Patients**. Sign in as `todaypatient01` through `todaypatient10` to see one patient's own visits, health readings, reports, medication, documents and bills. The cohort is added once per browser, and its visit history stays available on later days.
 
 To exercise records exchange, use separate tabs on the same browser profile. In the `patient` tab, generate a code for CityCare in **Record sharing**. Use `partnercare` to submit the code, then return to the patient tab to authorize a published report such as `LAB-SHARE-0147`. The `integration` account can pause the connector and review exchange activity.
 

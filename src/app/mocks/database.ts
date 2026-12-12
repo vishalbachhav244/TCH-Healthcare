@@ -99,6 +99,7 @@ import { initialBedPreparations, initialTransportUnits } from './support-seed';
 import { initialEquipment } from './biomedical-seed';
 import { diagnosticMemberships, initialBloodUnits, initialImagingOrders } from './diagnostics-seed';
 import { initialHealthMeasurements } from './health-measurement-seed';
+import { seedTodayClinic } from './today-clinic';
 
 export const db = new Dexie('truecare-evaluation-v1') as Dexie & {
   patients: EntityTable<Patient, 'id'>;
@@ -965,8 +966,12 @@ export function initialize() {
         db.referrals,
       ],
       async (transaction) => {
-        if (await db.metadata.get('referenceDay')) return;
-        const referenceDay = dayInIndia();
+        const now = Date.now();
+        if (await db.metadata.get('referenceDay')) {
+          await seedTodayClinic(transaction, patientFacility, now);
+          return;
+        }
+        const referenceDay = dayInIndia(now);
         const data = seed(referenceDay);
         const pharmacy = pharmacyFixtures(initialFacilities, data.encounters, referenceDay);
         const labOrders = labFixtures(data.encounters);
@@ -1022,6 +1027,7 @@ export function initialize() {
         await addCareCharts((name) => transaction.table(name));
         await addMissedVisits(referenceDay, (name) => transaction.table(name));
         await addBackgroundRecords((name) => transaction.table(name));
+        await seedTodayClinic(transaction, patientFacility, now);
         await db.metadata.add({ key: 'referenceDay', value: referenceDay });
       },
     )
